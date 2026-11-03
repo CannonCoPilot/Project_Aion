@@ -1,3242 +1,828 @@
 /**
- * Usage Page — Token-based, Anthropic session-aware.
+ * Usage Page v2 — calendar-day and calendar-week views of Anthropic API usage (2026-11-03).
  *
- * "Session" here means Anthropic's 5h current session window,
- * NOT a Claude Code working session. These are independent concepts.
+ * Anthropic stopped sending the 5-hour unified rate-limit headers on 2026-10-31 (Ultra tier);
+ * the 7-day window is the only quota left. The old page was anchored on the 5h window and froze
+ * on Oct 31 numbers, presenting them as "this window". This page is anchored on the local
+ * calendar (one day, one week Sun–Sat / Mon–Sun) and on Anthropic's own quota week.
  *
- * All data comes exclusively from proxy-captured Anthropic API headers.
- * No fallback, no backfill, no estimation.
+ * Sources: proxy-captured requests (tokens, errors) and the 7-day utilization header. Nothing
+ * is estimated or weighted. NULL is "not reported", never zero; detail coverage is always shown.
  */
 
-import { useState, type ChangeEvent } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
-  Area,
-  ComposedChart,
-  LineChart,
+  Bar,
+  BarChart,
+  Cell,
+  CartesianGrid,
   Line,
-  ScatterChart,
-  Scatter,
-  ReferenceArea,
+  LineChart,
   ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from 'recharts';
 import { Header } from '../components/layout/Header';
 import {
-  useSessionWindow,
-  useSessionTokens,
-  useModelTokens,
-  useMessageSizes,
-  useMessageSizesHistorical,
-  useLoadedModels,
-  useSessionBudgetHistory,
-  useBurnRateCurve,
-  useCacheEffectiveness,
-  useRejectionEvents,
-} from '../api/usage';
+  BROWSER_TZ,
+  useHeaderInventory,
+  useQuota,
+  useUsagePeriod,
+  type HeatCell,
+  type Period,
+  type Quota,
+  type SeriesBucket,
+  type Span,
+  type TokenBlock,
+  type WeekMode,
+} from '../api/usageV2';
 
-// ── Helpers ──
+// ── Palette (dataviz reference dark steps, validated on surface #16121F: all six checks PASS) ──
 
-function formatTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(Math.round(n));
+const C = {
+  input: '#3987e5', // slot 1 — uncached input
+  cacheWrite: '#d95926', // slot 2 — cache write
+  output: '#199e70', // slot 3 — output
+  cacheRead: '#9085e9', // slot 7 — cache read (charted alone, never stacked with the others)
+  util: '#3987e5',
+  grid: '#2C2338',
+  axis: '#7A7480',
+  other: '#7A7480',
+};
+// Colour follows the ENTITY, never its rank: a lane keeps its hue whatever the period shows.
+const LANE_COLOR: Record<string, string> = {
+  jarvis: '#3987e5',
+  'jarvis-dev': '#d95926',
+  urist: '#199e70',
+  genie: '#c98500',
+  jaques: '#d55181',
+  fleming: '#008300',
+  fielding: '#9085e9',
+  protos: '#e66767',
+};
+const laneColor = (l: string) => LANE_COLOR[l] ?? C.other;
+// Sequential blue, dark mode: low values recede toward the surface, high values brighten.
+const SEQ = ['#0d366b', '#104281', '#184f95', '#1c5cab', '#256abf', '#2a78d6', '#3987e5', '#5598e7', '#6da7ec', '#86b6ef'];
+const STATUS = { good: '#0ca30c', warning: '#fab219', serious: '#ec835a', critical: '#d03b3b' };
+
+// ── Formatting ──
+
+function fmtTok(n: number | null | undefined): string {
+  if (n == null) return '—';
+  const a = Math.abs(n);
+  if (a >= 1e9) return `${(n / 1e9).toFixed(a >= 1e10 ? 1 : 2)}B`;
+  if (a >= 1e6) return `${(n / 1e6).toFixed(a >= 1e7 ? 1 : 2)}M`;
+  if (a >= 1e3) return `${(n / 1e3).toFixed(a >= 1e4 ? 0 : 1)}K`;
+  return `${Math.round(n)}`;
 }
+const fmtPct = (f: number | null | undefined, d = 1) => (f == null ? '—' : `${(f * 100).toFixed(d)}%`);
+const fmtPts = (f: number | null | undefined) => (f == null ? '—' : `${Math.round(f * 100)} pts`);
+const fmtInt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString());
 
-function formatDuration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
+function fmtTime(iso: string, opts: Intl.DateTimeFormatOptions = {}): string {
+  return new Date(iso).toLocaleString(undefined, { timeZone: BROWSER_TZ, ...opts });
+}
+const fmtWhen = (iso: string) =>
+  fmtTime(iso, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+function fmtDuration(sec: number | null | undefined): string {
+  if (sec == null) return '—';
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }
 
-const TOOLTIP_STYLE = {
-  backgroundColor: '#1f2937',
-  border: '1px solid #374151',
-  borderRadius: '8px',
-  fontSize: '12px',
-};
-
-const CONFIDENCE_COLORS: Record<string, string> = {
-  high: '#10b981',
-  medium: '#f59e0b',
-  low: '#ef4444',
-};
-
-// Sun-to-Sat gradient: violet (weekend start) → amber (weekend end). Weekdays interpolate.
-const DAY_GRADIENT_START: [number, number, number] = [139, 92, 246];  // violet-500
-const DAY_GRADIENT_END: [number, number, number] = [245, 158, 11];    // amber-500
-const DAY_INDEX: Record<string, number> = {
-  Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
-};
-function dayGradientColor(dayName: string): string {
-  const idx = DAY_INDEX[dayName] ?? 0;
-  const t = idx / 6;
-  const r = Math.round(DAY_GRADIENT_START[0] + (DAY_GRADIENT_END[0] - DAY_GRADIENT_START[0]) * t);
-  const g = Math.round(DAY_GRADIENT_START[1] + (DAY_GRADIENT_END[1] - DAY_GRADIENT_START[1]) * t);
-  const b = Math.round(DAY_GRADIENT_START[2] + (DAY_GRADIENT_END[2] - DAY_GRADIENT_START[2]) * t);
-  return `rgb(${r},${g},${b})`;
+function fmtAgo(sec: number): string {
+  if (sec < 60) return `${sec}s ago`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  return `${Math.floor(sec / 3600)}h ago`;
 }
 
-function format12Hour(hour: number): string {
-  const h = Math.round(hour) % 24;
-  if (h === 0) return '12am';
-  if (h === 12) return 'noon';
-  if (h < 12) return `${h}am`;
-  return `${h - 12}pm`;
+function todayLocal(): string {
+  // YYYY-MM-DD in the browser zone (en-CA formats as ISO date)
+  return new Date().toLocaleDateString('en-CA', { timeZone: BROWSER_TZ });
 }
 
-// Browser's current local-TZ abbreviation (e.g. "MDT", "MST", "PST"). Resolved once at
-// module load — DST transitions during a long-running session are rare and the worst
-// case is a slightly stale label until next reload. (Multi-user TZ prefs are deferred.)
-const LOCAL_TZ_ABBREV: string =
-  new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' })
-    .formatToParts(new Date())
-    .find((p) => p.type === 'timeZoneName')?.value ?? '';
+// ── Shell pieces ──
 
-// Sliding-window box filter (stride 1). Averages every numeric field over a contiguous
-// window; returns N - W + 1 anchor points centered at the running window's mean position.
-// Two stacked passes (e.g. 4-pt then 3-pt) approximate a Gaussian kernel via the central
-// limit theorem, which kills visible kinks at points where input variance changes sharply.
-function boxFilterSeries<T extends Record<string, number>>(series: T[], windowSize: number): T[] {
-  if (series.length < windowSize) return series.slice();
-  const keys = Object.keys(series[0]);
-  const out: T[] = [];
-  for (let i = 0; i <= series.length - windowSize; i++) {
-    const anchor: Record<string, number> = {};
-    for (const k of keys) {
-      let sum = 0;
-      for (let j = i; j < i + windowSize; j++) sum += series[j][k] as number;
-      anchor[k] = sum / windowSize;
-    }
-    out.push(anchor as T);
-  }
-  return out;
-}
-
-function formatResetCaption(resetSeconds: number, resetAt: Date | null): string {
-  if (resetSeconds < 3 * 3600) {
-    const h = Math.floor(resetSeconds / 3600);
-    const m = Math.floor((resetSeconds % 3600) / 60);
-    return `Resets in ${h}:${m.toString().padStart(2, '0')}`;
-  }
-  if (resetAt) {
-    return `Resets ${resetAt.toLocaleString('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-    })}`;
-  }
-  return `Resets in ${formatDuration(resetSeconds)}`;
-}
-
-function NoProxyData({ message }: { message?: string }) {
+function Card({ title, right, children, note }: { title: string; right?: ReactNode; children: ReactNode; note?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center py-8 text-center">
-      <div className="w-10 h-10 rounded-full bg-surface-2 flex items-center justify-center mb-3">
-        <span className="text-faint text-lg">⊘</span>
+    <section className="rounded-lg border border-default bg-surface-1 p-4">
+      <div className="flex items-baseline justify-between gap-3 mb-3">
+        <h3 className="text-sm font-semibold text-secondary">{title}</h3>
+        {right && <div className="text-xs text-muted">{right}</div>}
       </div>
-      <div className="text-sm text-muted mb-1">No Proxy Data</div>
-      <div className="text-xs text-faint max-w-sm">
-        {message || 'Set ANTHROPIC_BASE_URL=http://localhost:9800 to route API traffic through the proxy.'}
-      </div>
+      {children}
+      {note && <div className="text-[11px] text-faint mt-3 leading-relaxed">{note}</div>}
+    </section>
+  );
+}
+
+function Segmented<T extends string>({ value, options, onChange, label }: {
+  value: T;
+  options: { value: T; label: string; title?: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-default bg-surface-2 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="radio"
+          aria-checked={value === o.value}
+          title={o.title}
+          onClick={() => onChange(o.value)}
+          className={`px-3 py-1 text-xs rounded transition-colors ${
+            value === o.value ? 'bg-accent text-primary font-semibold' : 'text-muted hover:text-secondary'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-// ── Hero Row: at-a-glance 5h window state (Wire A — surfacing completion) ──
-
-function HeroNoProxy({ label }: { label: string }) {
+function Legend({ items }: { items: { color: string; label: string }[] }) {
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="text-xs text-muted uppercase tracking-wide mb-1">{label}</div>
-      <div className="text-sm text-faint">⊘ no proxy data</div>
-    </div>
-  );
-}
-
-function HeroTimeCard() {
-  const { data } = useSessionWindow();
-  if (!data || data.status === 'no_proxy_data') return <HeroNoProxy label="5h Window" />;
-  const fiveH = data.five_hour;
-  const util = fiveH?.utilization != null ? fiveH.utilization * 100 : null;
-  const resetSec = fiveH?.reset_seconds ?? 0;
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="text-xs text-muted uppercase tracking-wide mb-1">5h Window — Remaining</div>
-      <div className="text-2xl font-semibold text-secondary font-mono">
-        {formatDuration(resetSec)}
-      </div>
-      <div className="text-xs text-muted mt-1">
-        {util != null ? `${util.toFixed(1)}% utilization` : '—'}
-      </div>
-    </div>
-  );
-}
-
-function HeroTokensCard() {
-  const { data } = useSessionTokens();
-  if (!data || data.status === 'no_proxy_data') return <HeroNoProxy label="Tokens This Window" />;
-  const total = data.tokens_spent ?? 0;
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="text-xs text-muted uppercase tracking-wide mb-1">Tokens This Window</div>
-      <div className="text-2xl font-semibold text-secondary font-mono">{formatTokens(total)}</div>
-      <div className="text-xs text-muted mt-1">{data.request_count ?? 0} requests</div>
-    </div>
-  );
-}
-
-function HeroBurnRateTokensCard() {
-  const { data: tokens } = useSessionTokens();
-  const { data: win } = useSessionWindow();
-  if (!tokens || tokens.status === 'no_proxy_data' || !win || win.status === 'no_proxy_data') {
-    return <HeroNoProxy label="Burn Rate" />;
-  }
-  const elapsedSec = 18000 - (win.five_hour?.reset_seconds ?? 18000);
-  const totalTokens = tokens.tokens_spent ?? 0;
-  const tokensPerMin = elapsedSec > 0 ? totalTokens / (elapsedSec / 60) : 0;
-  // Reference: ~250M-token Claude Pro 5h budget / 5h / 60min ≈ 833K tok/min saturation.
-  // Bands: <200K/min healthy idle, <600K/min active, ≥600K saturating.
-  const cls =
-    tokensPerMin < 200_000
-      ? 'text-emerald-400'
-      : tokensPerMin < 600_000
-        ? 'text-amber-400'
-        : 'text-red-400';
-  const projTokens = elapsedSec > 0 ? totalTokens * (18000 / elapsedSec) : null;
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="text-xs text-muted uppercase tracking-wide mb-1">Burn Rate</div>
-      <div className={`text-2xl font-semibold font-mono ${cls}`}>
-        {formatTokens(tokensPerMin)}
-        <span className="text-base text-muted font-normal ml-1">/min</span>
-      </div>
-      <div className="text-xs text-muted mt-1">
-        {formatTokens(tokensPerMin * 60)}/hr · proj{' '}
-        {projTokens != null ? formatTokens(projTokens) : '—'}
-      </div>
-    </div>
-  );
-}
-
-function HeroCacheCard() {
-  const { data } = useSessionTokens();
-  if (!data || data.status === 'no_proxy_data' || !data.tokens_spent) {
-    return <HeroNoProxy label="Cache This Window" />;
-  }
-  const input = data.input_tokens ?? 0;
-  const reads = data.cache_read_tokens ?? 0;
-  const writes = data.cache_write_tokens ?? 0;
-  // Hit ratio: fraction of input-equivalent that came from cache vs cold input.
-  const denom = input + reads;
-  const hit = denom > 0 ? (reads / denom) * 100 : null;
-  // Savings: cache_read is charged at 0.1× input rate, so x-savings = input-equivalent
-  // had cache misses occurred / input-equivalent actually charged.
-  const charged = input + 0.1 * reads;
-  const savings = charged > 0 ? denom / charged : 1;
-  const hitClass =
-    hit == null ? 'text-secondary' : hit >= 90 ? 'text-emerald-400' : 'text-amber-400';
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="text-xs text-muted uppercase tracking-wide mb-1">Cache This Window</div>
-      <div className={`text-2xl font-semibold font-mono ${hitClass}`}>
-        {hit != null ? `${hit.toFixed(1)}%` : '—'}
-        <span className="text-base text-muted font-normal ml-1">hit</span>
-      </div>
-      <div className="text-xs text-muted mt-1">
-        {formatTokens(reads)} reads · {formatTokens(writes)} writes · {savings.toFixed(1)}x
-      </div>
-    </div>
-  );
-}
-
-// ── Panel 1: Time + Utilization Curve ──
-
-function TimePanel() {
-  const { data, isLoading } = useSessionWindow();
-  const { data: burnData } = useBurnRateCurve();
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Anthropic Session Window</h3>
-        <div className="h-24 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  if (data?.status === 'no_proxy_data') {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Anthropic Session Window</h3>
-        <NoProxyData message={data.message} />
-      </div>
-    );
-  }
-
-  const fiveH = data?.five_hour;
-  const util5h = fiveH?.utilization != null ? fiveH.utilization * 100 : null;
-  const resetSec = fiveH?.reset_seconds ?? 0;
-  const resetAt = fiveH?.reset_at ? new Date(fiveH.reset_at) : null;
-  const status = data?.unified_status ?? 'unknown';
-  const governing = data?.representative_claim ?? 'five_hour';
-
-  const statusColor =
-    status === 'within_limit' || status === 'allowed'
-      ? 'text-emerald-400'
-      : status === 'limit_reached'
-        ? 'text-red-400'
-        : status === 'over_limit' || status === 'rejected'
-          ? 'text-red-500'
-          : 'text-muted';
-
-  // Current window's utilization curve (from burn-rate data)
-  const currentWindow = burnData?.windows?.length
-    ? burnData.windows[burnData.windows.length - 1]
-    : null;
-  // Real curve points only — used for the linear regression input.
-  const baseCurve = currentWindow?.points?.map((p) => ({
-    elapsed_h: +(p.elapsed_seconds / 3600).toFixed(3),
-    utilization: +(p.utilization * 100).toFixed(1),
-    model: p.model ?? 'unknown',
-  })) ?? [];
-
-  // Model color map — each model family gets a distinct hue.
-  const MODEL_COLORS: Record<string, string> = {
-    'claude-opus-4-7': '#a78bfa',
-    'claude-opus-4-6': '#8b5cf6',
-    'claude-sonnet-4-6': '#38bdf8',
-    'claude-sonnet-4-5-20241022': '#22d3ee',
-    'claude-haiku-4-5-20251001': '#34d399',
-  };
-  const modelColor = (m: string): string =>
-    MODEL_COLORS[m] ?? (m.includes('opus') ? '#8b5cf6' : m.includes('sonnet') ? '#38bdf8' : m.includes('haiku') ? '#34d399' : '#A366AB');
-
-  // Identify distinct models in the current window for the legend.
-  const windowModels = [...new Set(baseCurve.map((p) => p.model))].filter((m) => m !== 'unknown');
-
-  // Synthetic (0, 0) anchor: every window starts at 0% utilization at hour 0.
-  // If the first proxied data point arrives late (non-proxied traffic started
-  // the window), prepend a synthetic origin point and build a shadow estimate
-  // line connecting it to the first observed point.
-  const GAP_THRESHOLD_H = 0.1;  // 6 minutes — ignore trivial startup latency
-  const firstRealH = baseCurve.length ? baseCurve[0].elapsed_h : 0;
-  const hasUnobservedGap = firstRealH > GAP_THRESHOLD_H;
-  const shadowEstimate = hasUnobservedGap
-    ? [
-        { elapsed_h: 0, shadow: 0 },
-        { elapsed_h: firstRealH, shadow: +baseCurve[0].utilization },
-      ]
-    : [];
-
-  // Prepend synthetic anchor to baseCurve for regression when gap exists.
-  const regressionInput = hasUnobservedGap
-    ? [{ elapsed_h: 0, utilization: 0, model: 'unobserved' }, ...baseCurve]
-    : baseCurve;
-
-  // Through-origin linear regression for current-window trendline: y = slope * x.
-  // Y-intercept fixed at 0% — every window starts at 0% utilization at hour 0.
-  // Closed-form: slope = Σ(xy) / Σ(x²). Matches BurnRatePanel regression.
-  // Prefer Pulse's exact fit sums over EVERY raw point: `points` is thinned to one per
-  // minute for drawing, and a fit over the thinned points would re-weight the window.
-  // The synthetic (0,0) anchor adds nothing to either sum, so the two paths agree.
-  let curveSlope = 0;
-  const curveIntercept = 0;
-  if (currentWindow?.fit && currentWindow.fit.sxx > 0) {
-    curveSlope = currentWindow.fit.sxy / currentWindow.fit.sxx;
-  } else if (regressionInput.length >= 1) {
-    let sumXY = 0, sumXX = 0;
-    for (const p of regressionInput) {
-      sumXY += p.elapsed_h * p.utilization;
-      sumXX += p.elapsed_h * p.elapsed_h;
-    }
-    if (sumXX > 0) curveSlope = sumXY / sumXX;
-  }
-
-  // Unified data array for the chart. The main Area renders observed data only.
-  // The shadow estimate (separate Line) bridges (0,0) to the first real point.
-  const decorated = baseCurve.map((p) => ({
-    ...p,
-    trendline: +(curveSlope * p.elapsed_h + curveIntercept).toFixed(2),
-  }));
-  type CurvePoint = { elapsed_h: number; utilization: number | null; trendline: number; model?: string };
-  const curvePoints: CurvePoint[] = baseCurve.length >= 2
-    ? [
-        ...decorated,
-        { elapsed_h: 5, utilization: null, trendline: +(curveSlope * 5 + curveIntercept).toFixed(2) },
-      ]
-    : decorated;
-  // Raw projection drives caption-mode selection (clamped projection is only for display)
-  const curveProjectedAt5hRaw = curveSlope * 5 + curveIntercept;
-  const curveProjectedAt5h = Math.max(0, Math.min(100, curveProjectedAt5hRaw));
-
-  // Dynamic y-axis cap based on REAL current-session usage only (never the regression).
-  // Tiers: <5% → cap 10; <20% → cap 25; else → cap 100 (absolute ceiling).
-  const currentUsageForScale = util5h ?? 0;
-  let curveYCap = 100;
-  let curveYTicks: number[] = [0, 25, 50, 75, 100];
-  if (currentUsageForScale < 5) {
-    curveYCap = 10;
-    curveYTicks = [0, 2.5, 5, 7.5, 10];
-  } else if (currentUsageForScale < 20) {
-    curveYCap = 25;
-    curveYTicks = [0, 5, 10, 15, 20, 25];
-  }
-
-  // Caption-mode selector: if the trendline would hit 100% before reset, report time
-  // remaining until 100%; otherwise report the projected value at reset.
-  const currentElapsedH = baseCurve.length ? baseCurve[baseCurve.length - 1].elapsed_h : 0;
-  const hitsHundred = curveSlope > 0 && curveProjectedAt5hRaw >= 100;
-  let hoursTo100Label = '';
-  if (hitsHundred) {
-    const tAt100 = curveSlope > 0 ? (100 - curveIntercept) / curveSlope : 5;
-    const hoursLeft = Math.max(0, tAt100 - currentElapsedH);
-    const wholeH = Math.floor(hoursLeft);
-    const minutes = Math.max(0, Math.round((hoursLeft - wholeH) * 60));
-    hoursTo100Label = wholeH > 0 ? `${wholeH}h ${minutes}m` : `${minutes}m`;
-  }
-
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-secondary">Anthropic Session Window</h3>
-        <span className={`text-[10px] font-semibold uppercase ${statusColor}`}>
-          {status.replace(/_/g, ' ')}
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted mb-2">
+      {items.map((i) => (
+        <span key={i.label} className="inline-flex items-center gap-1.5">
+          <span className="inline-block w-2.5 h-2.5 rounded-sm" style={{ background: i.color }} />
+          {i.label}
         </span>
-      </div>
-
-      {/* 5h window progress */}
-      <div className="mb-4">
-        <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="text-muted">5h Token Window{governing === 'five_hour' ? ' (governing)' : ''}</span>
-          <span className="text-secondary font-mono">
-            {util5h != null ? `${util5h.toFixed(1)}%` : '—'}
-          </span>
-        </div>
-        <div className="relative h-3 bg-surface-2 rounded-full overflow-hidden">
-          {util5h != null && (
-            <div
-              className={`absolute inset-y-0 left-0 rounded-full transition-all duration-700 ${
-                util5h >= 80 ? 'bg-red-500' : util5h >= 60 ? 'bg-amber-500' : 'bg-emerald-500'
-              }`}
-              style={{ width: `${Math.min(util5h, 100)}%` }}
-            />
-          )}
-        </div>
-        {resetSec > 0 && (
-          <div className="text-[10px] text-faint mt-1">
-            {formatResetCaption(resetSec, resetAt)}
-          </div>
-        )}
-      </div>
-
-      {/* Utilization area chart — current 5h window. Includes dynamic best-fit trendline
-          mirroring BurnRatePanel. Red-toned 10% gridlines + top border = visible chart frame. */}
-      {baseCurve.length >= 2 && (
-        <div className="mb-4">
-          <div className="text-[10px] text-faint mb-1">
-            Token consumption this window
-            {hasUnobservedGap && (
-              <span className="text-amber-500/70">
-                {' '}· {firstRealH.toFixed(1)}h unobserved
-              </span>
-            )}
-            {' '}· slope:{' '}
-            <span className="text-amber-400 font-mono">
-              {curveSlope >= 0 ? '+' : ''}{curveSlope.toFixed(1)}%/h
-            </span>
-            {hitsHundred ? (
-              <>
-                {' '}· projects to{' '}
-                <span className="text-amber-400 font-mono">100%</span>
-                {' '}in{' '}
-                <span className="text-amber-400 font-mono">{hoursTo100Label}</span>
-              </>
-            ) : (
-              <>
-                {' '}· projects to{' '}
-                <span className="text-amber-400 font-mono">{curveProjectedAt5h.toFixed(0)}%</span>
-                {' '}at reset
-              </>
-            )}
-          </div>
-          <ResponsiveContainer width="100%" height={280}>
-            <ComposedChart data={curvePoints} margin={{ top: 8, right: 5, bottom: 0, left: -10 }}>
-              <defs>
-                <linearGradient id="utilGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#A366AB" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#A366AB" stopOpacity={0.05} />
-                </linearGradient>
-                {/* Horizontal gradient for model color-coding along the x-axis */}
-                {(() => {
-                  if (windowModels.length <= 1) return null;
-                  const stops: Array<{ offset: string; color: string }> = [];
-                  for (let i = 0; i < baseCurve.length; i++) {
-                    const p = baseCurve[i];
-                    const pctX = ((p.elapsed_h / 5) * 100).toFixed(1);
-                    const c = modelColor(p.model);
-                    if (i === 0 || baseCurve[i - 1].model !== p.model) {
-                      stops.push({ offset: `${pctX}%`, color: c });
-                    }
-                  }
-                  if (baseCurve.length > 0) {
-                    const lastPct = ((baseCurve[baseCurve.length - 1].elapsed_h / 5) * 100).toFixed(1);
-                    stops.push({ offset: `${lastPct}%`, color: modelColor(baseCurve[baseCurve.length - 1].model) });
-                  }
-                  return (
-                    <linearGradient id="modelStrokeGrad" x1="0" y1="0" x2="1" y2="0">
-                      {stops.map((s, i) => (
-                        <stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={1} />
-                      ))}
-                    </linearGradient>
-                  );
-                })()}
-              </defs>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="rgba(239, 68, 68, 0.10)"
-                horizontal
-                vertical
-              />
-              <XAxis
-                dataKey="elapsed_h"
-                type="number"
-                domain={[0, 5]}
-                ticks={[0, 1, 2, 3, 4, 5]}
-                tick={{ fill: '#6b7280', fontSize: 9 }}
-                tickFormatter={(v) => `${v}h`}
-              />
-              <YAxis
-                domain={[0, curveYCap]}
-                ticks={curveYTicks}
-                tick={{ fill: '#6b7280', fontSize: 9 }}
-                tickFormatter={(v) => `${v}%`}
-                allowDataOverflow
-              />
-              {/* Custom content filters out the trendline series — hover should report the
-                  actual session usage value at the cursor x, not the linear-fit projection.
-                  Filtering by `name` because Area + Line share dataKey="utilization". */}
-              <Tooltip
-                cursor={{ stroke: '#374151', strokeWidth: 1 }}
-                content={({ active, payload, label }) => {
-                  if (!active || !payload?.length) return null;
-                  const util = payload.find((p: any) => p.name === 'session-usage');
-                  if (!util || util.value == null) return null;
-                  const elH = Number(label);
-                  const nearestPt = baseCurve.reduce((best, p) =>
-                    Math.abs(p.elapsed_h - elH) < Math.abs(best.elapsed_h - elH) ? p : best,
-                    baseCurve[0]);
-                  const ptModel = nearestPt?.model;
-                  const ptColor = ptModel ? modelColor(ptModel) : '#A366AB';
-                  const shortModel = ptModel?.replace('claude-', '') ?? '';
-                  return (
-                    <div style={{
-                      backgroundColor: '#1f2937',
-                      border: '1px solid #374151',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      padding: '8px 12px',
-                    }}>
-                      <div style={{ color: '#9ca3af', fontSize: 11, marginBottom: 4 }}>
-                        {elH.toFixed(2)}h elapsed
-                        {shortModel && <span style={{ color: ptColor, marginLeft: 6 }}>{shortModel}</span>}
-                      </div>
-                      <div style={{ color: ptColor }}>
-                        Utilization: {util.value}%
-                      </div>
-                    </div>
-                  );
-                }}
-              />
-              {/* Top border line at the current cap (red 35% alpha) */}
-              <ReferenceLine y={curveYCap} stroke="rgba(239, 68, 68, 0.35)" strokeWidth={1} />
-              {/* Shadow estimate: dashed line from (0,0) to first observed point
-                  when non-proxied traffic started the window before proxy captured data */}
-              {hasUnobservedGap && (
-                <Line
-                  type="linear"
-                  data={shadowEstimate}
-                  dataKey="shadow"
-                  name="shadow-estimate"
-                  stroke="#A366AB"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                  strokeOpacity={0.5}
-                  dot={false}
-                  isAnimationActive={false}
-                  legendType="none"
-                  xAxisId={0}
-                  yAxisId={0}
-                />
-              )}
-              <Area
-                type="stepAfter"
-                dataKey="utilization"
-                name="session-usage"
-                stroke={windowModels.length > 1 ? 'url(#modelStrokeGrad)' : '#A366AB'}
-                fill="url(#utilGrad)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              />
-              {/* Dynamic best-fit trendline. Reads `trendline` from the chart's primary
-                  data (same array as the Area), eliminating the prior split-data activation
-                  inconsistency. The phantom point at elapsed_h=5 carries utilization=null
-                  + a finite trendline value, so the dashed line still extrapolates to
-                  window-close while the Area path breaks at the last real point. */}
-              <Line
-                type="linear"
-                dataKey="trendline"
-                name="trendline"
-                stroke="#facc15"
-                strokeWidth={2}
-                strokeDasharray="6 4"
-                dot={false}
-                connectNulls={false}
-                isAnimationActive={false}
-                legendType="none"
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
-          {windowModels.length > 1 && (
-            <div className="flex gap-3 mt-1 flex-wrap">
-              {windowModels.map((m) => (
-                <span key={m} className="flex items-center gap-1 text-[10px] text-faint">
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: modelColor(m) }}
-                  />
-                  {m.replace('claude-', '')}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 7d Token Window relocated to Session Tokens card */}
+      ))}
     </div>
   );
 }
 
-// ── Panel 2: Session Tokens ──
+function Delta({ now, prev, invert = false, unit = '' }: { now: number | null; prev: number | null; invert?: boolean; unit?: string }) {
+  if (now == null || prev == null) return <span className="text-faint">no comparison</span>;
+  if (prev === 0) return <span className="text-faint">{now === 0 ? 'no change' : `new ${unit}`.trim()}</span>;
+  const r = (now - prev) / prev;
+  const up = r > 0;
+  const good = invert ? !up : up;
+  const cls = Math.abs(r) < 0.05 ? 'text-muted' : good ? 'text-emerald-400' : 'text-amber-400';
+  return <span className={cls}>{up ? '▲' : '▼'} {Math.abs(r * 100).toFixed(0)}%</span>;
+}
 
-function SessionTokensPanel() {
-  const { data, isLoading } = useSessionTokens();
-  const { data: windowData } = useSessionWindow();
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Session Tokens</h3>
-        <div className="h-24 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  if (data?.status === 'no_proxy_data') {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Session Tokens</h3>
-        <NoProxyData message={data.message} />
-      </div>
-    );
-  }
-
-  const util = data?.utilization != null ? data.utilization * 100 : null;
-  const input = data?.input_tokens ?? 0;
-  const output = data?.output_tokens ?? 0;
-  const cacheRead = data?.cache_read_tokens ?? 0;
-  const cacheWrite = data?.cache_write_tokens ?? 0;
-  const requests = data?.request_count ?? 0;
-  const spent = data?.tokens_spent ?? 0;
-  const tokensLimit = data?.rate_limit_tokens_limit;
-  const tokensRemaining = data?.rate_limit_tokens_remaining;
-
+function Tile({ label, value, sub, delta }: { label: string; value: ReactNode; sub?: ReactNode; delta?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-secondary">Session Tokens</h3>
-        <span className="text-xs text-muted font-mono">{requests} requests</span>
-      </div>
-
-      {util != null && (
-        <div className="mb-4">
-          <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-muted">Window utilization</span>
-            <span className="text-secondary font-mono">{util.toFixed(1)}%</span>
-          </div>
-          <div className="relative h-3 bg-surface-2 rounded-full overflow-hidden">
-            <div
-              className={`absolute inset-y-0 left-0 rounded-full transition-all duration-700 ${
-                util >= 80 ? 'bg-red-500' : util >= 60 ? 'bg-amber-500' : 'bg-accent'
-              }`}
-              style={{ width: `${Math.min(util, 100)}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <div className="text-[10px] text-faint uppercase">Input</div>
-          <div className="text-lg font-mono font-semibold text-secondary">{formatTokens(input)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-faint uppercase">Output</div>
-          <div className="text-lg font-mono font-semibold text-secondary">{formatTokens(output)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-faint uppercase">Cache Read</div>
-          <div className="text-sm font-mono text-secondary">{formatTokens(cacheRead)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-faint uppercase">Cache Write</div>
-          <div className="text-sm font-mono text-secondary">{formatTokens(cacheWrite)}</div>
-        </div>
-      </div>
-
-      {tokensLimit != null && tokensRemaining != null && (
-        <div className="mt-3 pt-3 border-t border-default">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted">Per-min tokens remaining</span>
-            <span className="text-secondary font-mono">
-              {formatTokens(tokensRemaining)} / {formatTokens(tokensLimit)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      <div className="mt-3 pt-3 border-t border-default flex items-center justify-between">
-        <span className="text-xs text-muted">Total tokens spent</span>
-        <span className="text-sm font-mono font-semibold text-secondary">{formatTokens(spent)}</span>
-      </div>
-
-      {/* 7d Token Window — relocated from Anthropic Session Window card */}
-      {(() => {
-        const sevenD = windowData?.seven_day;
-        const util7d = sevenD?.utilization != null ? sevenD.utilization * 100 : null;
-        const sevenResetSec = sevenD?.reset_seconds ?? 0;
-        const sevenResetAt = sevenD?.reset_at ? new Date(sevenD.reset_at) : null;
-        const governing = windowData?.representative_claim;
-        if (util7d == null) return null;
-        return (
-          <div className="mt-3 pt-3 border-t border-default">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-muted">
-                7d Token Window{governing === 'seven_day' ? ' (governing)' : ''}
-              </span>
-              <span className="text-secondary font-mono">{util7d.toFixed(1)}%</span>
-            </div>
-            <div className="relative h-2 bg-surface-2 rounded-full overflow-hidden">
-              <div
-                className={`absolute inset-y-0 left-0 rounded-full transition-all duration-700 ${
-                  util7d >= 80 ? 'bg-red-500' : util7d >= 60 ? 'bg-amber-500' : 'bg-emerald-500'
-                }`}
-                style={{ width: `${Math.min(util7d, 100)}%` }}
-              />
-            </div>
-            {sevenResetSec > 0 && (
-              <div className="text-[10px] text-faint mt-1">
-                {formatResetCaption(sevenResetSec, sevenResetAt)}
-              </div>
-            )}
-          </div>
-        );
-      })()}
+    <div className="rounded-lg border border-default bg-surface-1 p-4 min-w-0">
+      <div className="text-[11px] text-muted uppercase tracking-wide mb-1 truncate">{label}</div>
+      <div className="text-2xl font-semibold text-primary">{value}</div>
+      {sub && <div className="text-xs text-muted mt-1 truncate">{sub}</div>}
+      {delta && <div className="text-xs mt-0.5">{delta}</div>}
     </div>
   );
 }
 
-// ── Panel 3: Model Usage ──
-
-const MODEL_COLORS: Record<string, string> = {
-  'claude-opus-4-7': '#A366AB',
-  'claude-opus-4-6': '#A366AB',
-  'claude-sonnet-4-6': '#60a5fa',
-  'claude-haiku-4-5': '#4ade80',
-  'claude-haiku-4-5-20251001': '#4ade80',
-};
-
-// Claude tiers always shown (remote — no "loaded" concept; always reachable via API).
-// Local models (Ollama, MLX-Embed) come from the discovery endpoint and represent
-// what is *currently loaded into VRAM*, not just what's deployed on disk.
-const CLAUDE_ALWAYS_SHOWN: Array<{ model: string }> = [
-  { model: 'claude-opus-4-7' },
-  { model: 'claude-sonnet-4-6' },
-  { model: 'claude-haiku-4-5' },
-];
-
-const OLLAMA_COLOR = '#f59e0b';
-const MLX_EMBED_COLOR = '#22d3ee';
-const ZERO_BAR_COLOR = '#374151';  // muted gray for empty bars
-
-function ModelUsagePanel() {
-  const { data, isLoading } = useModelTokens();
-  const { data: loadedData } = useLoadedModels();
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Model Usage</h3>
-        <div className="h-24 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  // Build the union of (Claude always-shown) ∪ (currently-loaded local models)
-  // ∪ (proxy-detected models). Local models that are deployed-on-disk but NOT loaded
-  // are intentionally hidden — operator sees what's reachable now, not what *could* be.
-  type RowData = {
-    model: string;
-    family: 'claude' | 'ollama' | 'mlx-embed' | 'other';
-    alive: boolean;
-    total_tokens: number;
-    input_tokens: number;
-    output_tokens: number;
-    cache_read_tokens: number;
-    request_count: number;
-  };
-  const apiModels = data?.models ?? [];
-  const apiByModel = new Map(apiModels.map((m) => [m.model, m]));
-  const loadedModels = loadedData?.models ?? [];
-  const rows: RowData[] = [];
-  const seen = new Set<string>();
-
-  // Always-shown remote (Claude) tiers
-  for (const must of CLAUDE_ALWAYS_SHOWN) {
-    const hit = apiByModel.get(must.model);
-    rows.push(
-      hit
-        ? { ...hit, family: 'claude', alive: true }
-        : {
-            model: must.model,
-            family: 'claude',
-            alive: true,
-            total_tokens: 0,
-            input_tokens: 0,
-            output_tokens: 0,
-            cache_read_tokens: 0,
-            request_count: 0,
-          },
-    );
-    seen.add(must.model);
-  }
-
-  // Currently-loaded local models (Ollama + MLX-Embed). Each shows alive=true.
-  for (const lm of loadedModels) {
-    if (seen.has(lm.name)) continue;
-    const hit = apiByModel.get(lm.name);
-    rows.push({
-      model: lm.name,
-      family: lm.family,
-      alive: lm.alive,
-      total_tokens: hit?.total_tokens ?? 0,
-      input_tokens: hit?.input_tokens ?? 0,
-      output_tokens: hit?.output_tokens ?? 0,
-      cache_read_tokens: hit?.cache_read_tokens ?? 0,
-      request_count: hit?.request_count ?? 0,
-    });
-    seen.add(lm.name);
-  }
-
-  // Proxy-detected models that aren't already in the union — show even if local model
-  // wasn't reported as "loaded" (e.g., it routed through a different gateway).
-  for (const m of apiModels) {
-    if (seen.has(m.model)) continue;
-    rows.push({ ...m, family: 'other', alive: false });
-  }
-  rows.sort((a, b) => b.total_tokens - a.total_tokens);
-
-  const maxTokens = Math.max(...rows.map((r) => r.total_tokens), 1);
-  const colorFor = (r: RowData): string => {
-    if (r.total_tokens === 0) return ZERO_BAR_COLOR;
-    if (r.family === 'ollama') return OLLAMA_COLOR;
-    if (r.family === 'mlx-embed') return MLX_EMBED_COLOR;
-    return MODEL_COLORS[r.model] ?? '#6b7280';
-  };
-  const displayNameFor = (r: RowData): string => {
-    if (r.family === 'claude') {
-      return r.model.replace('claude-', '').replace(/-20\d{6}$/, '');
-    }
-    return r.model;
-  };
-
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <h3 className="text-sm font-semibold text-secondary mb-4">Model Usage (5h Window)</h3>
-      <div className="space-y-3">
-        {rows.map((m) => {
-          const pct = (m.total_tokens / maxTokens) * 100;
-          const empty = m.total_tokens === 0;
-          return (
-            <div key={m.model}>
-              <div className="flex items-center justify-between text-xs mb-1">
-                <span className={`flex items-center gap-1.5 ${empty ? 'text-faint' : 'text-secondary'}`}>
-                  {/* Alive indicator: green dot if reachable, otherwise dim gray */}
-                  <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${m.alive ? 'bg-emerald-400' : 'bg-gray-500'}`}
-                    title={m.alive ? 'reachable' : 'not reachable'}
-                  />
-                  {displayNameFor(m)}
-                  {m.family !== 'claude' && (
-                    <span className="text-faint text-[9px] uppercase tracking-wide">
-                      {m.family === 'ollama' ? 'ollama' : m.family === 'mlx-embed' ? 'mlx-embed' : ''}
-                    </span>
-                  )}
-                  {empty && <span className="text-faint italic"> · idle</span>}
-                </span>
-                <span className="text-muted font-mono">
-                  {formatTokens(m.total_tokens)} · {m.request_count} req
-                </span>
-              </div>
-              <div className="relative h-2.5 bg-surface-2 rounded-full overflow-hidden">
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
-                  style={{
-                    width: empty ? '2%' : `${Math.max(pct, 2)}%`,
-                    backgroundColor: colorFor(m),
-                    opacity: empty ? 0.4 : 1,
-                  }}
-                />
-              </div>
-              {!empty && (
-                <div className="flex gap-3 mt-0.5 text-[10px] text-faint">
-                  <span>in: {formatTokens(m.input_tokens)}</span>
-                  <span>out: {formatTokens(m.output_tokens)}</span>
-                  <span>cache: {formatTokens(m.cache_read_tokens)}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-3 text-[10px] text-faint">
-        Local-model presence is read from Ollama&apos;s <code>/api/ps</code> + MLX-Embed&apos;s <code>/health</code>;
-        deployed-but-not-loaded models are intentionally hidden.
-      </div>
-    </div>
-  );
-}
-
-// ── Panel 4: Message Sizes ──
-
-// Log-log message-size histogram with per-bin per-session boxplot overlay.
-// X-axis: bin INDEX (0..N-1) — log-spaced token-size buckets, but rendered with
-//   uniform pixel width so the long-tail bins aren't visually fat. Bin LABEL
-//   (e.g. "1K-2K", "64K+") is shown via tickFormatter.
-// Y-axis: log-scale frequency (count of messages in the bin). Same axis serves
-//   the live current-session bars and the historical per-session-count Q0..Q4.
-// Layers (back → front):
-//   1. IQR rectangle (Q1→Q3) per bin where Q1 < Q3. Sky-toned, semi-opaque.
-//   2. Whisker stems + caps (Q0→Q1, Q3→Q4) where there's meaningful spread.
-//   3. Median hash mark — horizontal line across the bin at Q2. Always renders
-//      when Q2 > 0; at N=1 sessions, this is the only visible historical signal.
-//   4. Median connector — Line through (binIndex, Q2) for populated bins, with
-//      connectNulls=false so empty bins create real gaps in the trace.
-//   5. Live session bars — purple ReferenceArea, y1=1, y2=sessionCount.
-
-function MessageSizesTooltip({ active, payload }: any) {
+function ChartTip({ active, payload, label, rows }: any) {
   if (!active || !payload?.length) return null;
-  const p = payload[0]?.payload;
-  if (!p) return null;
+  const b: SeriesBucket = payload[0].payload;
   return (
-    <div style={{
-      backgroundColor: '#1f2937',
-      border: '1px solid #374151',
-      borderRadius: '8px',
-      fontSize: '12px',
-      padding: '8px 12px',
-    }}>
-      <div style={{ color: '#9ca3af', fontSize: 11, marginBottom: 4 }}>
-        {p.label} tokens
+    <div className="rounded-md border border-subtle bg-surface-2 px-3 py-2 text-xs shadow-lg min-w-[180px]">
+      <div className="font-semibold text-secondary mb-1">{label ?? b.label}{b.partial ? ' (in progress)' : ''}</div>
+      {(rows as { k: string; v: (b: SeriesBucket) => string; color?: string }[]).map((r) => (
+        <div key={r.k} className="flex justify-between gap-4 text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            {r.color && <span className="inline-block w-2 h-2 rounded-sm" style={{ background: r.color }} />}
+            {r.k}
+          </span>
+          <span className="text-primary">{r.v(b)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const axisProps = { stroke: C.axis, tick: { fill: C.axis, fontSize: 11 }, tickLine: false, axisLine: false } as const;
+
+// ── Live quota (always NOW, independent of the selected period) ──
+
+function QuotaPanel({ q }: { q: Quota | undefined }) {
+  if (!q) return <div className="h-[132px] rounded-lg border border-default bg-surface-1" />;
+  if (q.status === 'no_proxy_data') {
+    return <Card title="7-day quota">{q.message}</Card>;
+  }
+  const s = q.seven_day;
+  const u = s.utilization ?? 0;
+  const el = s.elapsed_fraction ?? 0;
+  const ahead = s.utilization != null && s.elapsed_fraction != null ? s.utilization - s.elapsed_fraction : null;
+  const tone = u >= 0.9 ? STATUS.critical : u >= 0.75 ? STATUS.serious : (ahead ?? 0) > 0.1 ? STATUS.warning : STATUS.good;
+  const toneLabel = u >= 0.9 ? 'Near limit' : u >= 0.75 ? 'High' : (ahead ?? 0) > 0.1 ? 'Ahead of pace' : 'On pace';
+  const stale = q.stale_seconds > 600;
+  return (
+    <section className="rounded-lg border border-default bg-surface-1 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="text-[11px] text-muted uppercase tracking-wide">7-day quota · used now</div>
+          <div className="flex items-baseline gap-3">
+            <span className="text-4xl font-semibold text-primary">{fmtPct(s.utilization, 0)}</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-secondary">
+              <span aria-hidden className="inline-block w-2 h-2 rounded-full" style={{ background: tone }} />
+              {toneLabel}
+            </span>
+          </div>
+          <div className="text-xs text-muted mt-1">
+            Resets {s.reset_at ? fmtWhen(s.reset_at) : '—'} · in {fmtDuration(s.reset_seconds)}
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2 text-xs">
+          <div><dt className="text-faint">Last 24 h</dt><dd className="text-primary">{s.burned_last_24h != null ? `+${fmtPts(s.burned_last_24h)}` : '—'}</dd></div>
+          <div title="Straight-line projection of the current pace to the reset. A projection, not a measurement.">
+            <dt className="text-faint">Projected at reset</dt><dd className="text-primary">{fmtPct(s.projected_at_reset, 0)}</dd>
+          </div>
+          <div><dt className="text-faint">Week elapsed</dt><dd className="text-primary">{fmtPct(s.elapsed_fraction, 0)}</dd></div>
+          <div><dt className="text-faint">Status</dt><dd className="text-primary">{q.unified_status ?? '—'}</dd></div>
+          <div><dt className="text-faint">Overage</dt><dd className="text-primary">{q.overage_status ?? '—'}{q.overage_disabled_reason ? ` (${q.overage_disabled_reason.replace(/_/g, ' ')})` : ''}</dd></div>
+          <div><dt className="text-faint">Fallback</dt><dd className="text-primary">{fmtPct(q.fallback_pct, 0)}</dd></div>
+          <div><dt className="text-faint">Governing claim</dt><dd className="text-primary">{q.representative_claim?.replace('_', '-') ?? '—'}</dd></div>
+          <div><dt className="text-faint">Updated</dt><dd className={stale ? 'text-amber-400' : 'text-primary'}>{fmtAgo(q.stale_seconds)}</dd></div>
+        </dl>
       </div>
-      <div style={{ color: '#f0b429' }}>
-        Raw prompt size: <span style={{ fontWeight: 600 }}>{p.rawCount}</span> msg
+      {/* Used vs elapsed on one track: the bar is utilization, the tick is how much of the week has passed. */}
+      <div className="mt-4" aria-label={`Utilization ${fmtPct(u, 0)}, week elapsed ${fmtPct(el, 0)}`}>
+        <div className="relative h-2.5 rounded-full bg-surface-2">
+          <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, u * 100)}%`, background: C.util }} />
+          <div className="absolute -top-1 -bottom-1 w-0.5 bg-secondary" style={{ left: `${Math.min(100, el * 100)}%` }} title="Week elapsed" />
+        </div>
+        <div className="flex justify-between text-[11px] text-faint mt-1">
+          <span>{s.window_start ? fmtWhen(s.window_start) : ''}</span>
+          <span>bar = used · tick = week elapsed</span>
+          <span>{s.reset_at ? fmtWhen(s.reset_at) : ''}</span>
+        </div>
       </div>
-      <div style={{ color: '#A366AB' }}>
-        Uncached remainder: <span style={{ fontWeight: 600 }}>{p.sessionCount}</span> msg
-      </div>
-      {p.q2 > 0 && (
-        <div style={{ color: '#7dd3fc', fontSize: 11, marginTop: 4 }}>
-          Historical Q1·MED·Q3:{' '}
-          <span style={{ fontFamily: 'monospace' }}>{p.q1}·{p.q2}·{p.q3}</span>
-          {' '}/session
-          <span style={{ color: '#9ca3af' }}> ({p.nSessionsWithMsgs} sessions)</span>
+      {!q.five_hour.reported && (
+        <div className="text-[11px] text-faint mt-3">
+          The 5-hour window is no longer reported by Anthropic (last header {q.five_hour.last_seen ? fmtWhen(q.five_hour.last_seen) : '—'}). The 7-day window is the only quota.
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
-function MessagePanel() {
-  const { data, isLoading } = useMessageSizes();
-  const { data: historical } = useMessageSizesHistorical();
+// ── Period tiles ──
 
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Message Sizes</h3>
-        <div className="h-48 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  if (data?.status === 'no_proxy_data') {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Message Sizes</h3>
-        <NoProxyData message={data?.message} />
-      </div>
-    );
-  }
-
-  const messages = data?.messages ?? [];
-  const sessionMax = data?.max_message_tokens ?? 0;
-  const rawMax = data?.max_raw_prompt_tokens ?? 0;
-  const histBins = historical?.bins ?? [];
-  const nSessions = historical?.n_sessions ?? 0;
-  const histDays = historical?.days ?? 30;
-  const histTotal = historical?.message_count ?? 0;
-  const histComputedAt = historical?.computed_at
-    ? new Date(historical.computed_at).toLocaleString('en-US', {
-        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-      })
-    : null;
-
-  // Need at least one bin definition (server returns empty bins[] when no data exists).
-  if (!histBins.length) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Message Sizes</h3>
-        <NoProxyData message="Bin definitions unavailable. Refresh after a few proxy requests." />
-      </div>
-    );
-  }
-
-  // Bin the current-session messages into the server's log-spaced grid.
-  // Last bin is open-ended (`to: null`) — anything ≥ from belongs there.
-  function binIndexFor(tokens: number): number {
-    for (let i = 0; i < histBins.length; i++) {
-      const upper = histBins[i].to;
-      if (upper == null) return i; // open-ended top bin
-      if (tokens < upper) return i;
-    }
-    return histBins.length - 1;
-  }
-
-  type ChartBin = {
-    index: number;
-    label: string;
-    from: number;
-    to: number | null;
-    q0: number; q1: number; q2: number; q3: number; q4: number;
-    q2Connector: number | null; // null at empty bins so the line draws gaps
-    sessionCount: number;
-    rawCount: number;
-    nSessionsWithMsgs: number;
-  };
-
-  // TWO distributions over the same log-spaced grid:
-  //   sessionCount — legacy total_tokens (input+output). Excludes cache reads,
-  //                  so on a 99%-cache lane this is the UNCACHED REMAINDER.
-  //   rawCount     — raw_prompt_tokens (input+cache_read+cache_write), the size
-  //                  of the prompt the model actually processed.
-  // The gap between the two traces IS the cache. Expect rawCount to sit two or
-  // more bins to the right; if it does not, the lane is missing cache.
-  const sessionBinCounts = new Array(histBins.length).fill(0);
-  const rawBinCounts = new Array(histBins.length).fill(0);
-  for (const m of messages) {
-    sessionBinCounts[binIndexFor(m.total_tokens)] += 1;
-    // Older payloads (pre-raw-token rollout) omit raw_prompt_tokens; fall back
-    // to the legacy value rather than binning undefined into bin 0.
-    rawBinCounts[binIndexFor(m.raw_prompt_tokens ?? m.total_tokens)] += 1;
-  }
-
-  // Show historical overlay only once at least one completed session exists.
-  const showHistorical = nSessions >= 1;
-
-  const chartData: ChartBin[] = histBins.map((b, i) => ({
-    index: i,
-    label: b.label,
-    from: b.from,
-    to: b.to,
-    q0: showHistorical ? b.q0 : 0,
-    q1: showHistorical ? b.q1 : 0,
-    q2: showHistorical ? b.q2 : 0,
-    q3: showHistorical ? b.q3 : 0,
-    q4: showHistorical ? b.q4 : 0,
-    q2Connector: showHistorical && b.q2 > 0 ? b.q2 : null,
-    sessionCount: sessionBinCounts[i],
-    rawCount: rawBinCounts[i],
-    nSessionsWithMsgs: b.n_sessions_with_msgs ?? 0,
-  }));
-
-  // Y-axis: log scale. Floor at 1 (smallest non-zero count). Top rounded up to
-  // the next power of 10 across all visible series so log gridlines stay clean.
-  let yMax = 1;
-  for (const b of chartData) {
-    for (const v of [b.sessionCount, b.rawCount, b.q0, b.q1, b.q2, b.q3, b.q4]) {
-      if (v > yMax) yMax = v;
-    }
-  }
-  const yLogMax = Math.max(10, Math.pow(10, Math.ceil(Math.log10(Math.max(yMax, 1)))));
-
+function PeriodTiles({ p }: { p: Period }) {
+  const t = p.totals;
+  const cmp = p.is_current ? p.previous_to_date : p.previous;
+  const cmpLabel = p.is_current
+    ? `vs ${p.span === 'day' ? 'yesterday' : 'last week'} at this point`
+    : `vs previous ${p.span}`;
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-secondary">Message Sizes</h3>
-        <div className="text-xs text-muted">
-          <span className="font-mono">{data?.message_count ?? 0}</span> in session
-          {histTotal > 0 && (
-            <span className="font-mono">
-              {' '}· {histTotal.toLocaleString()} msgs / {nSessions} sessions in {histDays}d
-            </span>
-          )}
-        </div>
+    <div>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <Tile label="Fresh tokens" value={fmtTok(t.fresh)} sub="all but cache reads" delta={<Delta now={t.fresh} prev={cmp.fresh} invert />} />
+        <Tile label="Output" value={fmtTok(t.output)}
+          sub={t.thinking_share != null ? `${fmtPct(t.thinking_share, 0)} thinking` : 'thinking not captured'}
+          delta={<Delta now={t.output} prev={cmp.output} invert />} />
+        <Tile label="Cache reads" value={fmtTok(t.cache_read)} sub={`hit rate ${fmtPct(t.cache_hit, 1)}`} delta={<Delta now={t.cache_read} prev={cmp.cache_read} invert />} />
+        <Tile label="Requests" value={fmtInt(t.requests)}
+          sub={t.errors ? `${t.errors} err · ${t.err_429}×429 · ${t.err_5xx}×5xx` : 'no errors'}
+          delta={<Delta now={t.requests} prev={cmp.requests} invert />} />
+        <Tile label="7-day quota burned" value={p.utilization.burned != null ? fmtPts(p.utilization.burned) : '—'}
+          sub={p.utilization.resets_inside.length ? 'spans a quota reset' : 'measured from headers'} />
+        <Tile label="Largest prompt" value={fmtTok(t.max_prompt)} sub={`${t.sessions} sessions`} />
       </div>
-
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="flex flex-col gap-0.5 p-3 rounded bg-surface-2">
-          <span className="text-xs text-muted">Max raw prompt</span>
-          <span className="text-lg font-mono font-semibold" style={{ color: '#f0b429' }}>
-            {formatTokens(rawMax)}
-          </span>
-          <span className="text-[10px] text-faint">input + cache read + cache write</span>
-        </div>
-        <div className="flex flex-col gap-0.5 p-3 rounded bg-surface-2">
-          <span className="text-xs text-muted">Max uncached remainder</span>
-          <span className="text-lg font-mono font-semibold" style={{ color: '#A366AB' }}>
-            {formatTokens(sessionMax)}
-          </span>
-          <span className="text-[10px] text-faint">
-            input + output
-            {rawMax > 0 && sessionMax > 0 && (
-              <> · {((1 - sessionMax / rawMax) * 100).toFixed(1)}% cached</>
-            )}
-          </span>
-        </div>
-      </div>
-
-      <ResponsiveContainer width="100%" height={240}>
-        <ComposedChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-          <XAxis
-            dataKey="index"
-            type="number"
-            domain={[-0.5, chartData.length - 0.5]}
-            ticks={chartData.map((b) => b.index)}
-            interval={0}
-            tick={{ fill: '#6b7280', fontSize: 9 }}
-            tickFormatter={(v) => chartData[Math.round(Number(v))]?.label ?? ''}
-          />
-          <YAxis
-            type="number"
-            scale="log"
-            domain={[1, yLogMax]}
-            allowDataOverflow={false}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickFormatter={(v) => `${v}`}
-          />
-          <Tooltip
-            cursor={{ stroke: '#374151', strokeWidth: 1 }}
-            content={MessageSizesTooltip as any}
-          />
-
-          {/* Layer 1: IQR rectangle per bin (Q1 → Q3). Renders only with meaningful spread. */}
-          {chartData.flatMap((b) => {
-            if (b.q1 <= 0 || b.q3 <= b.q1) return [];
-            return [
-              <ReferenceArea
-                key={`iqr-${b.index}`}
-                x1={b.index - 0.35}
-                x2={b.index + 0.35}
-                y1={b.q1}
-                y2={b.q3}
-                fill="#7dd3fc"
-                fillOpacity={0.4}
-                stroke="#7dd3fc"
-                strokeOpacity={0.85}
-                strokeWidth={1}
-                ifOverflow="visible"
-              />,
-            ];
-          })}
-
-          {/* Layer 2: lower whisker (Q0 → Q1). Stem + cap. */}
-          {chartData.flatMap((b) => {
-            if (b.q0 <= 0 || b.q1 <= b.q0) return [];
-            return [
-              <ReferenceLine
-                key={`wlo-${b.index}`}
-                segment={[{ x: b.index, y: b.q0 }, { x: b.index, y: b.q1 }]}
-                stroke="#7dd3fc"
-                strokeOpacity={0.8}
-                strokeWidth={1.25}
-                ifOverflow="visible"
-              />,
-              <ReferenceLine
-                key={`wlocap-${b.index}`}
-                segment={[{ x: b.index - 0.18, y: b.q0 }, { x: b.index + 0.18, y: b.q0 }]}
-                stroke="#7dd3fc"
-                strokeOpacity={0.8}
-                strokeWidth={1.25}
-                ifOverflow="visible"
-              />,
-            ];
-          })}
-
-          {/* Layer 3: upper whisker (Q3 → Q4). */}
-          {chartData.flatMap((b) => {
-            if (b.q3 <= 0 || b.q4 <= b.q3) return [];
-            return [
-              <ReferenceLine
-                key={`whi-${b.index}`}
-                segment={[{ x: b.index, y: b.q3 }, { x: b.index, y: b.q4 }]}
-                stroke="#7dd3fc"
-                strokeOpacity={0.8}
-                strokeWidth={1.25}
-                ifOverflow="visible"
-              />,
-              <ReferenceLine
-                key={`whicap-${b.index}`}
-                segment={[{ x: b.index - 0.18, y: b.q4 }, { x: b.index + 0.18, y: b.q4 }]}
-                stroke="#7dd3fc"
-                strokeOpacity={0.8}
-                strokeWidth={1.25}
-                ifOverflow="visible"
-              />,
-            ];
-          })}
-
-          {/* Layer 4: median hash mark. Always renders at populated bins — at N=1 sessions
-              this is the only visible historical signal (looks like a tick mark). */}
-          {chartData.flatMap((b) => {
-            if (b.q2 <= 0) return [];
-            return [
-              <ReferenceLine
-                key={`med-${b.index}`}
-                segment={[{ x: b.index - 0.35, y: b.q2 }, { x: b.index + 0.35, y: b.q2 }]}
-                stroke="#7dd3fc"
-                strokeOpacity={1}
-                strokeWidth={2.5}
-                ifOverflow="visible"
-              />,
-            ];
-          })}
-
-          {/* Layer 5: median connector — joins medians across populated bins, skipping empties. */}
-          <Line
-            type="linear"
-            dataKey="q2Connector"
-            stroke="#7dd3fc"
-            strokeOpacity={0.65}
-            strokeWidth={1.5}
-            connectNulls={false}
-            dot={false}
-            isAnimationActive={false}
-            legendType="none"
-          />
-
-          {/* Layer 5.5: RAW PROMPT SIZE distribution — hollow amber outline, full bin
-              width, drawn behind the solid purple bars. Amber sits to the RIGHT of
-              purple by however much the cache is carrying; the horizontal gap between
-              the two traces is the cache, read directly off the axis. */}
-          {chartData.flatMap((b) => {
-            if (b.rawCount <= 0) return [];
-            return [
-              <ReferenceArea
-                key={`raw-${b.index}`}
-                x1={b.index - 0.45}
-                x2={b.index + 0.45}
-                y1={1}
-                y2={Math.max(b.rawCount, 1.05)}
-                fill="#f0b429"
-                fillOpacity={0.12}
-                stroke="#f0b429"
-                strokeOpacity={0.95}
-                strokeWidth={1.5}
-                ifOverflow="visible"
-              />,
-            ];
-          })}
-
-          {/* Layer 6 (front): live current-session histogram bars. Equal pixel width via
-              integer index x-coordinates; no Bar element required. */}
-          {chartData.flatMap((b) => {
-            if (b.sessionCount <= 0) return [];
-            return [
-              <ReferenceArea
-                key={`session-${b.index}`}
-                x1={b.index - 0.45}
-                x2={b.index + 0.45}
-                y1={1}
-                y2={Math.max(b.sessionCount, 1.05)}
-                fill="#A366AB"
-                fillOpacity={0.75}
-                stroke="#A366AB"
-                strokeOpacity={1}
-                strokeWidth={1}
-                ifOverflow="visible"
-              />,
-            ];
-          })}
-        </ComposedChart>
-      </ResponsiveContainer>
-
-      {/* Legend */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[10px] text-muted">
-        <span className="flex items-center gap-1.5">
-          <span
-            className="inline-block w-3 h-2 border"
-            style={{ backgroundColor: 'rgba(240,180,41,0.12)', borderColor: '#f0b429' }}
-          />
-          Raw prompt size
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-2 bg-purple-400/75 border border-purple-400" />
-          Uncached remainder
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-2 bg-sky-300/45 border border-sky-300" />
-          {showHistorical
-            ? `${nSessions} session${nSessions === 1 ? '' : 's'} boxplot (IQR · whiskers · median)`
-            : 'Awaiting first completed session'}
-        </span>
-        {histComputedAt && (
-          <span className="text-faint ml-auto">Recomputed {histComputedAt}</span>
-        )}
+      <div className="text-[11px] text-faint mt-2">
+        Change arrows compare {cmpLabel}. Amber = more usage than the comparison, green = less.
       </div>
     </div>
   );
 }
 
-// ── Panel 5: Session Budget History + Temporal Trends ──
+// ── Charts ──
 
-function SessionBudgetPanel() {
-  const { data, isLoading } = useSessionBudgetHistory();
-  const [trendCount, setTrendCount] = useState<number>(readTrendWindowCount);
-
-  function handleTrendCountChange(e: ChangeEvent<HTMLInputElement>) {
-    const next = parseInt(e.target.value, 10);
-    if (Number.isNaN(next)) return;
-    const clamped = Math.max(TREND_WINDOW_MIN, Math.min(TREND_WINDOW_MAX, next));
-    setTrendCount(clamped);
-    try {
-      window.localStorage.setItem(TREND_WINDOW_LS_KEY, String(clamped));
-    } catch {
-      // localStorage unavailable; live state still updates
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Session Token Allotment Tracking</h3>
-        <div className="h-64 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  const windows = data?.windows ?? [];
-
-  if (!windows.length) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Session Token Allotment Tracking</h3>
-        <NoProxyData message="Need data from multiple 5h windows. Keep the proxy running to accumulate window data." />
-      </div>
-    );
-  }
-
-  // Chronological trend data: budget over time. Each point carries a confidence
-  // range [low, high] derived from CV%, used to render the back-most band layer.
-  const trendData = windows.map((w) => {
-    const cvFraction = (w.confidence_cv_pct ?? 0) / 100;
-    const budget = w.estimated_budget;
-    const low = Math.max(0, budget * (1 - cvFraction));
-    const high = budget * (1 + cvFraction);
-    return {
-      ts: new Date(w.first_request).getTime(),
-      tsEnd: new Date(w.window_reset).getTime(),
-      budget,
-      // Recharts Area in range mode expects [low, high] tuples on the same key.
-      confidenceRange: [low, high] as [number, number],
-      dayName: w.day_name,
-      confidence: w.confidence_label,
-      confidenceCv: w.confidence_cv_pct,
-    };
-  });
-
-  // Sunday-tick computation now lives inside the trend-chart IIFE so it can
-  // operate on the slider-restricted slice instead of the full series.
-
-  // Hour-of-day chart: each window contributes a start (filled) dot, a close (hollow) dot,
-  // and a connecting segment. Color encodes Anthropic's allotment-confidence (CV-derived),
-  // not weekday — confidence answers the operator's first question ("can I trust this number?").
-  // Windows that cross midnight render as two segments split at the 24/0 boundary.
-  type HourPoint = {
-    hour: number;
-    budget: number;
-    color: string;
-    confidence: string;
-    confidenceCv: number | null;
-    day: string;
-    windowLabel: string;
-  };
-  const startDots: HourPoint[] = [];
-  const windowSegments: Array<{
-    id: string;
-    color: string;
-    start: { x: number; y: number };
-    end: { x: number; y: number };
-  }> = [];
-
-  for (const w of windows) {
-    // Fractional hour in the BROWSER'S LOCAL TIMEZONE. Server's `hour_of_day` is
-    // integer-floored AND in UTC; recompute via local-TZ accessors so the chart's
-    // x-axis labels and the dot positions agree with the user's wall clock.
-    // (Multi-user TZ preferences are an explicit follow-up; today's user is in MDT.)
-    const startTs = new Date(w.first_request);
-    const startHour = startTs.getHours() + startTs.getMinutes() / 60 + startTs.getSeconds() / 3600;
-    const closeTs = new Date(w.window_reset);
-    const closeHour = closeTs.getHours() + closeTs.getMinutes() / 60 + closeTs.getSeconds() / 3600;
-    const color = CONFIDENCE_COLORS[w.confidence_label] ?? '#6b7280';
-    // Tooltip header. Local TZ to match the chart's local-TZ x-axis. Minute-precise
-    // for both start and close so a single hover confirms both endpoints against the
-    // raw `window_start` / `window_reset` timestamps.
-    const labelOpts: Intl.DateTimeFormatOptions = {
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    };
-    const startStr = startTs.toLocaleString('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
-    }) + ' ' + startTs.toLocaleString('en-US', labelOpts);
-    const closeStr = closeTs.toLocaleString('en-US', labelOpts);
-    const windowLabel = `${startStr} → ${closeStr} ${LOCAL_TZ_ABBREV}`;
-    const meta = {
-      color,
-      confidence: w.confidence_label,
-      confidenceCv: w.confidence_cv_pct,
-      day: w.day_name,
-      windowLabel,
-    };
-    startDots.push({ hour: startHour, budget: w.estimated_budget, ...meta });
-
-    if (closeHour > startHour) {
-      windowSegments.push({
-        id: w.window_reset,
-        color,
-        start: { x: startHour, y: w.estimated_budget },
-        end: { x: closeHour, y: w.estimated_budget },
-      });
-    } else {
-      // Midnight wrap: render as two segments meeting at x=24/x=0.
-      windowSegments.push({
-        id: `${w.window_reset}-a`,
-        color,
-        start: { x: startHour, y: w.estimated_budget },
-        end: { x: 24, y: w.estimated_budget },
-      });
-      windowSegments.push({
-        id: `${w.window_reset}-b`,
-        color,
-        start: { x: 0, y: w.estimated_budget },
-        end: { x: closeHour, y: w.estimated_budget },
-      });
-    }
-  }
-
-  const recentWindows = windows.slice(-7);
-
-  // Hour-of-day smoothed trend: sliding 2-point average over the union of every window's
-  // start-hour AND close-hour points (each carrying the same window budget), sorted by
-  // hour. Each consecutive pair averages to a midpoint anchor — within a window the pair
-  // averages to the same budget (no internal smoothing); across consecutive windows it
-  // averages to the midpoint between budgets, giving a smoothed trend line that replaces
-  // the prior CV-derived confidence ribbon (which broke whenever per-hour buckets had
-  // disjoint coverage and the Area path's monotone interpolator stitched mismatched
-  // endpoints into segmented gaps). End-time points feed the curve but are still NOT
-  // rendered as dots.
-  // Smoothed confidence ribbon: each window contributes per-CV [low, high] anchors at
-  // BOTH its start and close hours (local TZ). Two stacked box-filter passes (4-pt
-  // then 3-pt, stride 1) yield a Gaussian-approximating envelope that doesn't kink
-  // at session-boundary CV jumps the way a single-pass or unsmoothed ribbon did.
-  const hourRawAnchors: Array<{ hour: number; low: number; high: number }> = [];
-  for (const w of windows) {
-    const cv = (w.confidence_cv_pct ?? 0) / 100;
-    const low = Math.max(1, w.estimated_budget * (1 - cv));
-    const high = w.estimated_budget * (1 + cv);
-    const startTs = new Date(w.first_request);
-    const startH = startTs.getHours() + startTs.getMinutes() / 60 + startTs.getSeconds() / 3600;
-    const closeTs = new Date(w.window_reset);
-    const closeH = closeTs.getHours() + closeTs.getMinutes() / 60 + closeTs.getSeconds() / 3600;
-    hourRawAnchors.push({ hour: startH, low, high });
-    hourRawAnchors.push({ hour: closeH, low, high });
-  }
-  hourRawAnchors.sort((a, b) => a.hour - b.hour);
-  const hourPass1 = boxFilterSeries(hourRawAnchors, 4);
-  const hourPass2 = boxFilterSeries(hourPass1, 3);
-  const hourRibbon = hourPass2.map((p) => ({
-    hour: +p.hour.toFixed(3),
-    confidenceRange: [Math.max(1, p.low), p.high] as [number, number],
-  }));
-
+function TokensChart({ p }: { p: Period }) {
+  const data = p.series;
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-semibold text-secondary">Session Token Allotment Tracking</h3>
-        <span className="text-xs text-muted">{windows.length} windows</span>
-      </div>
-      <div className="text-[10px] text-faint mb-4">
-        Back-calculated total token allotment per 5h window (proxy_tokens / utilization).
-        Track how Anthropic varies limits by time of day and day of week.
-      </div>
-
-      {/* Chart 2: Budget trend over time — actual timestamps on x, 5h spans per window,
-          confidence band as back-most layer, day-coded dots as front */}
-      {trendData.length >= 2 && (() => {
-        const visibleTrend = trendData.slice(-trendCount);
-        const sliderMax = Math.min(TREND_WINDOW_MAX, trendData.length);
-        const effectiveCount = Math.min(trendCount, sliderMax);
-        // Explicit X domain locks the chart's plot box to the actual data extent: the
-        // earliest window's open-time on the left and the latest window's close-time
-        // (open + 5h) on the right. Two reasons this is necessary instead of
-        // relying on `domain={['dataMin', 'dataMax']}`:
-        //   1. The 5h ReferenceLine of the LAST window has its right endpoint at
-        //      tsEnd_max — which is +5h past visibleTrend.ts.max. Auto-domain doesn't
-        //      consider ReferenceLine segment endpoints, so the segment would draw
-        //      off the right edge.
-        //   2. Recharts 3.8 silently extends the auto-domain to fit any explicit
-        //      `ticks` that fall outside [dataMin, dataMax]. With our day-ticks
-        //      anchored at noon UTC, a window opening at 21:00 UTC of day D produced
-        //      a tick 9h LEFT of dataMin — pulling the y-axis leftward and stranding
-        //      dots inside the plot but visually past the y-axis. Pinning the
-        //      domain explicitly + filtering ticks to fit inside it prevents this.
-        const domainMin = visibleTrend[0].ts;
-        const domainMax = visibleTrend[visibleTrend.length - 1].tsEnd;
-        // Per-day ticks — one tick at noon UTC for each unique calendar day in the visible slice.
-        // Filtered to only those that actually fall inside [domainMin, domainMax]; otherwise
-        // Recharts 3 would auto-extend the domain to include any out-of-range ticks (see above).
-        // Thinned to every Nth day if the visible span exceeds 14 days, to avoid label crowding.
-        const dayTimestamps: number[] = [];
-        const seenDays = new Set<string>();
-        for (const p of visibleTrend) {
-          const dk = new Date(p.ts).toISOString().slice(0, 10);
-          if (seenDays.has(dk)) continue;
-          seenDays.add(dk);
-          dayTimestamps.push(new Date(`${dk}T12:00:00Z`).getTime());
-        }
-        const dayTimestampsInDomain = dayTimestamps.filter((t) => t >= domainMin && t <= domainMax);
-        const tickStride = dayTimestampsInDomain.length > 14 ? Math.ceil(dayTimestampsInDomain.length / 14) : 1;
-        const visibleDayTicks = dayTimestampsInDomain.filter((_, i) => i % tickStride === 0);
-        // Smoothed confidence ribbon (replaces the prior single-pass sliding-average line).
-        // Each window contributes per-CV [low, high] anchors at BOTH its open-ts and
-        // close-ts. Two stacked box-filter passes (4-pt then 3-pt, stride 1) yield a
-        // Gaussian-approximating envelope — the second pass is the post-smoothing
-        // discontinuity-suppressor that keeps the Area's monotone path visually clean
-        // at session-boundary CV jumps (which broke the prior unsmoothed band).
-        const trendRawAnchors = visibleTrend.flatMap((p) => {
-          const cv = (p.confidenceCv ?? 0) / 100;
-          const low = Math.max(1, p.budget * (1 - cv));
-          const high = p.budget * (1 + cv);
-          return [
-            { ts: p.ts, low, high },
-            { ts: p.tsEnd, low, high },
-          ];
-        });
-        trendRawAnchors.sort((a, b) => a.ts - b.ts);
-        const trendPass1 = boxFilterSeries(trendRawAnchors, 4);
-        const trendPass2 = boxFilterSeries(trendPass1, 3);
-        const trendRibbon = trendPass2.map((p) => ({
-          ts: Math.round(p.ts),
-          confidenceRange: [Math.max(1, p.low), p.high] as [number, number],
-        }));
-        return (
-        <div className="mb-6">
-          <div className="text-[10px] text-faint uppercase mb-2">Allotment trend over time</div>
-          {/* X-axis range slider — slice client-side; localStorage-persisted */}
-          <div className="flex items-center gap-3 mb-2 text-[10px]">
-            <label htmlFor="trend-window-count" className="text-muted shrink-0 uppercase tracking-wide">
-              Show last
-            </label>
-            <input
-              id="trend-window-count"
-              type="range"
-              min={TREND_WINDOW_MIN}
-              max={sliderMax}
-              step={1}
-              value={effectiveCount}
-              onChange={handleTrendCountChange}
-              className="flex-1 accent-accent h-1 cursor-pointer"
-              aria-label="Trend chart x-axis range"
-            />
-            <span className="text-secondary font-mono shrink-0 w-20 text-right">
-              {effectiveCount} window{effectiveCount === 1 ? '' : 's'}
-              {effectiveCount === sliderMax && <span className="text-faint"> · all</span>}
-            </span>
-          </div>
-          <ResponsiveContainer width="100%" height={200}>
-            <ComposedChart data={visibleTrend} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-              <XAxis
-                dataKey="ts"
-                type="number"
-                scale="time"
-                domain={[domainMin, domainMax]}
-                allowDataOverflow={false}
-                ticks={visibleDayTicks.length ? visibleDayTicks : undefined}
-                interval={0}
-                tick={{ fill: '#6b7280', fontSize: 9 }}
-                tickFormatter={(v) =>
-                  new Date(Number(v)).toLocaleDateString('en-US', {
-                    month: 'short', day: 'numeric', timeZone: 'UTC',
-                  })
-                }
-              />
-              <YAxis
-                type="number"
-                scale="log"
-                domain={['dataMin', 'dataMax']}
-                allowDataOverflow={false}
-                tick={{ fill: '#6b7280', fontSize: 10 }}
-                tickFormatter={(v) => formatTokens(v)}
-              />
-              <Tooltip
-                contentStyle={TOOLTIP_STYLE}
-                formatter={(v, name, props: any) => {
-                  if (name === 'confidenceRange') return [null, null];
-                  if (name === 'budget') {
-                    const day = props?.payload?.dayName;
-                    return [formatTokens(Number(v)), day ? `Est. Allotment (${day})` : 'Est. Allotment'];
-                  }
-                  return [String(v), String(name)];
-                }}
-                labelFormatter={(v) =>
-                  new Date(Number(v)).toLocaleString('en-US', {
-                    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-                  })
-                }
-              />
-              {/* Back-most layer: smoothed confidence ribbon. Two-pass box filter
-                  (4-pt → 3-pt) over [low, high] anchors at every window's open-ts and
-                  close-ts, sorted chronologically. The Gaussian-approximating kernel
-                  suppresses the boundary kinks that broke the prior single-pass band. */}
-              <Area
-                data={trendRibbon}
-                type="monotone"
-                dataKey="confidenceRange"
-                stroke="none"
-                fill="#9ca3af"
-                fillOpacity={0.4}
-                isAnimationActive={false}
-                legendType="none"
-              />
-              {/* Mid layer: 5h horizontal span per window (open-time → close-time at allotment) */}
-              {visibleTrend.map((p) => (
-                <ReferenceLine
-                  key={`trend-5h-${p.ts}`}
-                  segment={[
-                    { x: p.ts, y: p.budget },
-                    { x: p.tsEnd, y: p.budget },
-                  ]}
-                  stroke={dayGradientColor(p.dayName)}
-                  strokeOpacity={0.5}
-                  strokeWidth={1.5}
-                  ifOverflow="visible"
-                />
-              ))}
-              {/* Front layer: dot-only Line (transparent stroke) for hover + day-coded dots */}
-              <Line
-                type="monotone"
-                dataKey="budget"
-                stroke="transparent"
-                strokeWidth={0}
-                isAnimationActive={false}
-                dot={(props: any) => {
-                  const { cx, cy, payload, index } = props;
-                  const color = dayGradientColor(payload?.dayName ?? 'Sun');
-                  return (
-                    <circle
-                      key={`trend-dot-${index}`}
-                      cx={cx}
-                      cy={cy}
-                      r={4}
-                      fill={color}
-                      stroke={color}
-                    />
-                  );
-                }}
-                activeDot={(props: any) => {
-                  const { cx, cy, payload, index } = props;
-                  const color = dayGradientColor(payload?.dayName ?? 'Sun');
-                  return (
-                    <circle
-                      key={`trend-active-${index}`}
-                      cx={cx}
-                      cy={cy}
-                      r={6}
-                      fill={color}
-                      stroke="#fff"
-                      strokeWidth={1.5}
-                    />
-                  );
-                }}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
-          {/* Day-of-week gradient legend */}
-          <div className="flex items-center gap-2 mt-2 justify-center text-[10px] text-muted">
-            <span>Sun</span>
-            <div
-              className="h-2 w-32 rounded-full"
-              style={{
-                background: `linear-gradient(to right, ${dayGradientColor('Sun')}, ${dayGradientColor('Sat')})`,
-              }}
-              aria-label="Day-of-week gradient: Sun → Sat"
-            />
-            <span>Sat</span>
-          </div>
-        </div>
-        );
-      })()}
-
-      {/* Chart 3: Scatter — hour-of-day vs budget (temporal pattern detection)
-          Each window: filled dot = window opens; line connects open → close (midnight-aware).
-          Color = Anthropic confidence (CV-derived).
-          Smoothed trend curve: 2-point sliding average over start+end union (replaces the
-          prior aggregated confidence band, which kept fracturing on disjoint hour coverage). */}
-      <div className="mb-4">
-        <div className="text-[10px] text-faint uppercase mb-2">
-          Allotment by hour of day (temporal patterns)
-          {LOCAL_TZ_ABBREV && <span className="ml-1 normal-case">· {LOCAL_TZ_ABBREV}</span>}
-        </div>
-        <ResponsiveContainer width="100%" height={240}>
-          <ComposedChart data={hourRibbon} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-            <XAxis
-              dataKey="hour"
-              type="number"
-              domain={[0, 24]}
-              ticks={[0, 3, 6, 9, 12, 15, 18, 21, 24]}
-              tick={{ fill: '#6b7280', fontSize: 10 }}
-              tickFormatter={(v) => format12Hour(Number(v))}
-              name="Hour"
-            />
-            <YAxis
-              dataKey="budget"
-              type="number"
-              scale="log"
-              domain={['dataMin', 'dataMax']}
-              allowDataOverflow={false}
-              tick={{ fill: '#6b7280', fontSize: 10 }}
-              tickFormatter={(v) => formatTokens(v)}
-              name="Allotment"
-            />
-            <Tooltip
-              cursor={{ strokeDasharray: '3 3' }}
-              contentStyle={TOOLTIP_STYLE}
-              formatter={(value, name, props: any) => {
-                if (name === 'confidenceRange') return [null, null];
-                if (name === 'Allotment') {
-                  const p = props?.payload ?? {};
-                  const role = p.role ?? '';
-                  const conf = p.confidence ?? '';
-                  const cv = p.confidenceCv != null ? ` (CV ${p.confidenceCv}%)` : '';
-                  const tag = role ? ` — ${role}` : '';
-                  return [formatTokens(Number(value)), `Allotment${tag} · ${conf}${cv}`];
-                }
-                if (name === 'Hour') {
-                  // Format fractional hour (e.g. 14.27) as HH:MM (e.g. 14:16). The double
-                  // modulo handles any negative wrap; total minutes is rounded for stability.
-                  const v = Number(value);
-                  const wrapped = ((v % 24) + 24) % 24;
-                  const totalMinutes = Math.round(wrapped * 60);
-                  const hh = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
-                  const mm = (totalMinutes % 60).toString().padStart(2, '0');
-                  return [`${hh}:${mm}`, 'Hour'];
-                }
-                return [String(value), String(name)];
-              }}
-              labelFormatter={(_l: any, payload: any) => {
-                const p = payload?.[0]?.payload;
-                return p?.windowLabel ? `Window: ${p.windowLabel}` : '';
-              }}
-            />
-            {/* Back-most layer: smoothed confidence ribbon. Per-window [low, high]
-                anchors at start-hour AND close-hour, sorted by hour, then two-pass
-                box filter (4-pt → 3-pt) approximating a Gaussian kernel. The second
-                pass is the discontinuity-suppressor: a single box pass leaves visible
-                kinks where adjacent windows' CV% changes sharply; convolving with a
-                second narrower box softens those kinks toward a continuous gradient. */}
-            <Area
-              type="monotone"
-              dataKey="confidenceRange"
-              stroke="none"
-              fill="#9ca3af"
-              fillOpacity={0.4}
-              isAnimationActive={false}
-              legendType="none"
-            />
-            {/* Connecting line per window (or two segments for midnight wrap) */}
-            {windowSegments.map((seg) => (
-              <ReferenceLine
-                key={`seg-${seg.id}`}
-                segment={[seg.start, seg.end]}
-                stroke={seg.color}
-                strokeOpacity={0.5}
-                strokeWidth={1.5}
-                ifOverflow="visible"
-              />
-            ))}
-            {/* Filled dots: window OPEN time (close-time hollow circles removed) */}
-            <Scatter
-              data={startDots.map((d) => ({ ...d, role: 'open' }))}
-              name="Allotment"
-              shape={(props: any) => (
-                <circle
-                  cx={props.cx}
-                  cy={props.cy}
-                  r={5}
-                  fill={props.payload.color}
-                  stroke={props.payload.color}
-                  strokeWidth={1}
-                />
-              )}
-            />
-          </ComposedChart>
+    <Card title={p.span === 'day' ? 'Fresh tokens per hour' : 'Fresh tokens per day'}
+      right={`${fmtTok(p.totals.fresh)} total`}
+      note="Fresh = everything except cache reads (uncached input, cache writes, output). Cache reads are ~100× larger, so they have their own chart below; stacking them here would flatten everything else.">
+      <Legend items={[{ color: C.input, label: 'Uncached input' }, { color: C.cacheWrite, label: 'Cache write' }, { color: C.output, label: 'Output' }]} />
+      <div className="h-[260px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }} barCategoryGap={p.span === 'day' ? 2 : 8}>
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" {...axisProps} interval={p.span === 'day' ? 2 : 0} />
+            <YAxis {...axisProps} tickFormatter={fmtTok} width={48} />
+            <Tooltip cursor={{ fill: '#ffffff08' }} content={<ChartTip rows={[
+              { k: 'Uncached input', v: (b: SeriesBucket) => fmtTok(b.input), color: C.input },
+              { k: 'Cache write', v: (b: SeriesBucket) => fmtTok(b.cache_write), color: C.cacheWrite },
+              { k: 'Output', v: (b: SeriesBucket) => fmtTok(b.output), color: C.output },
+              { k: '  of which thinking', v: (b: SeriesBucket) => fmtTok(b.thinking) },
+              { k: 'Requests', v: (b: SeriesBucket) => fmtInt(b.requests) },
+            ]} />} />
+            <Bar dataKey="input" stackId="t" fill={C.input} stroke="#16121F" strokeWidth={1} isAnimationActive={false} />
+            <Bar dataKey="cache_write" stackId="t" fill={C.cacheWrite} stroke="#16121F" strokeWidth={1} isAnimationActive={false} />
+            <Bar dataKey="output" stackId="t" fill={C.output} stroke="#16121F" strokeWidth={1} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          </BarChart>
         </ResponsiveContainer>
       </div>
-
-      {/* Confidence legend — color encodes Anthropic confidence; gray band = ±CV% range */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 justify-center text-[10px] text-muted">
-        <div className="flex items-center gap-1.5">
-          <svg width="14" height="14" aria-hidden="true">
-            <rect x="6" y="2" width="2" height="10" fill="#9ca3af" fillOpacity="0.35" />
-          </svg>
-          <span>±CV% range</span>
-        </div>
-        <span className="text-faint">·</span>
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CONFIDENCE_COLORS.high }} />
-          <span>High confidence</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CONFIDENCE_COLORS.medium }} />
-          <span>Medium</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: CONFIDENCE_COLORS.low }} />
-          <span>Low</span>
-        </div>
-      </div>
-
-      {/* Summary table — most recent 7 windows for at-a-glance recency */}
-      <div className="mt-4 overflow-x-auto">
-        <div className="text-[10px] text-faint mb-1">
-          Most recent {recentWindows.length} of {windows.length} windows
-        </div>
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-faint border-b border-default">
-              <th className="text-left py-1.5 font-medium">Window</th>
-              <th className="text-right py-1.5 font-medium">Util %</th>
-              <th className="text-right py-1.5 font-medium">Tokens</th>
-              <th className="text-right py-1.5 font-medium">Est. Allotment</th>
-              <th className="text-right py-1.5 font-medium">Confidence</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recentWindows.map((w) => (
-              <tr key={w.window_reset} className="border-b border-default/50">
-                <td className="py-1.5 text-secondary">
-                  {w.day_name} {w.hour_of_day}:00
-                </td>
-                <td className="text-right font-mono text-secondary">
-                  {(w.final_utilization * 100).toFixed(0)}%
-                </td>
-                <td className="text-right font-mono text-secondary">
-                  {formatTokens(w.total_tokens)}
-                </td>
-                <td className="text-right font-mono font-semibold text-secondary">
-                  {formatTokens(w.estimated_budget)}
-                </td>
-                <td className="text-right">
-                  <span className={`text-[10px] font-semibold uppercase ${
-                    w.confidence_label === 'high' ? 'text-emerald-400' :
-                    w.confidence_label === 'medium' ? 'text-amber-400' :
-                    'text-red-400'
-                  }`}>
-                    {w.confidence_label}
-                    {w.confidence_cv_pct != null ? ` (${w.confidence_cv_pct}%)` : ''}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    </Card>
   );
 }
 
-// ── Panel 6: Burn Rate Curve (Improvement #4) ──
-
-const WINDOW_LINE_COLORS = ['#A366AB', '#60a5fa', '#4ade80', '#f97316', '#ef4444', '#eab308', '#8b5cf6'];
-
-const BURN_RATE_DEFAULT_COUNT = 7;
-const BURN_RATE_MIN = 1;
-const BURN_RATE_MAX = 30;
-const BURN_RATE_LS_KEY = 'aifred.usage.burn-rate-count';
-
-function readBurnRateCount(): number {
-  if (typeof window === 'undefined') return BURN_RATE_DEFAULT_COUNT;
-  try {
-    const stored = window.localStorage.getItem(BURN_RATE_LS_KEY);
-    if (!stored) return BURN_RATE_DEFAULT_COUNT;
-    const parsed = parseInt(stored, 10);
-    if (Number.isNaN(parsed)) return BURN_RATE_DEFAULT_COUNT;
-    return Math.max(BURN_RATE_MIN, Math.min(BURN_RATE_MAX, parsed));
-  } catch {
-    return BURN_RATE_DEFAULT_COUNT;
-  }
-}
-
-const OBSERVABLE_THRESHOLD = 0.75;  // util ≥ 75% → 'observable' (gray)
-const NEAR_MISS_THRESHOLD = 0.95;
-const EXTRA_USAGE_THRESHOLD = 1.0;  // util > 100% → Extra Usage category
-const HUNTER_GREEN = '#355E3B';
-const RATE_LIMIT_WINDOW_DEFAULT = 7;
-const RATE_LIMIT_WINDOW_MIN = 1;
-// Hard sanity ceiling. Effective slider max is min(this, dataExtentDays).
-const RATE_LIMIT_WINDOW_MAX = 90;
-const RATE_LIMIT_WINDOW_LS_KEY = 'aifred.usage.rate-limit-window-days';
-
-const TREND_WINDOW_DEFAULT = 14;
-const TREND_WINDOW_MIN = 2;
-const TREND_WINDOW_MAX = 90;
-const TREND_WINDOW_LS_KEY = 'aifred.usage.trend-window-count';
-
-function readTrendWindowCount(): number {
-  if (typeof window === 'undefined') return TREND_WINDOW_DEFAULT;
-  try {
-    const stored = window.localStorage.getItem(TREND_WINDOW_LS_KEY);
-    if (!stored) return TREND_WINDOW_DEFAULT;
-    const parsed = parseInt(stored, 10);
-    if (Number.isNaN(parsed)) return TREND_WINDOW_DEFAULT;
-    return Math.max(TREND_WINDOW_MIN, Math.min(TREND_WINDOW_MAX, parsed));
-  } catch {
-    return TREND_WINDOW_DEFAULT;
-  }
-}
-
-function readRateLimitWindow(): number {
-  if (typeof window === 'undefined') return RATE_LIMIT_WINDOW_DEFAULT;
-  try {
-    const stored = window.localStorage.getItem(RATE_LIMIT_WINDOW_LS_KEY);
-    if (!stored) return RATE_LIMIT_WINDOW_DEFAULT;
-    const parsed = parseInt(stored, 10);
-    if (Number.isNaN(parsed)) return RATE_LIMIT_WINDOW_DEFAULT;
-    return Math.max(RATE_LIMIT_WINDOW_MIN, Math.min(RATE_LIMIT_WINDOW_MAX, parsed));
-  } catch {
-    return RATE_LIMIT_WINDOW_DEFAULT;
-  }
-}
-
-function BurnRatePanel() {
-  const { data, isLoading } = useBurnRateCurve();
-  const [count, setCount] = useState<number>(readBurnRateCount);
-
-  function handleCountChange(e: ChangeEvent<HTMLInputElement>) {
-    const next = parseInt(e.target.value, 10);
-    if (Number.isNaN(next)) return;
-    const clamped = Math.max(BURN_RATE_MIN, Math.min(BURN_RATE_MAX, next));
-    setCount(clamped);
-    try {
-      window.localStorage.setItem(BURN_RATE_LS_KEY, String(clamped));
-    } catch {
-      // localStorage write may fail in private mode; live-state still updates
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5 h-full flex flex-col">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Utilization Burn Rate</h3>
-        <div className="flex-1 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  const allWindows = data?.windows ?? [];
-
-  if (!allWindows.length) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5 h-full flex flex-col">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Utilization Burn Rate</h3>
-        <div className="flex-1 flex items-center justify-center">
-          <NoProxyData message="No burn rate data yet." />
-        </div>
-      </div>
-    );
-  }
-
-  // slice(-count) silently returns the full array if count > length;
-  // accumulating data degrades gracefully without explicit clamping.
-  const windows = allWindows.slice(-count);
-  // Pulse sends only the most recent 30 windows; total_windows counts them all.
-  const totalWindows = Math.max(data?.total_windows ?? 0, allWindows.length);
-  const showingAll = windows.length === totalWindows;
-
-  // Linear least-squares regression across all visible (elapsed_h, util%) points.
-  // Recomputes naturally on every render — slider change OR live data refetch
-  // (useBurnRateCurve refetches every 30s) both flow through windows[].
-  const allPoints: Array<{ x: number; y: number }> = [];
-  for (const w of windows) {
-    for (const p of w.points) {
-      allPoints.push({
-        x: p.elapsed_seconds / 3600,
-        y: p.utilization * 100,
-      });
-    }
-  }
-  // Through-origin linear regression: y = slope * x. Y-intercept is fixed at 0%
-  // because utilization is always 0% at hour 0 of any window — physical constraint.
-  // Closed-form solution for slope when intercept = 0: slope = Σ(xy) / Σ(x²).
-  // Exact path: Pulse's per-window fit sums cover EVERY raw point, while w.points is thinned
-  // to one per minute for drawing. Summing them gives the same slope as the raw points.
-  let slope = 0;
-  if (windows.every((w) => w.fit)) {
-    let sumXY = 0;
-    let sumXX = 0;
-    for (const w of windows) {
-      sumXY += w.fit!.sxy;
-      sumXX += w.fit!.sxx;
-    }
-    if (sumXX > 0) slope = sumXY / sumXX;
-  } else if (allPoints.length >= 1) {
-    let sumXY = 0;
-    let sumXX = 0;
-    for (const p of allPoints) {
-      sumXY += p.x * p.y;
-      sumXX += p.x * p.x;
-    }
-    if (sumXX > 0) slope = sumXY / sumXX;
-  }
-  // Densified projection over [0, 5h] at 0.1h intervals (51 points). The dense
-  // activation domain ensures hover near any window-line point bundles a fitData
-  // point into the same Recharts payload, so the custom Tooltip below always has
-  // window data to render rather than activating on the trendline alone.
-  const fitData = Array.from({ length: 51 }, (_, i) => {
-    const x = i * 0.1;
-    return { elapsed_h: +x.toFixed(2), utilization: +(slope * x).toFixed(2) };
-  });
-  // Project to end-of-window — labeled as "average usage" in the caption.
-  const projectedAt5h = Math.max(0, slope * 5);
-  // Y-axis cap: max of 100% OR the highest real-data y across all visible windows.
-  // The y=x reference line (which reaches 100 at x=5) is EXCLUDED from this max
-  // — it must never push the cap higher. The best-fit line is also excluded.
-  let maxYAcrossWindows = 0;
-  for (const w of windows) {
-    if (w.max_util != null) {
-      maxYAcrossWindows = Math.max(maxYAcrossWindows, w.max_util * 100);   // raw max, not thinned
-      continue;
-    }
-    for (const p of w.points) {
-      const yPct = p.utilization * 100;
-      if (yPct > maxYAcrossWindows) maxYAcrossWindows = yPct;
-    }
-  }
-  const burnYCap = Math.max(100, Math.ceil(maxYAcrossWindows / 10) * 10);
-  // y=x sustainable-burn reference: at any % of window elapsed, ideal utilization
-  // matches. Endpoints are (0, 0) and (5, 100) — the 5h-pace-equal-to-window line.
-  const sustainableLineData = [
-    { elapsed_h: 0, utilization: 0 },
-    { elapsed_h: 5, utilization: 100 },
-  ];
-
+function CacheChart({ p }: { p: Period }) {
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-semibold text-secondary">Utilization Burn Rate</h3>
-        <span className="text-xs text-muted">
-          {showingAll
-            ? `${windows.length} windows`
-            : `last ${windows.length} of ${totalWindows}`}
-        </span>
-      </div>
-      <div className="text-[10px] text-faint mb-3">
-        Utilization % vs. elapsed hours within each 5h window. Steeper = faster burn.
-        {allPoints.length >= 2 && (
-          <>
-            {' '}Best-fit slope:{' '}
-            <span className="text-amber-400 font-mono">
-              {slope >= 0 ? '+' : ''}
-              {slope.toFixed(1)}%/h
-            </span>
-            {' '}· estimated{' '}
-            <span className="text-amber-400 font-mono">{projectedAt5h.toFixed(0)}%</span>
-            {' '}average usage.
-          </>
-        )}
-      </div>
-
-      {/* Window-count slider — client-side slice; localStorage-persisted */}
-      <div className="flex items-center gap-3 mb-4 text-[10px]">
-        <label htmlFor="burn-rate-count" className="text-muted shrink-0 uppercase tracking-wide">
-          Show last
-        </label>
-        <input
-          id="burn-rate-count"
-          type="range"
-          min={BURN_RATE_MIN}
-          max={BURN_RATE_MAX}
-          step={1}
-          value={count}
-          onChange={handleCountChange}
-          className="flex-1 accent-accent h-1 cursor-pointer"
-          aria-label="Number of burn-rate windows to display"
-        />
-        <span className="text-secondary font-mono shrink-0 w-14 text-right">
-          {count} window{count === 1 ? '' : 's'}
-        </span>
-      </div>
-
-      {/* Chart fills remaining card height; min-h prevents collapse on short viewports */}
-      <div className="flex-1 min-h-[400px]">
+    <Card title={p.span === 'day' ? 'Cache reads per hour' : 'Cache reads per day'}
+      right={`hit rate ${fmtPct(p.totals.cache_hit, 2)}`}
+      note={<>Hit rate = cache reads ÷ all prompt tokens. Cache writes this period: {fmtTok(p.totals.cache_write)}
+        {p.totals.cache_write_1h != null && <> ({fmtTok(p.totals.cache_write_1h)} at 1-hour TTL, {fmtTok(p.totals.cache_write_5m)} at 5-minute, from requests that report the split)</>}.</>}>
+      <div className="h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="rgba(239, 68, 68, 0.10)"
-              horizontal
-              vertical
-            />
-            <XAxis
-              dataKey="elapsed_h"
-              type="number"
-              domain={[0, 5]}
-              tick={{ fill: '#6b7280', fontSize: 10 }}
-              tickFormatter={(v) => `${v}h`}
-              allowDuplicatedCategory={false}
-            />
-            <YAxis
-              domain={[0, burnYCap]}
-              tick={{ fill: '#6b7280', fontSize: 10 }}
-              tickFormatter={(v) => `${v}%`}
-              allowDataOverflow
-            />
-            {/* Custom content filters out the "Best fit" trendline series — hover should
-                report actual window utilization at the cursor x, not the linear-fit projection.
-                Densified fitData (above) ensures a fit point is always near the cursor, so
-                window-line entries are reliably bundled into the payload. Returns null when
-                no window data is present (rare; suppresses tooltip rather than showing fit). */}
-            <Tooltip
-              cursor={{ stroke: '#374151', strokeWidth: 1 }}
-              content={({ active, payload, label }) => {
-                if (!active || !payload?.length) return null;
-                const windowEntries = payload.filter(
-                  (p: any) => p.name !== 'Best fit' && p.name !== 'Sustainable (y=x)'
-                );
-                if (!windowEntries.length) return null;
-                return (
-                  <div style={{
-                    backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    padding: '8px 12px',
-                  }}>
-                    <div style={{ color: '#9ca3af', fontSize: 11, marginBottom: 4 }}>
-                      {Number(label).toFixed(2)}h elapsed
-                    </div>
-                    {windowEntries.map((entry: any, idx: number) => (
-                      <div key={idx} style={{ color: entry.color || entry.stroke || '#e5e7eb' }}>
-                        {entry.name}: {entry.value}%
-                      </div>
-                    ))}
-                  </div>
-                );
-              }}
-            />
-            {/* Top border line (red 35% alpha) — visible chart frame */}
-            <ReferenceLine y={100} stroke="rgba(239, 68, 68, 0.35)" strokeWidth={1} />
-            {/* y=x sustainable burn reference. Always (0,0)→(5,100); never sets axis scale. */}
-            <Line
-              data={sustainableLineData}
-              type="linear"
-              dataKey="utilization"
-              name="Sustainable (y=x)"
-              stroke="#22c55e"
-              strokeWidth={1.5}
-              strokeDasharray="4 4"
-              dot={false}
-              isAnimationActive={false}
-              legendType="none"
-            />
-            {windows.map((w, idx) => {
-              const color = WINDOW_LINE_COLORS[idx % WINDOW_LINE_COLORS.length];
-              const rawPoints = w.points.map((p) => ({
-                elapsed_h: +(p.elapsed_seconds / 3600).toFixed(3),
-                utilization: +(p.utilization * 100).toFixed(1),
-              }));
-              const firstH = rawPoints.length ? rawPoints[0].elapsed_h : 0;
-              const lineData = firstH > 0.1
-                ? [{ elapsed_h: 0, utilization: 0 }, ...rawPoints]
-                : rawPoints;
-              return (
-                <Line
-                  key={w.window_reset}
-                  data={lineData}
-                  type="monotone"
-                  dataKey="utilization"
-                  name={`${w.day_name}`}
-                  stroke={color}
-                  dot={false}
-                  strokeWidth={2}
-                />
-              );
-          })}
-            {/* Best-fit linear regression — recomputes on slider change + 10s data refetch */}
-            {allPoints.length >= 2 && (
-              <Line
-                data={fitData}
-                type="linear"
-                dataKey="utilization"
-                name="Best fit"
-                stroke="#facc15"
-                strokeWidth={2}
-                strokeDasharray="6 4"
-                dot={false}
-                isAnimationActive={false}
-                legendType="none"
-              />
-            )}
+          <BarChart data={p.series} margin={{ top: 8, right: 20, bottom: 0, left: 0 }} barCategoryGap={p.span === 'day' ? 2 : 8}>
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" {...axisProps} interval={p.span === 'day' ? 2 : 0} />
+            <YAxis {...axisProps} tickFormatter={fmtTok} width={48} />
+            <Tooltip cursor={{ fill: '#ffffff08' }} content={<ChartTip rows={[
+              { k: 'Cache reads', v: (b: SeriesBucket) => fmtTok(b.cache_read), color: C.cacheRead },
+              { k: 'Hit rate', v: (b: SeriesBucket) => fmtPct(b.cache_hit, 2) },
+              { k: 'Cache writes', v: (b: SeriesBucket) => fmtTok(b.cache_write) },
+            ]} />} />
+            <Bar dataKey="cache_read" fill={C.cacheRead} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}
+
+function UtilChart({ p }: { p: Period }) {
+  // Carry the level forward through quiet buckets so the line does not drop to nothing,
+  // but stop at "now": future buckets stay empty.
+  const data = useMemo(() => {
+    let last: number | null = null;
+    const base = Object.values(p.utilization.baseline_at_start);
+    if (base.length) last = Math.max(...base);
+    return p.series.map((b) => {
+      if (b.util_last != null) last = b.util_last;
+      return { ...b, level: b.future ? null : last != null ? last * 100 : null };
+    });
+  }, [p]);
+  const levels = data.map((d) => d.level).filter((v): v is number => v != null);
+  const lo = levels.length ? Math.max(0, Math.floor((Math.min(...levels) - 5) / 5) * 5) : 0;
+  const hi = levels.length ? Math.min(100, Math.ceil((Math.max(...levels) + 5) / 5) * 5) : 100;
+  const resetLabels = new Set(
+    p.utilization.resets_inside.map((r) => data.find((b) => b.t <= r && r < b.t_end)?.label).filter(Boolean),
+  );
+  return (
+    <Card title="7-day quota used" right={p.utilization.burned != null ? `+${fmtPts(p.utilization.burned)} this ${p.span}` : 'no readings'}
+      note={`The level Anthropic reports in the 7-day utilization header, at the end of each bucket (quantised to 1 point). The axis is fitted to ${lo}–${hi}% so the climb is visible. A vertical line marks a quota reset inside the period.`}>
+      <div className="h-[200px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" {...axisProps} interval={p.span === 'day' ? 2 : 0} />
+            <YAxis {...axisProps} domain={[lo, hi]} allowDataOverflow tickFormatter={(v) => `${v}%`} width={40} />
+            {[...resetLabels].map((l) => <ReferenceLine key={l as string} x={l as string} stroke={C.axis} />)}
+            <Tooltip content={<ChartTip rows={[
+              { k: 'Used at end', v: (b: SeriesBucket) => fmtPct(b.util_last, 0), color: C.util },
+              { k: 'Burned in bucket', v: (b: SeriesBucket) => (b.util_burned == null ? 'no reading' : `+${fmtPts(b.util_burned)}`) },
+              { k: 'Fresh tokens', v: (b: SeriesBucket) => fmtTok(b.fresh) },
+            ]} />} />
+            <Line type="stepAfter" dataKey="level" stroke={C.util} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </Card>
   );
 }
 
-// ── Panel 7: Prompt Cache Performance (Improvement #5) ──
-
-const CACHE_HOURS_DEFAULT = 5;
-const CACHE_HOURS_MIN = 1;
-const CACHE_HOURS_MAX = 168;
-const CACHE_HOURS_LS_KEY = 'aifred.usage.cache-window-hours';
-
-function readCacheHoursWindow(): number {
-  if (typeof window === 'undefined') return CACHE_HOURS_DEFAULT;
-  try {
-    const stored = window.localStorage.getItem(CACHE_HOURS_LS_KEY);
-    if (!stored) return CACHE_HOURS_DEFAULT;
-    const parsed = parseInt(stored, 10);
-    if (Number.isNaN(parsed)) return CACHE_HOURS_DEFAULT;
-    return Math.max(CACHE_HOURS_MIN, Math.min(CACHE_HOURS_MAX, parsed));
-  } catch {
-    return CACHE_HOURS_DEFAULT;
-  }
-}
-
-function formatHoursLabel(h: number): string {
-  if (h >= 24) {
-    const d = h / 24;
-    return d % 1 === 0 ? `${d}d` : `${d.toFixed(1)}d`;
-  }
-  return `${h}h`;
-}
-
-// The slider moves 1h at a time while dragged; one query per value would cache up to 168
-// copies of several MB each. Fetch the smallest TIER covering the slider instead (at most
-// four cached responses), and trim to the exact hour below.
-const CACHE_FETCH_TIERS = [6, 24, 72, 168] as const;
-function cacheFetchHours(h: number): number {
-  return CACHE_FETCH_TIERS.find((t) => t >= h) ?? CACHE_FETCH_TIERS[CACHE_FETCH_TIERS.length - 1];
-}
-// Most charts here are SVG: thousands of marks per refresh is what made the page hang.
-// Above this many points the CHART (never the stats) draws time buckets instead.
-const CACHE_CHART_MAX_POINTS = 1500;
-
-function CachePanel() {
-  const [hoursWindow, setHoursWindow] = useState<number>(readCacheHoursWindow);
-  const { data, isLoading } = useCacheEffectiveness(cacheFetchHours(hoursWindow));
-  const { data: budgetHistory } = useSessionBudgetHistory();
-
-  function handleHoursChange(e: ChangeEvent<HTMLInputElement>) {
-    const next = parseInt(e.target.value, 10);
-    if (Number.isNaN(next)) return;
-    const clamped = Math.max(CACHE_HOURS_MIN, Math.min(CACHE_HOURS_MAX, next));
-    setHoursWindow(clamped);
-    try {
-      window.localStorage.setItem(CACHE_HOURS_LS_KEY, String(clamped));
-    } catch {
-      // localStorage unavailable in private mode; live state still updates
+function LaneChart({ p }: { p: Period }) {
+  const lanes = p.lanes.filter((l) => l.fresh > 0).map((l) => l.lane);
+  // Fixed-colour lanes keep their own series; anything else folds into "Other".
+  // Stack in FIXED palette order, not by rank: adjacent segments are then the colour pairs the
+  // palette validator checked, and a lane never changes position between periods.
+  const ORDER = Object.keys(LANE_COLOR);
+  const named = ORDER.filter((l) => lanes.includes(l));
+  const hasOther = lanes.some((l) => !LANE_COLOR[l]);
+  const data = p.series.map((b, i) => {
+    const row: Record<string, number | string> = { label: b.label };
+    let other = 0;
+    for (const [lane, arr] of Object.entries(p.lane_series)) {
+      const v = arr[i]?.fresh ?? 0;
+      if (LANE_COLOR[lane]) row[lane] = v;
+      else other += v;
     }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Prompt Cache Performance</h3>
-        <div className="h-48 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  if (data?.status === 'no_proxy_data' || !data?.points?.length) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Prompt Cache Performance</h3>
-        <NoProxyData message={data?.message} />
-      </div>
-    );
-  }
-
-  const overall = data.overall_cache_hit_ratio ?? 0;
-  const lifetimeSavings = data.estimated_savings_factor ?? 1;
-
-  // Filter points to last X hours per slider
-  const cutoffMs = Date.now() - hoursWindow * 3600 * 1000;
-  const filtered = data.points.filter((p) => new Date(p.timestamp).getTime() >= cutoffMs);
-
-  // Window-scoped stats (recomputed from filtered points; do not reuse lifetime totals)
-  const wReads = filtered.reduce((s, p) => s + (p.cache_read_tokens ?? 0), 0);
-  const wInput = filtered.reduce((s, p) => s + (p.input_tokens ?? 0), 0);
-  const wDenom = wInput + wReads;
-  const wHit = wDenom > 0 ? wReads / wDenom : 0;
-  const wCharged = wInput + 0.1 * wReads;
-  const wSavings = wCharged > 0 ? wDenom / wCharged : 1;
-
-  // Chart data: timestamp-based, with token volumes for bars.
-  // Rolling avg recomputed client-side over a SMALL window (4 requests) so
-  // dips show as actual dips. Server's `rolling_avg` uses window=10 which
-  // smooths out exactly the dips we want to see.
-  const ROLLING_WINDOW = 4;
-  const hits = filtered.map((p) => p.cache_hit_ratio);
-  const customRolling: number[] = [];
-  for (let i = 0; i < hits.length; i++) {
-    const start = Math.max(0, i - ROLLING_WINDOW + 1);
-    const slice = hits.slice(start, i + 1);
-    customRolling.push(slice.reduce((s, v) => s + v, 0) / slice.length);
-  }
-  const chartData = filtered.map((p, i) => ({
-    t: new Date(p.timestamp).getTime(),
-    hit: +(p.cache_hit_ratio * 100).toFixed(1),
-    rolling: +(customRolling[i] * 100).toFixed(1),
-    cacheReads: p.cache_read_tokens ?? 0,
-    inputTokens: p.input_tokens ?? 0,
-    model: p.model,
-  }));
-
-  // Cold-start detection: model swap or sudden hit drop (≥90% → <10%)
-  const coldStarts: Array<{ t: number; reason: string }> = [];
-  for (let i = 1; i < filtered.length; i++) {
-    const prev = filtered[i - 1];
-    const curr = filtered[i];
-    if (prev.model !== curr.model) {
-      const shortModel = curr.model.replace('claude-', '').replace(/-20\d{6}$/, '');
-      coldStarts.push({
-        t: new Date(curr.timestamp).getTime(),
-        reason: `→ ${shortModel}`,
-      });
-    } else if (prev.cache_hit_ratio > 0.9 && curr.cache_hit_ratio < 0.1) {
-      coldStarts.push({
-        t: new Date(curr.timestamp).getTime(),
-        reason: 'invalidated',
-      });
-    }
-  }
-
-  const minT = chartData[0]?.t;
-  const maxT = chartData[chartData.length - 1]?.t;
-
-  // Drawing only: stats above and cold starts are computed from every filtered point.
-  // A bucket averages hit ratios, sums token volumes, and keeps its last model.
-  const drawData = (() => {
-    if (chartData.length <= CACHE_CHART_MAX_POINTS || minT == null || maxT == null) return chartData;
-    const span = Math.max(1, maxT - minT);
-    const width = span / CACHE_CHART_MAX_POINTS;
-    const out: typeof chartData = [];
-    let i = 0;
-    while (i < chartData.length) {
-      const k = Math.min(CACHE_CHART_MAX_POINTS - 1, Math.floor((chartData[i].t - minT) / width));
-      let j = i, hit = 0, rolling = 0, reads = 0, inputs = 0;
-      while (j < chartData.length && Math.min(CACHE_CHART_MAX_POINTS - 1, Math.floor((chartData[j].t - minT) / width)) === k) {
-        hit += chartData[j].hit; rolling += chartData[j].rolling;
-        reads += chartData[j].cacheReads; inputs += chartData[j].inputTokens; j++;
-      }
-      const n = j - i;
-      out.push({ t: chartData[j - 1].t, hit: +(hit / n).toFixed(1), rolling: +(rolling / n).toFixed(1),
-                 cacheReads: reads, inputTokens: inputs, model: chartData[j - 1].model });
-      i = j;
-    }
-    return out;
-  })();
-
-  // X-axis ticks: one per distinct UTC date in the visible window, anchored at 12:00 UTC of that date.
-  // Format is numeric m/d (e.g., "5/6"). Independent of range; single label per date always.
-  const dateTickValues: number[] = [];
-  const seenDateKeys = new Set<string>();
-  for (const p of chartData) {
-    const dateKey = new Date(p.t).toISOString().slice(0, 10);
-    if (seenDateKeys.has(dateKey)) continue;
-    seenDateKeys.add(dateKey);
-    const noonMs = new Date(`${dateKey}T12:00:00Z`).getTime();
-    if (minT != null && maxT != null && noonMs >= minT && noonMs <= maxT) {
-      dateTickValues.push(noonMs);
-    } else if (minT != null && maxT != null) {
-      // Edge case: if the date's noon is outside the data range, still include the tick at the
-      // closest point so the tick appears on the axis.
-      dateTickValues.push(Math.max(minT, Math.min(maxT, noonMs)));
-    }
-  }
-
-  const tickFormatter = (v: number) => {
-    const d = new Date(Number(v));
-    return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
-  };
-
-  // 5h session blocks (window start → window_reset) drawn just above x-axis.
-  // Sourced from session-budget-history. Filtered to the visible cache-chart x-domain.
-  const sessionBlocks: Array<{ x1: number; x2: number; reset: string }> = [];
-  if (budgetHistory?.windows && minT != null && maxT != null) {
-    for (const w of budgetHistory.windows) {
-      const x1 = new Date(w.first_request).getTime();
-      const x2 = new Date(w.window_reset).getTime();
-      if (x2 < minT || x1 > maxT) continue;
-      sessionBlocks.push({
-        x1: Math.max(x1, minT),
-        x2: Math.min(x2, maxT),
-        reset: w.window_reset,
-      });
-    }
-  }
-
+    row.Other = other;
+    return row;
+  });
+  const keys = [...named, ...(hasOther ? ['Other'] : [])];
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-1">
-        <h3 className="text-sm font-semibold text-secondary">Prompt Cache Performance</h3>
-        <span className="text-xs text-muted">
-          {filtered.length} of {data.points.length} requests
-        </span>
-      </div>
-      <div className="text-[10px] text-faint mb-4 max-w-2xl">
-        Cached prompt tokens cost 10× less than cold input. Hit rate stays near 100% when
-        prompts repeat — drops mark cache invalidation (model swap, system-prompt change,
-        or session boundary).
-      </div>
-
-      {/* Stat boxes — window-scoped to slider selection */}
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="text-center p-2 rounded bg-surface-2">
-          <div className="text-[10px] text-faint uppercase">Hit Rate</div>
-          <div
-            className={`text-lg font-mono font-semibold ${
-              wHit >= 0.9 ? 'text-emerald-400' : wHit >= 0.5 ? 'text-amber-400' : 'text-secondary'
-            }`}
-          >
-            {(wHit * 100).toFixed(1)}%
-          </div>
-        </div>
-        <div className="text-center p-2 rounded bg-surface-2">
-          <div className="text-[10px] text-faint uppercase">Cached Tokens</div>
-          <div className="text-lg font-mono font-semibold text-secondary">
-            {formatTokens(wReads)}
-          </div>
-        </div>
-        <div
-          className="text-center p-2 rounded bg-surface-2"
-          title="vs. charging cache reads at full input rate (Anthropic discounts cache reads to 0.1×)"
-        >
-          <div className="text-[10px] text-faint uppercase">Savings vs. Cold</div>
-          <div className="text-lg font-mono font-semibold text-emerald-400">
-            {wSavings.toFixed(1)}×
-          </div>
-        </div>
-      </div>
-
-      {/* Time-window slider */}
-      <div className="flex items-center gap-3 mb-4 text-[10px]">
-        <label htmlFor="cache-hours-window" className="text-muted shrink-0 uppercase tracking-wide">
-          Show last
-        </label>
-        <input
-          id="cache-hours-window"
-          type="range"
-          min={CACHE_HOURS_MIN}
-          max={CACHE_HOURS_MAX}
-          step={1}
-          value={hoursWindow}
-          onChange={handleHoursChange}
-          className="flex-1 accent-emerald-500 h-1 cursor-pointer"
-          aria-label="Cache history window in hours"
-        />
-        <span className="text-secondary font-mono shrink-0 w-16 text-right">
-          {formatHoursLabel(hoursWindow)}
-        </span>
-      </div>
-
-      <ResponsiveContainer width="100%" height={220}>
-        <ComposedChart data={drawData} margin={{ top: 8, right: 35, bottom: 0, left: -10 }}>
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="rgba(239, 68, 68, 0.10)"
-            horizontal
-            vertical
-          />
-          <XAxis
-            dataKey="t"
-            type="number"
-            scale="time"
-            domain={['dataMin', 'dataMax']}
-            ticks={dateTickValues.length ? dateTickValues : undefined}
-            interval={dateTickValues.length ? 0 : 'preserveStartEnd'}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickFormatter={tickFormatter}
-          />
-          {/* Top-border red line at 100% (left axis) — visible chart frame */}
-          <ReferenceLine yAxisId="left" y={100} stroke="rgba(239, 68, 68, 0.35)" strokeWidth={1} />
-          {/* 5h session blocks — drawn just above x-axis, rounded gray rectangles, 25% opacity */}
-          {sessionBlocks.map((b) => (
-            <ReferenceArea
-              key={`session-${b.reset}`}
-              yAxisId="left"
-              x1={b.x1}
-              x2={b.x2}
-              y1={0}
-              y2={3}
-              shape={(props: any) => (
-                <rect
-                  x={props.x}
-                  y={props.y}
-                  width={Math.max(props.width, 1)}
-                  height={Math.max(props.height, 1)}
-                  rx={3}
-                  ry={3}
-                  fill="#9ca3af"
-                  fillOpacity={0.25}
-                />
-              )}
-              ifOverflow="visible"
-            />
-          ))}
-          <YAxis
-            yAxisId="left"
-            domain={[0, 100]}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickFormatter={(v) => `${v}%`}
-          />
-          <YAxis
-            yAxisId="right"
-            orientation="right"
-            scale="log"
-            domain={[1, 'auto']}
-            allowDataOverflow
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickFormatter={(v) => formatTokens(Number(v))}
-          />
-          <Tooltip
-            content={({ active, payload }) => {
+    <Card title={p.span === 'day' ? 'Fresh tokens per hour, by lane' : 'Fresh tokens per day, by lane'}
+      note="Lane = the Archon window that sent the request (from its attribution header). Tokens only; quota is never apportioned to lanes because the header is account-wide.">
+      <Legend items={keys.map((k) => ({ color: k === 'Other' ? C.other : laneColor(k), label: k }))} />
+      <div className="h-[240px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }} barCategoryGap={p.span === 'day' ? 2 : 8}>
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" {...axisProps} interval={p.span === 'day' ? 2 : 0} />
+            <YAxis {...axisProps} tickFormatter={fmtTok} width={48} />
+            <Tooltip cursor={{ fill: '#ffffff08' }} content={({ active, payload, label }: any) => {
               if (!active || !payload?.length) return null;
-              const p = payload[0].payload as (typeof chartData)[0];
-              const shortModel = p.model.replace('claude-', '').replace(/-20\d{6}$/, '');
+              const rows = payload.filter((x: any) => x.value > 0).sort((a: any, b: any) => b.value - a.value);
               return (
-                <div
-                  style={TOOLTIP_STYLE}
-                  className="px-2.5 py-1.5 text-[11px] space-y-0.5 leading-tight"
-                >
-                  <div className="text-muted">
-                    {new Date(p.t).toLocaleString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      second: '2-digit',
-                      hour12: false,
-                    })}
-                  </div>
-                  <div className="text-emerald-400 font-mono">Rolling: {p.rolling}%</div>
-                  <div className="text-emerald-300/70 font-mono">This call: {p.hit}%</div>
-                  <div className="text-blue-300 font-mono">
-                    Reads: {formatTokens(p.cacheReads)} · Cold: {formatTokens(p.inputTokens)}
-                  </div>
-                  <div className="text-faint">{shortModel}</div>
+                <div className="rounded-md border border-subtle bg-surface-2 px-3 py-2 text-xs shadow-lg min-w-[160px]">
+                  <div className="font-semibold text-secondary mb-1">{label}</div>
+                  {rows.length ? rows.map((x: any) => (
+                    <div key={x.dataKey} className="flex justify-between gap-4 text-muted">
+                      <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-sm" style={{ background: x.fill }} />{x.dataKey}</span>
+                      <span className="text-primary">{fmtTok(x.value)}</span>
+                    </div>
+                  )) : <div className="text-faint">no traffic</div>}
                 </div>
               );
-            }}
-          />
-          {/* Cache reads (right axis, log scale) — visible blue line, drawn above grid */}
-          <Line
-            yAxisId="right"
-            type="monotone"
-            dataKey="cacheReads"
-            stroke="#60a5fa"
-            strokeWidth={1.5}
-            strokeOpacity={0.85}
-            dot={false}
-            isAnimationActive={false}
-          />
-          {/* Rolling avg (left axis) — primary trend line; window=4 to expose dips */}
-          <Line
-            yAxisId="left"
-            type="monotone"
-            dataKey="rolling"
-            stroke="#4ade80"
-            dot={false}
-            strokeWidth={3}
-          />
-          {/* Cold-start reference lines — orange dashed verticals */}
-          {coldStarts.map((cs, i) => (
-            <ReferenceLine
-              key={`cs-${i}-${cs.t}`}
-              yAxisId="left"
-              x={cs.t}
-              stroke="#f97316"
-              strokeDasharray="3 3"
-              strokeOpacity={0.55}
-            />
-          ))}
-        </ComposedChart>
-      </ResponsiveContainer>
-
-      {/* Legend — explicit so glyphs aren't guessed at */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[10px] text-muted">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-0.5 bg-emerald-400" />
-          Rolling avg (window={ROLLING_WINDOW})
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-0.5 bg-blue-400/85" />
-          Cache reads (right axis, log)
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-1 rounded-sm bg-gray-400/40" />
-          5h session block
-        </span>
-        {coldStarts.length > 0 && (
-          <span
-            className="flex items-center gap-1.5"
-            title="Vertical dashed lines mark events where cache was invalidated (model swap or sudden hit drop)"
-          >
-            <span className="inline-block w-3 border-t border-dashed border-orange-500" />
-            Cold-start ({coldStarts.length})
-          </span>
-        )}
+            }} />
+            {keys.map((k, idx) => (
+              <Bar key={k} dataKey={k} stackId="l" fill={k === 'Other' ? C.other : laneColor(k)} stroke="#16121F" strokeWidth={1}
+                radius={idx === keys.length - 1 ? [3, 3, 0, 0] : undefined} isAnimationActive={false} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
       </div>
+    </Card>
+  );
+}
 
-      {/* Lifetime context — small footer showing the all-data baseline */}
-      <div className="text-[10px] text-faint mt-3 pt-3 border-t border-default">
-        Lifetime baseline: {(overall * 100).toFixed(1)}% hit · {lifetimeSavings.toFixed(1)}× savings ·{' '}
-        {data.request_count} requests captured.
+function PromptChart({ p }: { p: Period }) {
+  return (
+    <Card title="Prompt size per request" right={`largest ${fmtTok(p.totals.max_prompt)}`}
+      note="Prompt = uncached input + cache reads + cache writes for one request: the context the model read. Median and 90th percentile per bucket.">
+      <Legend items={[{ color: C.input, label: 'Median' }, { color: C.cacheWrite, label: '90th percentile' }, { color: C.output, label: 'Largest' }]} />
+      <div className="h-[200px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={p.series} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" {...axisProps} interval={p.span === 'day' ? 2 : 0} />
+            <YAxis {...axisProps} tickFormatter={fmtTok} width={48} />
+            <Tooltip content={<ChartTip rows={[
+              { k: 'Median', v: (b: SeriesBucket) => fmtTok(b.prompt_p50), color: C.input },
+              { k: '90th pct', v: (b: SeriesBucket) => fmtTok(b.prompt_p90), color: C.cacheWrite },
+              { k: 'Largest', v: (b: SeriesBucket) => fmtTok(b.prompt_max), color: C.output },
+            ]} />} />
+            <Line dataKey="prompt_p50" stroke={C.input} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+            <Line dataKey="prompt_p90" stroke={C.cacheWrite} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+            <Line dataKey="prompt_max" stroke={C.output} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
       </div>
+    </Card>
+  );
+}
+
+function Heatmap({ cells }: { cells: HeatCell[] }) {
+  const [hover, setHover] = useState<HeatCell | null>(null);
+  const days = useMemo(() => {
+    const m = new Map<string, HeatCell[]>();
+    for (const c of cells) {
+      const k = c.date;
+      if (!m.has(k)) m.set(k, []);
+      m.get(k)!.push(c);
+    }
+    return [...m.entries()];
+  }, [cells]);
+  const max = Math.max(1, ...cells.map((c) => c.fresh));
+  // Square-root scale: one hot hour would otherwise push every other cell into the bottom two steps.
+  const step = (v: number) => SEQ[Math.min(SEQ.length - 1, Math.floor(Math.sqrt(v / max) * SEQ.length))];
+  return (
+    <Card title="When the week was busy" right={hover ? `${hover.dow} ${hover.hour}:00 · ${fmtTok(hover.fresh)} fresh · ${hover.requests} req` : 'hover a cell'}
+      note="Each cell is one local hour; darker = fewer fresh tokens, brighter = more. Empty cells had no traffic; hatched cells are still in the future.">
+      <div className="overflow-x-auto">
+        <div className="min-w-[620px]">
+          <div className="grid gap-[2px]" style={{ gridTemplateColumns: `44px repeat(24, minmax(0, 1fr))` }}>
+            <div />
+            {Array.from({ length: 24 }, (_, h) => (
+              <div key={h} className="text-[10px] text-faint text-center">{h % 3 === 0 ? (h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`) : ''}</div>
+            ))}
+            {days.map(([date, row]) => {
+              const byHour = new Map(row.map((c) => [c.hour, c]));
+              return [
+                <div key={`${date}-l`} className="text-[11px] text-muted pr-1 leading-[18px]">{row[0].dow} {Number(date.slice(8))}</div>,
+                ...Array.from({ length: 24 }, (_, h) => {
+                  const c = byHour.get(h);
+                  const bg = !c ? 'transparent' : c.future ? undefined : c.fresh > 0 ? step(c.fresh) : '#221A2C';
+                  return (
+                    <div key={`${date}-${h}`}
+                      onMouseEnter={() => c && setHover(c)} onMouseLeave={() => setHover(null)}
+                      title={c ? `${c.dow} ${h}:00 — ${fmtTok(c.fresh)} fresh, ${fmtTok(c.output)} output, ${c.requests} requests` : ''}
+                      className={`h-[18px] rounded-[3px] ${c?.future ? 'bg-[repeating-linear-gradient(45deg,#221A2C_0_3px,transparent_3px_6px)]' : ''}`}
+                      style={{ background: c?.future ? undefined : bg }} />
+                  );
+                }),
+              ];
+            })}
+          </div>
+          <div className="flex items-center gap-1 mt-2 text-[10px] text-faint">
+            <span>less</span>
+            {SEQ.map((s) => <span key={s} className="inline-block w-4 h-2 rounded-sm" style={{ background: s }} />)}
+            <span>more · square-root scale · max {fmtTok(max)}/h</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ── Tables ──
+
+function ShareBar({ f, color }: { f: number; color: string }) {
+  return (
+    <div className="h-1.5 w-full rounded-full bg-surface-2">
+      <div className="h-1.5 rounded-full" style={{ width: `${Math.max(0, Math.min(100, f * 100))}%`, background: color }} />
     </div>
   );
 }
 
-// ── Panel 8: 429 Rejection Forensics (Improvement #6) ──
-
-function RejectionsPanel() {
-  const { data, isLoading } = useRejectionEvents();
-  const [dayWindow, setDayWindow] = useState<number>(readRateLimitWindow);
-
-  function handleDayWindowChange(e: ChangeEvent<HTMLInputElement>) {
-    const next = parseInt(e.target.value, 10);
-    if (Number.isNaN(next)) return;
-    const clamped = Math.max(RATE_LIMIT_WINDOW_MIN, Math.min(RATE_LIMIT_WINDOW_MAX, next));
-    setDayWindow(clamped);
-    try {
-      window.localStorage.setItem(RATE_LIMIT_WINDOW_LS_KEY, String(clamped));
-    } catch {
-      // localStorage write may fail in private mode; live state still updates
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Rate Limit Events</h3>
-        <div className="h-48 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  const rejections = data?.rejections ?? [];
-  const nearMisses = data?.near_misses ?? [];
-
-  // Disjoint event categories on the event-state axis (not source axis):
-  //   util > 100%        → 'extra'      (Hunter Green) — over-budget; takes precedence over 429/near-miss
-  //   util ≤ 100% + 429  → 'rejection'  (red)
-  //   util ∈ [95%,100%]  → 'near-miss'  (amber, 50% opacity)
-  //   util ∈ [75%, 95%)  → 'observable' (gray, 35% opacity) — low-attention background context
-  // A 429 reported at util=103% is shown as Extra Usage, not as a 429 — per user recategorization rule.
-  type CategorizedEvent = {
-    ts: number;
-    util: number;
-    kind: 'observable' | 'near-miss' | 'rejection' | 'extra';
-  };
-  const allEvents: CategorizedEvent[] = [];
-  for (const nm of nearMisses) {
-    const u = nm.utilization;
-    const ts = new Date(nm.timestamp).getTime();
-    if (u > EXTRA_USAGE_THRESHOLD) {
-      allEvents.push({ ts, util: +(u * 100).toFixed(2), kind: 'extra' });
-    } else if (u >= NEAR_MISS_THRESHOLD) {
-      allEvents.push({ ts, util: +(u * 100).toFixed(2), kind: 'near-miss' });
-    } else if (u >= OBSERVABLE_THRESHOLD) {
-      allEvents.push({ ts, util: +(u * 100).toFixed(2), kind: 'observable' });
-    }
-  }
-  for (const r of rejections) {
-    const u = r.five_hour_utilization ?? 1;
-    const ts = new Date(r.timestamp).getTime();
-    if (u > EXTRA_USAGE_THRESHOLD) {
-      allEvents.push({ ts, util: +(u * 100).toFixed(2), kind: 'extra' });
-    } else {
-      allEvents.push({ ts, util: +(u * 100).toFixed(2), kind: 'rejection' });
-    }
-  }
-
-  // Dynamic slider max — slider's right end equals "show all data we have".
-  // As more days accumulate, the slider's range grows automatically.
-  const oldestEventMs = allEvents.length
-    ? Math.min(...allEvents.map((e) => e.ts))
-    : null;
-  const dataExtentDays = oldestEventMs
-    ? Math.max(1, Math.ceil((Date.now() - oldestEventMs) / 86_400_000))
-    : RATE_LIMIT_WINDOW_DEFAULT;
-  const effectiveSliderMax = Math.min(RATE_LIMIT_WINDOW_MAX, dataExtentDays);
-  const effectiveDayWindow = Math.min(dayWindow, effectiveSliderMax);
-  const cutoffMs = Date.now() - effectiveDayWindow * 86_400_000;
-
-  const visibleEvents = allEvents.filter((e) => e.ts >= cutoffMs);
-  const visibleObservable = visibleEvents.filter((e) => e.kind === 'observable');
-  const visibleNearMisses = visibleEvents.filter((e) => e.kind === 'near-miss');
-  const visibleRejections = visibleEvents.filter((e) => e.kind === 'rejection');
-  const visibleExtraUsage = visibleEvents.filter((e) => e.kind === 'extra');
-
-  const totalNearMisses = allEvents.filter((e) => e.kind === 'near-miss').length;
-  const totalRejections = allEvents.filter((e) => e.kind === 'rejection').length;
-  const totalExtraUsage = allEvents.filter((e) => e.kind === 'extra').length;
-
-  const observableFloorPct = Math.round(OBSERVABLE_THRESHOLD * 100);
-  const thresholdPct = Math.round(NEAR_MISS_THRESHOLD * 100);
-  const yAxisCeilPct = 105;
-  // Y-axis: 10% increments. Anchored at multiples of 10 within [floor, ceil].
-  const yAxisTicks: number[] = [];
-  for (let v = Math.ceil(observableFloorPct / 10) * 10; v <= yAxisCeilPct; v += 10) yAxisTicks.push(v);
-  const yAxisLabelFor = (v: number) => `${v}%`;
-
-  // X-axis: ensure a tick at every UTC midnight in the visible window so day labels persist
-  // even on days with zero events; recomputes on slider change.
-  const xAxisDomainMin = effectiveDayWindow > 0 ? cutoffMs : Date.now() - 86_400_000;
-  const xAxisDomainMax = Date.now();
-  const dayTicks: number[] = [];
-  {
-    const start = new Date(xAxisDomainMin);
-    start.setUTCHours(0, 0, 0, 0);
-    let d = start.getTime();
-    // Step by 1 calendar day; include any midnight whose +24h overlaps the window.
-    while (d <= xAxisDomainMax + 86_400_000) {
-      if (d >= xAxisDomainMin - 86_400_000) dayTicks.push(d);
-      d += 86_400_000;
-    }
-  }
-
+function BreakdownTable({ title, rows, nameKey, colorOf, note }: {
+  title: string;
+  rows: (TokenBlock & Record<string, any>)[];
+  nameKey: string;
+  colorOf?: (name: string) => string;
+  note?: ReactNode;
+}) {
+  const total = rows.reduce((s, r) => s + r.fresh, 0) || 1;
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-secondary">Rate Limit Events</h3>
-        <div className="flex gap-3 text-xs">
-          <span className="text-red-400 font-mono">{totalRejections} 429s</span>
-          <span className="text-amber-400 font-mono">{totalNearMisses} near-miss</span>
-          <span className="font-mono" style={{ color: HUNTER_GREEN }}>{totalExtraUsage} extra</span>
-        </div>
+    <Card title={title} note={note}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-faint text-left">
+              <th className="font-normal py-1 pr-2">Name</th>
+              <th className="font-normal py-1 px-2 w-[22%]">Share of fresh</th>
+              <th className="font-normal py-1 px-2 text-right">Fresh</th>
+              <th className="font-normal py-1 px-2 text-right">Output</th>
+              <th className="font-normal py-1 px-2 text-right">Cache reads</th>
+              <th className="font-normal py-1 px-2 text-right">Hit</th>
+              <th className="font-normal py-1 pl-2 text-right">Requests</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.filter((r) => r.requests > 0).map((r) => {
+              const name = String(r[nameKey]);
+              const color = colorOf ? colorOf(name) : C.axis;
+              return (
+                <tr key={name} className="border-t border-default">
+                  <td className="py-1.5 pr-2 text-secondary whitespace-nowrap">
+                    {colorOf && <span className="inline-block w-2 h-2 rounded-sm mr-1.5 align-middle" style={{ background: color }} />}{name}
+                  </td>
+                  <td className="py-1.5 px-2"><ShareBar f={r.fresh / total} color={color} /></td>
+                  <td className="py-1.5 px-2 text-right text-primary">{fmtTok(r.fresh)}</td>
+                  <td className="py-1.5 px-2 text-right text-primary">{fmtTok(r.output)}</td>
+                  <td className="py-1.5 px-2 text-right text-primary">{fmtTok(r.cache_read)}</td>
+                  <td className="py-1.5 px-2 text-right text-primary">{fmtPct(r.cache_hit, 1)}</td>
+                  <td className="py-1.5 pl-2 text-right text-primary whitespace-nowrap">{fmtInt(r.requests)}{r.errors ? <span className="text-amber-400"> · {r.errors} err</span> : null}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
+    </Card>
+  );
+}
 
-      {allEvents.length === 0 ? (
-        <div className="flex flex-col items-center py-6 text-center">
-          <div className="text-2xl mb-2">✓</div>
-          <div className="text-sm text-emerald-400 font-semibold">No Rate Limit Events</div>
-          <div className="text-xs text-faint mt-1">
-            No 429 rejections, near-misses (≥{thresholdPct}% util), or extra-usage events recorded.
-          </div>
+function SeriesTable({ p }: { p: Period }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="rounded-lg border border-default bg-surface-1">
+      <button onClick={() => setOpen(!open)} className="w-full text-left px-4 py-3 text-sm font-semibold text-secondary flex justify-between">
+        <span>Data table ({p.span === 'day' ? 'hourly' : 'daily'})</span>
+        <span className="text-xs text-muted">{open ? 'hide' : 'show'}</span>
+      </button>
+      {open && (
+        <div className="overflow-x-auto px-4 pb-4">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-faint text-right">
+                <th className="font-normal text-left py-1">{p.span === 'day' ? 'Hour' : 'Day'}</th>
+                <th className="font-normal">Requests</th><th className="font-normal">Errors</th>
+                <th className="font-normal">Uncached in</th><th className="font-normal">Cache write</th>
+                <th className="font-normal">Output</th><th className="font-normal">Thinking</th>
+                <th className="font-normal">Cache read</th><th className="font-normal">Hit</th>
+                <th className="font-normal">Quota used</th><th className="font-normal">Burned</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.series.map((b) => (
+                <tr key={b.i} className={`border-t border-default text-right ${b.future ? 'text-faint' : 'text-primary'}`}>
+                  <td className="text-left py-1 text-secondary">{b.label}{b.partial ? ' •' : ''}</td>
+                  <td>{fmtInt(b.requests)}</td><td>{b.errors || ''}</td>
+                  <td>{fmtTok(b.input)}</td><td>{fmtTok(b.cache_write)}</td>
+                  <td>{fmtTok(b.output)}</td><td>{fmtTok(b.thinking)}</td>
+                  <td>{fmtTok(b.cache_read)}</td><td>{fmtPct(b.cache_hit, 1)}</td>
+                  <td>{fmtPct(b.util_last, 0)}</td><td>{b.util_burned == null ? '' : `+${fmtPts(b.util_burned)}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="text-[11px] text-faint mt-2">• = bucket still in progress. A blank quota cell means no request reported the header in that bucket.</div>
         </div>
-      ) : (
-        <>
-          {/* Combined event scatter — actual timestamps; layering: near-miss → 429 → extra (front) */}
-          <div className="mb-4">
-            {/* Day-window slider — chart-only filter; localStorage-persisted; max=actual data extent */}
-            <div className="flex items-center gap-3 mb-2 text-[10px]">
-              <label
-                htmlFor="rate-limit-window-days"
-                className="text-muted shrink-0 uppercase tracking-wide"
-              >
-                Show last
-              </label>
-              <input
-                id="rate-limit-window-days"
-                type="range"
-                min={RATE_LIMIT_WINDOW_MIN}
-                max={effectiveSliderMax}
-                step={1}
-                value={effectiveDayWindow}
-                onChange={handleDayWindowChange}
-                className="flex-1 accent-accent h-1 cursor-pointer"
-                aria-label="Rate-limit chart day window"
-              />
-              <span className="text-secondary font-mono shrink-0 w-20 text-right">
-                {effectiveDayWindow}d
-                {effectiveDayWindow === effectiveSliderMax && (
-                  <span className="text-faint"> · all</span>
-                )}
-              </span>
-            </div>
-            <div className="text-[10px] text-faint mb-2">
-              Rate-limit events by time of occurrence — {visibleObservable.length} observable
-              {' '}(≥{observableFloorPct}%) · {visibleNearMisses.length} near-miss · {visibleRejections.length} 429
-              {' '}· {visibleExtraUsage.length} extra in last {effectiveDayWindow}d
-            </div>
-            {visibleEvents.length === 0 ? (
-              <div className="h-[315px] flex items-center justify-center text-faint text-xs border border-dashed border-default rounded">
-                No rate-limit events in last {effectiveDayWindow}d (try widening the window)
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={315}>
-                <ScatterChart margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis
-                    dataKey="ts"
-                    type="number"
-                    domain={[xAxisDomainMin, xAxisDomainMax]}
-                    scale="time"
-                    ticks={dayTicks}
-                    interval={0}
-                    allowDataOverflow={false}
-                    tick={{ fill: '#6b7280', fontSize: 10 }}
-                    tickFormatter={(v) =>
-                      new Date(Number(v)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                    }
-                  />
-                  <YAxis
-                    dataKey="util"
-                    domain={[observableFloorPct, yAxisCeilPct]}
-                    ticks={yAxisTicks}
-                    tick={{ fill: '#6b7280', fontSize: 9 }}
-                    tickFormatter={yAxisLabelFor}
-                  />
-                  <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                    cursor={{ strokeDasharray: '3 3' }}
-                    formatter={(value, name, props: any) => {
-                      if (name === 'util') {
-                        const k = props?.payload?.kind;
-                        const label =
-                          k === 'rejection' ? '429 rejection' :
-                          k === 'extra' ? 'Extra Usage (>100%)' :
-                          k === 'observable' ? 'Observable (≥75%)' :
-                          'near-miss';
-                        return [`${value}%`, label];
-                      }
-                      return [String(value), String(name)];
-                    }}
-                    labelFormatter={(v) =>
-                      new Date(Number(v)).toLocaleString('en-US', {
-                        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-                      })
-                    }
-                  />
-                  {/* Layer 0 (deepest back): observable (≥75% but <95%) — low-attention gray */}
-                  {visibleObservable.length > 0 && (
-                    <Scatter
-                      data={visibleObservable}
-                      fill="#9ca3af"
-                      fillOpacity={0.35}
-                      name="Observable"
-                    />
-                  )}
-                  {/* Layer 1 (back): near-misses, 50% opacity */}
-                  {visibleNearMisses.length > 0 && (
-                    <Scatter
-                      data={visibleNearMisses}
-                      fill="#f59e0b"
-                      fillOpacity={0.5}
-                      name="Near-miss"
-                    />
-                  )}
-                  {/* Layer 2 (mid): 429s — solid red, no border */}
-                  {visibleRejections.length > 0 && (
-                    <Scatter
-                      data={visibleRejections}
-                      name="429"
-                      shape={(props: any) => (
-                        <circle
-                          cx={props.cx}
-                          cy={props.cy}
-                          r={6}
-                          fill="#ef4444"
-                        />
-                      )}
-                    />
-                  )}
-                  {/* Layer 3 (front): Extra Usage — Hunter Green, takes precedence over 429s and near-misses */}
-                  {visibleExtraUsage.length > 0 && (
-                    <Scatter
-                      data={visibleExtraUsage}
-                      name="Extra Usage"
-                      shape={(props: any) => (
-                        <circle
-                          cx={props.cx}
-                          cy={props.cy}
-                          r={6}
-                          fill={HUNTER_GREEN}
-                        />
-                      )}
-                    />
-                  )}
-                </ScatterChart>
-              </ResponsiveContainer>
-            )}
-            {/* Legend — four categories */}
-            <div className="flex items-center gap-4 mt-2 justify-center text-[10px] text-muted flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <svg width="12" height="12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4" fill="#9ca3af" fillOpacity="0.35" />
-                </svg>
-                <span>Observable ({observableFloorPct}–{thresholdPct - 1}%)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <svg width="12" height="12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4" fill="#f59e0b" fillOpacity="0.5" />
-                </svg>
-                <span>Near-miss ({thresholdPct}–100%)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <svg width="14" height="14" aria-hidden="true">
-                  <circle cx="7" cy="7" r="5" fill="#ef4444" />
-                </svg>
-                <span>429 rejection</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <svg width="14" height="14" aria-hidden="true">
-                  <circle cx="7" cy="7" r="5" fill={HUNTER_GREEN} />
-                </svg>
-                <span>Extra Usage (&gt;100%)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Rejections table — 10 most recent only */}
-          {rejections.length > 0 && (
-            <div className="overflow-x-auto">
-              <div className="text-[10px] text-faint mb-1">
-                Most recent {Math.min(10, rejections.length)} of {rejections.length} 429 rejections
-              </div>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-faint border-b border-default">
-                    <th className="text-left py-1 font-medium">Time</th>
-                    <th className="text-right py-1 font-medium">Util %</th>
-                    <th className="text-right py-1 font-medium">Retry</th>
-                    <th className="text-right py-1 font-medium">Model</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...rejections]
-                    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-                    .slice(0, 10)
-                    .map((r, i) => (
-                      <tr key={`${r.timestamp}-${i}`} className="border-b border-default/50">
-                        <td className="py-1 text-secondary">
-                          {r.day_name} {r.hour_of_day}:00
-                        </td>
-                        <td className="text-right font-mono text-red-400">
-                          {r.five_hour_utilization != null
-                            ? `${(r.five_hour_utilization * 100).toFixed(0)}%`
-                            : '—'}
-                        </td>
-                        <td className="text-right font-mono text-secondary">
-                          {r.retry_after_secs != null ? `${r.retry_after_secs}s` : '—'}
-                        </td>
-                        <td className="text-right text-secondary">
-                          {r.model?.replace('claude-', '').replace(/-20\d{6}$/, '') ?? '—'}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
       )}
-    </div>
+    </section>
   );
 }
 
-// ── Main Page ──
-
-// ── Panel 4b: Raw Prompt vs Uncached Remainder ──
-//
-// Log-log scatter. One point per request in the current 5h window.
-//   x — raw_prompt_tokens: input + cache_read + cache_write. The prompt the
-//       model actually processed. The API is stateless, so the whole transcript
-//       is re-uploaded every turn; this is that size.
-//   y — total_tokens: input + output. What the Message Sizes histogram has
-//       always plotted. It EXCLUDES cache reads, so it is the uncached
-//       remainder, not the message size.
-//
-// Geometry does the explaining. The diagonal y = x is 0% cache: every token
-// paid fresh. Each decade BELOW it is another 90% served from cache. A healthy
-// interactive lane lives near the 99% guide, two decades under the diagonal.
-// A point climbing toward the diagonal is a cache miss, and on a 300K prompt
-// that is roughly a tenfold cost event for that turn.
-
-const CACHE_BANDS = [
-  { key: 'lo',   label: '<50% cached',   color: '#ef4444', test: (r: number | null) => r === null || r < 0.5 },
-  { key: 'mid',  label: '50-90%',        color: '#f0b429', test: (r: number | null) => r !== null && r >= 0.5 && r < 0.9 },
-  { key: 'high', label: '90-99%',        color: '#7dd3fc', test: (r: number | null) => r !== null && r >= 0.9 && r < 0.99 },
-  { key: 'top',  label: '≥99%',          color: '#34d399', test: (r: number | null) => r !== null && r >= 0.99 },
-];
-
-function CacheScatterTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0]?.payload;
-  if (!p) return null;
-  const pct = p.ratio === null ? '—' : `${(p.ratio * 100).toFixed(1)}%`;
+function ErrorsCard({ p }: { p: Period }) {
   return (
-    <div style={{
-      backgroundColor: '#1f2937',
-      border: '1px solid #374151',
-      borderRadius: '8px',
-      fontSize: '12px',
-      padding: '8px 12px',
-    }}>
-      <div style={{ color: '#9ca3af', fontSize: 11, marginBottom: 4 }}>{p.model}</div>
-      <div style={{ color: '#f0b429' }}>
-        Raw prompt: <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{formatTokens(p.x)}</span>
-      </div>
-      <div style={{ color: '#A366AB' }}>
-        Uncached: <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{formatTokens(p.y)}</span>
-      </div>
-      <div style={{ color: '#34d399', marginTop: 4 }}>
-        Cache hit: <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{pct}</span>
-      </div>
-      <div style={{ color: '#6b7280', fontSize: 10, marginTop: 4 }}>
-        {new Date(p.ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
-      </div>
-    </div>
+    <Card title="Errors" right={p.totals.errors ? `${p.totals.errors} of ${fmtInt(p.totals.requests)} requests` : 'none'}
+      note="Error type comes from the reply body. 'not captured' = before the proxy recorded it (2026-11-03). A burst that hits every lane at once is an account-level limit, not one lane's behaviour.">
+      {p.errors.length === 0 ? (
+        <div className="text-xs text-muted">No failed requests in this period.</div>
+      ) : (
+        <ul className="divide-y divide-[var(--color-default)] text-xs">
+          {p.errors.map((e) => {
+            const sameMinute = e.first.slice(0, 16) === e.last.slice(0, 16);
+            return (
+              <li key={`${e.http_status}-${e.error_type}`} className="py-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-primary"><span className="font-semibold">{e.http_status}</span> · {e.error_type}</span>
+                  <span className="text-primary">{e.count}×</span>
+                </div>
+                <div className="text-muted mt-0.5">
+                  {fmtWhen(e.first)}{sameMinute ? '' : ` → ${fmtWhen(e.last)}`}
+                </div>
+                <div className="text-faint mt-0.5">Lanes: {e.lanes.join(', ') || '—'}</div>
+                {e.sample && e.sample !== 'Error' && <div className="text-faint mt-0.5">“{e.sample}”</div>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
 
-function CacheScatterPanel() {
-  const { data, isLoading } = useMessageSizes();
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Raw Prompt vs Uncached</h3>
-        <div className="h-48 flex items-center justify-center text-faint text-sm">Loading...</div>
-      </div>
-    );
-  }
-
-  if (data?.status === 'no_proxy_data') {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Raw Prompt vs Uncached</h3>
-        <NoProxyData message={data?.message} />
-      </div>
-    );
-  }
-
-  const messages = data?.messages ?? [];
-
-  // Log axes cannot take 0. Clamp to 1 — a request with no uncached remainder
-  // is real and must still plot, at the axis floor rather than not at all.
-  const points = messages.map((m) => ({
-    x: Math.max(m.raw_prompt_tokens ?? m.total_tokens, 1),
-    y: Math.max(m.total_tokens, 1),
-    ratio: m.cache_hit_ratio ?? null,
-    model: m.model,
-    ts: m.timestamp,
+function QuotaHistory({ q }: { q: Quota | undefined }) {
+  if (!q || q.status === 'no_proxy_data') return null;
+  const data = [...q.weeks].reverse().map((w) => ({
+    ...w,
+    label: fmtTime(w.start, { month: 'short', day: 'numeric' }),
+    pct: Math.round(w.peak_utilization * 100),
   }));
-
-  if (!points.length) {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-5">
-        <h3 className="text-sm font-semibold text-secondary mb-4">Raw Prompt vs Uncached</h3>
-        <NoProxyData message="No requests captured in the current window yet." />
-      </div>
-    );
-  }
-
-  // Square the domain across both axes so the y = x diagonal reads at 45°.
-  // A skewed box would make the cache guides lie about their slope.
-  const maxV = Math.max(...points.map((p) => Math.max(p.x, p.y)));
-  const axMax = Math.pow(10, Math.ceil(Math.log10(Math.max(maxV, 10))));
-  const axMin = 1;
-
-  // Recharts auto-ticks a log axis poorly — it produced a single label on a
-  // six-decade range. Tick every decade explicitly so both axes stay readable
-  // and the 45° guides can be verified by eye against the gridlines.
-  const decadeTicks: number[] = [];
-  for (let v = axMin; v <= axMax; v *= 10) decadeTicks.push(v);
-
-  const guides = [
-    { div: 1,    label: '0% cached',  dash: '4 4' },
-    { div: 10,   label: '90%',        dash: '2 5' },
-    { div: 100,  label: '99%',        dash: '2 5' },
-  ];
-
-  const banded = CACHE_BANDS.map((b) => ({
-    ...b,
-    data: points.filter((p) => b.test(p.ratio)),
-  })).filter((b) => b.data.length > 0);
-
-  const withRatio = points.filter((p) => p.ratio !== null);
-  const medianRatio = withRatio.length
-    ? [...withRatio].sort((a, b) => (a.ratio! - b.ratio!))[Math.floor(withRatio.length / 2)].ratio!
-    : null;
-
   return (
-    <div className="rounded-lg border border-default bg-surface-1 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-secondary">Raw Prompt vs Uncached</h3>
-        <div className="text-xs text-muted">
-          <span className="font-mono">{points.length}</span> requests
-          {medianRatio !== null && (
-            <span className="font-mono"> · median {(medianRatio * 100).toFixed(1)}% cached</span>
-          )}
-        </div>
+    <Card title="Quota weeks" right="peak 7-day use per week"
+      note="Each bar is one quota week (Sat → Sat) at the highest utilization the header reported. The lighter bar is the current week, still running. A bar labelled limit reached 100%. Tokens in the tooltip are from proxy-captured requests.">
+      <div className="h-[200px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 16, right: 8, bottom: 0, left: 0 }} barCategoryGap={10}>
+            <CartesianGrid stroke={C.grid} vertical={false} />
+            <XAxis dataKey="label" {...axisProps} />
+            <YAxis {...axisProps} domain={[0, 100]} tickFormatter={(v) => `${v}%`} width={40} />
+            <ReferenceLine y={100} stroke={STATUS.critical} strokeOpacity={0.6} />
+            <Tooltip cursor={{ fill: '#ffffff08' }} content={({ active, payload }: any) => {
+              if (!active || !payload?.length) return null;
+              const w = payload[0].payload;
+              return (
+                <div className="rounded-md border border-subtle bg-surface-2 px-3 py-2 text-xs shadow-lg">
+                  <div className="font-semibold text-secondary mb-1">Week of {w.label}{w.is_current ? ' (current)' : ''}</div>
+                  <div className="text-muted">Peak use <span className="text-primary">{w.pct}%</span></div>
+                  <div className="text-muted">Fresh tokens <span className="text-primary">{fmtTok(w.fresh_tokens)}</span></div>
+                  <div className="text-muted">Cache reads <span className="text-primary">{fmtTok(w.cache_read_tokens)}</span></div>
+                  <div className="text-muted">Requests <span className="text-primary">{fmtInt(w.requests)}</span></div>
+                </div>
+              );
+            }} />
+            <Bar dataKey="pct" radius={[3, 3, 0, 0]} isAnimationActive={false}
+              label={{ position: 'top', fill: C.axis, fontSize: 10, formatter: (v: any) => (v >= 100 ? 'limit' : '') }}>
+              {data.map((w) => <Cell key={w.reset_at} fill={w.is_current ? SEQ[8] : C.util} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
       </div>
-
-      <ResponsiveContainer width="100%" height={280}>
-        {/* right margin leaves room for the guide labels, which sit at the
-            top-right end of each isoline and were otherwise clipped. */}
-        <ScatterChart margin={{ top: 8, right: 46, bottom: 18, left: -5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-          <XAxis
-            type="number"
-            dataKey="x"
-            scale="log"
-            domain={[axMin, axMax]}
-            ticks={decadeTicks}
-            allowDataOverflow={false}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickFormatter={(v) => formatTokens(Number(v))}
-            label={{
-              value: 'Raw prompt tokens',
-              position: 'insideBottom',
-              offset: -10,
-              fill: '#6b7280',
-              fontSize: 10,
-            }}
-          />
-          <YAxis
-            type="number"
-            dataKey="y"
-            scale="log"
-            domain={[axMin, axMax]}
-            ticks={decadeTicks}
-            allowDataOverflow={false}
-            tick={{ fill: '#6b7280', fontSize: 10 }}
-            tickFormatter={(v) => formatTokens(Number(v))}
-          />
-          <Tooltip cursor={{ strokeDasharray: '3 3', stroke: '#374151' }} content={CacheScatterTooltip as any} />
-
-          {/* Cache isolines: y = x / 10^k. Each decade below the diagonal is
-              another 90% of the prompt served from cache. */}
-          {guides.map((g) => (
-            <ReferenceLine
-              key={`guide-${g.div}`}
-              segment={[
-                { x: axMin * g.div, y: axMin },
-                { x: axMax, y: axMax / g.div },
-              ]}
-              stroke={g.div === 1 ? '#9ca3af' : '#4b5563'}
-              strokeDasharray={g.dash}
-              strokeWidth={g.div === 1 ? 1.25 : 1}
-              ifOverflow="visible"
-              label={{
-                value: g.label,
-                position: 'insideTopRight',
-                fill: '#6b7280',
-                fontSize: 9,
-              }}
-            />
-          ))}
-
-          {banded.map((b) => (
-            <Scatter
-              key={b.key}
-              name={b.label}
-              data={b.data}
-              fill={b.color}
-              fillOpacity={0.75}
-              isAnimationActive={false}
-            />
-          ))}
-        </ScatterChart>
-      </ResponsiveContainer>
-
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[10px] text-muted">
-        {CACHE_BANDS.map((b) => (
-          <span key={b.key} className="flex items-center gap-1.5">
-            <span
-              className="inline-block w-2 h-2 rounded-full"
-              style={{ backgroundColor: b.color }}
-            />
-            {b.label}
-          </span>
-        ))}
-        <span className="text-faint ml-auto">Further below the diagonal = more cache</span>
-      </div>
-    </div>
+    </Card>
   );
 }
+
+function HeadersCard() {
+  const { data } = useHeaderInventory(14);
+  if (!data) return null;
+  const quota = data.keys.filter((k) => k.key.startsWith('anthropic-ratelimit'));
+  const other = data.keys.filter((k) => !k.key.startsWith('anthropic-ratelimit'));
+  const chip = (s: string) =>
+    s === 'gone' ? 'bg-red-500/15 text-red-300' : s === 'new' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-surface-2 text-muted';
+  const row = (k: (typeof data.keys)[number]) => (
+    <tr key={k.key} className="border-t border-default">
+      <td className="py-1 pr-2 font-mono text-[11px] text-secondary">{k.key.replace('anthropic-ratelimit-unified-', '…unified-')}</td>
+      <td className="py-1 px-2"><span className={`px-1.5 py-0.5 rounded text-[10px] ${chip(k.state)}`}>{k.state}</span></td>
+      <td className="py-1 pl-2 text-muted whitespace-nowrap">{fmtWhen(k.last_seen)}</td>
+    </tr>
+  );
+  return (
+    <Card title="Response headers from Anthropic" right="last 14 days"
+      note="What the gateway sees on each reply. 'gone' = not sent for 24 h while traffic continued; 'new' = first seen in the last 2 days. Threshold and retry-after headers appear only when a limit is near or hit.">
+      <table className="w-full text-xs">
+        <thead><tr className="text-faint text-left"><th className="font-normal py-1">Header</th><th className="font-normal px-2">State</th><th className="font-normal pl-2">Last seen</th></tr></thead>
+        <tbody>{quota.map(row)}{other.map(row)}</tbody>
+      </table>
+    </Card>
+  );
+}
+
+function DataNotes({ p }: { p: Period }) {
+  const mix = (k: string) => p.mix.filter((m) => m.k === k).sort((a, b) => b.n - a.n);
+  const line = (k: string) => mix(k).map((m) => `${m.v} ${fmtInt(m.n)}`).join(' · ') || '—';
+  return (
+    <Card title="Data coverage"
+      note="Detail fields (thinking, cache TTL split, tier, region) come from the reply's usage object. The proxy records them from 2026-11-03; earlier requests were filled in from Claude Code transcripts by request id. Requests with neither (headless jobs, helper calls) stay blank, never zero.">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
+        <div><dt className="text-faint">Detail coverage</dt><dd className="text-primary">{fmtPct(p.totals.detail_coverage, 0)} of successful requests</dd></div>
+        <div><dt className="text-faint">Detail source</dt><dd className="text-primary">{line('usage_source')}</dd></div>
+        <div><dt className="text-faint">Service tier</dt><dd className="text-primary">{line('service_tier')}</dd></div>
+        <div><dt className="text-faint">Speed</dt><dd className="text-primary">{line('speed')}</dd></div>
+        <div><dt className="text-faint">Inference region</dt><dd className="text-primary">{line('inference_geo')}</dd></div>
+        <div><dt className="text-faint">Busiest minute</dt><dd className="text-primary">{p.peak_minute ? `${p.peak_minute.requests} requests at ${fmtWhen(p.peak_minute.at)}` : '—'}</dd></div>
+        <div><dt className="text-faint">Server tools</dt><dd className="text-primary">
+          {p.server_tools.reporting_rows ? `${fmtInt(p.server_tools.web_search)} web searches · ${fmtInt(p.server_tools.web_fetch)} fetches` : 'not reported'}</dd></div>
+        <div><dt className="text-faint">Time zone</dt><dd className="text-primary">{p.tz}</dd></div>
+      </dl>
+    </Card>
+  );
+}
+
+// ── Page ──
 
 export default function UsagePage() {
+  const [span, setSpan] = useState<Span>('day');
+  const [week, setWeek] = useState<WeekMode>('sun');
+  const [anchor, setAnchor] = useState<string | null>(null); // null = "now"
+  const { data: p, error, isFetching } = useUsagePeriod(span, anchor, week);
+  const { data: q } = useQuota();
+  const today = todayLocal();
+
+  const go = (a: string | null) => setAnchor(a && a >= today ? null : a);
+
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <Header title="Usage — Anthropic Session Metrics" />
+    <div className="space-y-5 max-w-6xl mx-auto">
+      <Header title="Usage" />
 
-      <div className="text-xs text-faint bg-surface-2/50 rounded-lg p-3">
-        All metrics sourced exclusively from Anthropic API response headers captured by the reverse proxy.
-        &quot;Session&quot; refers to Anthropic&apos;s 5-hour current session window — not a Claude Code working session.
+      <QuotaPanel q={q} />
+
+      {/* One control row for every chart below */}
+      <div className="flex flex-wrap items-center gap-3 sticky top-0 z-20 bg-surface-base border-b border-default py-2">
+        <Segmented label="Period" value={span} onChange={(v) => setSpan(v)}
+          options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }]} />
+        {span === 'week' && (
+          <Segmented label="Week type" value={week} onChange={(v) => setWeek(v)}
+            options={[
+              { value: 'sun', label: 'Sun–Sat' },
+              { value: 'mon', label: 'Mon–Sun' },
+              { value: 'quota', label: 'Quota week', title: "Anthropic's 7-day window: Saturday 12:00 UTC to Saturday 12:00 UTC" },
+            ]} />
+        )}
+        <div className="inline-flex items-center gap-1">
+          <button aria-label="Previous" onClick={() => p && go(p.prev_anchor)} className="px-2 py-1 rounded border border-default text-secondary hover:bg-surface-2">‹</button>
+          <div className="px-2 text-sm text-primary min-w-[220px] text-center">{p?.label ?? '…'}</div>
+          <button aria-label="Next" onClick={() => p && go(p.next_anchor)} disabled={!p || p.is_current}
+            className="px-2 py-1 rounded border border-default text-secondary hover:bg-surface-2 disabled:opacity-30">›</button>
+        </div>
+        <input type="date" aria-label="Pick a date" max={today} value={anchor ?? today}
+          onChange={(e) => go(e.target.value || null)}
+          className="rounded border border-default bg-surface-2 px-2 py-1 text-xs text-secondary [color-scheme:dark]" />
+        {anchor && <button onClick={() => setAnchor(null)} className="text-xs text-accent-text hover:underline">{span === 'day' ? 'Today' : 'This week'}</button>}
+        <span className="text-[11px] text-faint ml-auto">
+          {isFetching ? 'updating…' : p?.is_current ? `live · ${fmtPct(p.elapsed_fraction, 0)} of the ${span} elapsed` : 'complete'}
+        </span>
       </div>
 
-      {/* Hero — at-a-glance 5h window state (time, tokens, burn rate, cache) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <HeroTimeCard />
-        <HeroTokensCard />
-        <HeroBurnRateTokensCard />
-        <HeroCacheCard />
-      </div>
+      {error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-300">Could not load usage: {String((error as Error).message)}</div>}
 
-      {/* Trend — current-window dynamics */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <TimePanel />
-        <SessionTokensPanel />
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <BurnRatePanel />
-        <CachePanel />
-      </div>
+      {p && (
+        <>
+          <PeriodTiles p={p} />
+          <TokensChart p={p} />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <UtilChart p={p} />
+            <CacheChart p={p} />
+          </div>
+          <LaneChart p={p} />
+          {p.heatmap && <Heatmap cells={p.heatmap} />}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <BreakdownTable title="By lane" rows={p.lanes} nameKey="lane" colorOf={(n) => laneColor(n)} />
+            <BreakdownTable title="By model" rows={p.models} nameKey="model"
+              note="Model as named in the request." />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <PromptChart p={p} />
+            <ErrorsCard p={p} />
+          </div>
+          <BreakdownTable title="By project" rows={p.projects} nameKey="project" />
+          <SeriesTable p={p} />
+        </>
+      )}
 
-      {/* Detail — per-model + per-message decomposition */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ModelUsagePanel />
-        <MessagePanel />
+      <QuotaHistory q={q} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <HeadersCard />
+        {p && <DataNotes p={p} />}
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CacheScatterPanel />
-      </div>
-
-      {/* History — across-window allotment + temporal patterns */}
-      <SessionBudgetPanel />
-
-      {/* Anomaly — rate-limit events / 429 forensics */}
-      <RejectionsPanel />
     </div>
   );
 }

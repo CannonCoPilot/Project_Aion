@@ -61,6 +61,21 @@ CREATE TABLE IF NOT EXISTS api_requests (
     -- Raw header dump for future-proofing
     raw_headers         JSONB,
 
+    -- Usage detail beyond the four counts (2026-11-03; migration-2026-11-03-usage-detail.sql).
+    -- NULL = not reported / not captured, never 0.
+    thinking_tokens         INTEGER,        -- subset of output_tokens
+    cache_write_5m_tokens   INTEGER,
+    cache_write_1h_tokens   INTEGER,
+    web_search_requests     INTEGER,
+    web_fetch_requests      INTEGER,
+    service_tier            TEXT,
+    inference_geo           TEXT,
+    usage_raw               JSONB,          -- the whole usage object
+    usage_source            TEXT,           -- 'proxy' | 'transcript-backfill'
+    error_type              TEXT,           -- error.type from the reply body
+    error_message           TEXT,
+    unified_overage_status  TEXT,
+
     -- Ingestion source
     source              TEXT NOT NULL DEFAULT 'proxy'
 );
@@ -114,6 +129,7 @@ CREATE INDEX IF NOT EXISTS idx_api_requests_timestamp ON api_requests (timestamp
 CREATE INDEX IF NOT EXISTS idx_api_requests_session ON api_requests (session_id);
 CREATE INDEX IF NOT EXISTS idx_api_requests_project ON api_requests (project);
 CREATE INDEX IF NOT EXISTS idx_api_requests_model ON api_requests (model);
+CREATE INDEX IF NOT EXISTS idx_api_requests_agent_ts ON api_requests (agent_name, timestamp);
 CREATE INDEX IF NOT EXISTS idx_session_events_session ON session_events (session_id);
 CREATE INDEX IF NOT EXISTS idx_session_events_type ON session_events (event_type, timestamp);
 CREATE INDEX IF NOT EXISTS idx_usage_summary_period ON usage_summary (period_type, period_start);

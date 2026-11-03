@@ -13,6 +13,7 @@ The proxy NEVER modifies requests or responses. It only observes and records.
 """
 
 import asyncio
+import codecs
 import json
 import os
 from datetime import datetime, timezone
@@ -33,6 +34,7 @@ DB_NAME = os.getenv("PROXY_DB_NAME", "pulse_dev")
 DB_USER = os.getenv("PROXY_DB_USER", "pulse_dev")
 DB_PASS = os.getenv("PROXY_DB_PASSWORD", "")
 PROXY_PORT = int(os.getenv("PROXY_PORT", "9800"))
+ERROR_BODY_CAP = 16_384   # bytes of an error reply kept for error_type/error_message
 
 # Encodings we may advertise upstream — derived from what this httpx build can actually
 # DECODE, so the two can never desync. Read from a private httpx attribute, hence the
@@ -185,35 +187,29 @@ async def _handle_streaming(request, path, headers, body, req_context):
 
     resp_headers = dict(upstream_resp.headers)
     http_status = upstream_resp.status_code
-    collected_usage = {}
+    # An error reply to a streaming request is a plain JSON body, not SSE. Keep the first
+    # bytes of it so the error TYPE is recorded (a bare 429 row with no headers cannot say
+    # whether it was rate_limit_error or overloaded_error). Bounded: error bodies are small.
+    error_body = bytearray()
+    scanner = SSEUsageScanner()
 
     async def stream_generator():
-        nonlocal collected_usage
         try:
             async for chunk in upstream_resp.aiter_bytes():
-                # Scan SSE data: lines for usage in message_start and message_delta events
-                try:
-                    text = chunk.decode("utf-8", errors="replace")
-                    for line in text.split("\n"):
-                        if line.startswith("data: ") and '"usage"' in line:
-                            event_data = json.loads(line[6:])
-                            if event_data.get("type") == "message_start":
-                                msg = event_data.get("message", {})
-                                if "usage" in msg:
-                                    collected_usage.update(msg["usage"])
-                            elif "usage" in event_data:
-                                collected_usage.update(event_data["usage"])
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    pass
+                if http_status >= 400 and len(error_body) < ERROR_BODY_CAP:
+                    error_body.extend(chunk[:ERROR_BODY_CAP - len(error_body)])
+                scanner.feed(chunk)
                 yield chunk
         finally:
+            scanner.close()
             # After stream completes (or errors), record telemetry and close
             await _record_telemetry(
                 resp_headers=resp_headers,
-                resp_body=None,
+                resp_body=bytes(error_body) if error_body else None,
                 req_context=req_context,
                 http_status=http_status,
-                streaming_usage=collected_usage,
+                streaming_usage=scanner.usage,
+                stream_error=scanner.error,
             )
             await stream_ctx.__aexit__(None, None, None)
 
@@ -233,19 +229,25 @@ async def _record_telemetry(
     req_context: dict,
     http_status: int,
     streaming_usage: Optional[dict] = None,
+    stream_error: Optional[dict] = None,
 ):
     """Parse response headers + body and write to PostgreSQL."""
     try:
         # Extract usage from body or streaming accumulator
         usage = streaming_usage or {}
+        error_type = error_message = None
         if resp_body and not usage:
             try:
                 body_json = json.loads(resp_body)
-                usage = body_json.get("usage", {})
+                usage = body_json.get("usage") or {}
                 # Capture model from response if not in request
                 if not req_context.get("model") and "model" in body_json:
                     req_context["model"] = body_json["model"]
-            except (json.JSONDecodeError, UnicodeDecodeError):
+                err = body_json.get("error") if body_json.get("type") == "error" else None
+                if isinstance(err, dict):
+                    error_type = err.get("type")
+                    error_message = (err.get("message") or "")[:500] or None
+            except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
                 # UnicodeDecodeError is NOT a subclass of JSONDecodeError, so a
                 # non-UTF-8 body used to escape this handler and land in the generic
                 # `except Exception` below — logged as a vague "telemetry error"
@@ -253,11 +255,16 @@ async def _record_telemetry(
                 # simply has no usage to record; the request itself still succeeds.
                 pass
 
+        if stream_error:
+            error_type = stream_error.get("type")
+            error_message = (stream_error.get("message") or "")[:500] or None
+
         input_tokens = usage.get("input_tokens", 0)
         output_tokens = usage.get("output_tokens", 0)
         cache_read = usage.get("cache_read_input_tokens", 0)
         cache_write = usage.get("cache_creation_input_tokens", 0)
         speed = usage.get("speed")
+        detail = _usage_detail(usage)
 
         # Cost is intentionally NOT estimated from a hardcoded token→$ table.
         # On subscription plans there is no authoritative per-request dollar figure;
@@ -296,7 +303,10 @@ async def _record_telemetry(
                 unified_7d_status, unified_7d_utilization, unified_7d_reset,
                 unified_representative_claim, unified_fallback_pct, unified_overage_disabled,
                 fast_input_remaining, fast_output_remaining,
-                http_status, retry_after_secs, raw_headers, source
+                http_status, retry_after_secs, raw_headers, source,
+                thinking_tokens, cache_write_5m_tokens, cache_write_1h_tokens,
+                web_search_requests, web_fetch_requests, service_tier, inference_geo,
+                usage_raw, error_type, error_message, unified_overage_status, usage_source
             ) VALUES (
                 $1, NOW(), $2,
                 $3, $4, $5, $6, $7, $8,
@@ -307,7 +317,10 @@ async def _record_telemetry(
                 $25, $26, $27,
                 $28, $29, $30,
                 $31, $32,
-                $33, $34, $35, 'proxy'
+                $33, $34, $35, 'proxy',
+                $36, $37, $38,
+                $39, $40, $41, $42,
+                $43, $44, $45, $46, $47
             )
             ON CONFLICT (request_id) DO NOTHING
         """,
@@ -346,6 +359,18 @@ async def _record_telemetry(
             http_status,
             _safe_int(h.get("retry-after")),
             json.dumps(raw),
+            detail["thinking_tokens"],
+            detail["cache_write_5m_tokens"],
+            detail["cache_write_1h_tokens"],
+            detail["web_search_requests"],
+            detail["web_fetch_requests"],
+            detail["service_tier"],
+            detail["inference_geo"],
+            json.dumps(usage) if usage else None,
+            error_type,
+            error_message,
+            h.get("anthropic-ratelimit-unified-overage-status"),
+            "proxy" if usage else None,
         )
     except Exception as e:
         # Never let telemetry recording break the proxy
@@ -353,6 +378,93 @@ async def _record_telemetry(
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
+
+class SSEUsageScanner:
+    """Collects `usage` (message_start + message_delta) and any `error` event from an SSE
+    byte stream, ACROSS chunk boundaries.
+
+    The old scanner split each network chunk on "\\n" independently, so a `data:` line that
+    straddled two chunks failed json.loads and was dropped, along with the rest of that
+    chunk. message_start (where service_tier, inference_geo and the cache TTL split live)
+    was the usual casualty. Partial lines now carry over, bytes decode incrementally (a
+    UTF-8 sequence can split too), and one bad line no longer costs its neighbours.
+    """
+
+    CARRY_CAP = 1_048_576   # a line longer than this is not one we parse (content deltas)
+
+    def __init__(self):
+        self.usage: dict = {}
+        self.error: dict = {}
+        self._carry = ""
+        self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+
+    def feed(self, chunk: bytes) -> None:
+        text = self._carry + self._decoder.decode(chunk)
+        lines = text.split("\n")
+        self._carry = lines.pop()
+        if len(self._carry) > self.CARRY_CAP:
+            self._carry = ""          # an oversized partial line; drop it, keep scanning
+        for line in lines:
+            self._line(line)
+
+    def close(self) -> None:
+        tail = self._carry + self._decoder.decode(b"", final=True)
+        self._carry = ""
+        if tail:
+            self._line(tail)
+
+    def _line(self, line: str) -> None:
+        line = line.rstrip("\r")
+        if not line.startswith("data: ") or ('"usage"' not in line and '"error"' not in line):
+            return
+        try:
+            ev = json.loads(line[6:])
+        except (json.JSONDecodeError, ValueError):
+            return
+        if not isinstance(ev, dict):
+            return
+        t = ev.get("type")
+        if t == "error" and isinstance(ev.get("error"), dict):
+            # A mid-stream failure (overloaded, api_error) arrives as an SSE `error` event
+            # on an HTTP 200 stream; record it, the status code won't.
+            self.error.update(ev["error"])
+        elif t == "message_start":
+            u = (ev.get("message") or {}).get("usage")
+            if isinstance(u, dict):
+                self.usage.update(u)
+        elif isinstance(ev.get("usage"), dict):
+            self.usage.update(ev["usage"])
+
+
+def _usage_detail(usage: dict) -> dict:
+    """The usage fields beyond the four token counts (present since 2026-10; captured
+    from 2026-11-03). Absent fields stay None, never 0: "not reported" and "zero" must
+    stay distinguishable, or a period before capture began reads as a period of no use.
+    thinking_tokens is a SUBSET of output_tokens, not an addition to it."""
+    def _int(d, k):
+        v = d.get(k) if isinstance(d, dict) else None
+        return v if isinstance(v, int) else None
+    cc = usage.get("cache_creation")
+    if not isinstance(cc, dict):
+        # message_delta carries the TTL split only per iteration; sum them when present.
+        its = [i.get("cache_creation") for i in (usage.get("iterations") or [])
+               if isinstance(i, dict) and isinstance(i.get("cache_creation"), dict)]
+        if its:
+            cc = {k: sum(i[k] for i in its if isinstance(i.get(k), int))
+                  for k in ("ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens")
+                  if any(isinstance(i.get(k), int) for i in its)}
+    stu = usage.get("server_tool_use")
+    otd = usage.get("output_tokens_details")
+    return {
+        "thinking_tokens": _int(otd, "thinking_tokens"),
+        "cache_write_5m_tokens": _int(cc, "ephemeral_5m_input_tokens"),
+        "cache_write_1h_tokens": _int(cc, "ephemeral_1h_input_tokens"),
+        "web_search_requests": _int(stu, "web_search_requests"),
+        "web_fetch_requests": _int(stu, "web_fetch_requests"),
+        "service_tier": usage.get("service_tier") if isinstance(usage.get("service_tier"), str) else None,
+        "inference_geo": usage.get("inference_geo") if isinstance(usage.get("inference_geo"), str) else None,
+    }
+
 
 def _parse_request_body(body: bytes, headers: Optional[dict] = None) -> dict:
     """Extract model, stream flag, and metadata from the request body.

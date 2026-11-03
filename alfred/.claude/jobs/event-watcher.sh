@@ -298,8 +298,14 @@ fi
 DASHBOARD_URL="http://localhost:8600"
 
 # --- Burn-weight pre-flight gate (P2: Intelligent Scheduling) ---
-# Query Pulse for current 5hr utilization before dispatching new work.
+# Query Pulse for the GOVERNING quota's utilization before dispatching new work.
 # Thresholds: 80%=warn, 85%=skip dispatch, 90%+=critical alert.
+# 2026-11-03: Anthropic stopped sending the 5h window on 2026-10-31 (Ultra tier). This gate read
+# only five_hour, got null, and has passed every dispatch silently since. It now gates on 5h when
+# reported, else the 7-day window, and a blind reading is logged and alerted, never passed quietly.
+# NOTE: the 80/85/90 bands were set for the 5h window. Against the 7-day window they mean "share of the
+# WEEK's quota used"; 85% skips Nexus dispatch to keep the rest of the week for interactive lanes.
+# Re-derive per-window bands if that trade-off should differ (open question for the user, 2026-11-03).
 BURN_GATE_SKIP=false
 BURN_WARN_PCT=${BURN_WARN_PCT:-80}
 BURN_SKIP_PCT=${BURN_SKIP_PCT:-85}
@@ -315,9 +321,13 @@ _burn_util_pct() {
 import sys, json
 try:
     d = json.load(sys.stdin)
-    u = d.get('five_hour', {}).get('utilization')
-    if u is not None: print(int(float(u) * 100))
-    else: print('')
+    for win in ('five_hour', 'seven_day'):
+        u = (d.get(win) or {}).get('utilization')
+        if u is not None:
+            print(int(float(u) * 100), '5hr' if win == 'five_hour' else '7-day')
+            break
+    else:
+        print('')
 except: print('')
 " 2>/dev/null
 }
@@ -339,18 +349,22 @@ _burn_gate_alert_throttled() {
         --data "{\"message\":\"$msg\",\"severity\":\"$severity\"}" 2>/dev/null || true
 }
 
-CURRENT_BURN_PCT=$(_burn_util_pct)
+read -r CURRENT_BURN_PCT BURN_WINDOW <<<"$(_burn_util_pct)"
+if [ -z "$CURRENT_BURN_PCT" ]; then
+    log "BURN GATE: WARN no utilization reading from Pulse (neither 5h nor 7-day) — gate is BLIND this cycle"
+    _burn_gate_alert_throttled "warning" "burn gate blind: Pulse returned no quota utilization"
+fi
 if [ -n "$CURRENT_BURN_PCT" ]; then
     if [ "$CURRENT_BURN_PCT" -ge "$BURN_CRIT_PCT" ]; then
-        log "BURN GATE: ${CURRENT_BURN_PCT}% util — CRITICAL. Skipping ALL dispatch."
-        _burn_gate_alert_throttled "critical" "5hr utilization at ${CURRENT_BURN_PCT}% — all dispatch suspended"
+        log "BURN GATE: ${BURN_WINDOW} ${CURRENT_BURN_PCT}% util — CRITICAL. Skipping ALL dispatch."
+        _burn_gate_alert_throttled "critical" "${BURN_WINDOW} utilization at ${CURRENT_BURN_PCT}% — all dispatch suspended"
         BURN_GATE_SKIP=true
     elif [ "$CURRENT_BURN_PCT" -ge "$BURN_SKIP_PCT" ]; then
-        log "BURN GATE: ${CURRENT_BURN_PCT}% util — above ${BURN_SKIP_PCT}% threshold. Skipping dispatch."
-        _burn_gate_alert_throttled "warning" "5hr utilization at ${CURRENT_BURN_PCT}% — dispatch paused"
+        log "BURN GATE: ${BURN_WINDOW} ${CURRENT_BURN_PCT}% util — above ${BURN_SKIP_PCT}% threshold. Skipping dispatch."
+        _burn_gate_alert_throttled "warning" "${BURN_WINDOW} utilization at ${CURRENT_BURN_PCT}% — dispatch paused"
         BURN_GATE_SKIP=true
     elif [ "$CURRENT_BURN_PCT" -ge "$BURN_WARN_PCT" ]; then
-        log "BURN GATE: ${CURRENT_BURN_PCT}% util — approaching threshold (warn at ${BURN_WARN_PCT}%)"
+        log "BURN GATE: ${BURN_WINDOW} ${CURRENT_BURN_PCT}% util — approaching threshold (warn at ${BURN_WARN_PCT}%)"
     fi
 fi
 

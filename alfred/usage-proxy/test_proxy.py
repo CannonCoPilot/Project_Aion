@@ -231,13 +231,46 @@ class TestParseRequestBody:
         assert result["stream"] is False
         assert result["session_id"] is None
 
+    # An unparseable body still yields the attribution keys (x-aion-* header fallback), all None.
     def test_invalid_json(self):
         result = _parse_request_body(b"not json")
-        assert result == {}
+        assert "model" not in result and set(result.values()) == {None}
 
     def test_empty_body(self):
         result = _parse_request_body(b"")
-        assert result == {}
+        assert "model" not in result and set(result.values()) == {None}
+
+
+class TestUsageDetail:
+    """The usage fields beyond the four counts (2026-11-03). Absent must stay None, never 0."""
+
+    FULL = {
+        "input_tokens": 2, "output_tokens": 1339, "cache_read_input_tokens": 219221,
+        "cache_creation_input_tokens": 1719,
+        "output_tokens_details": {"thinking_tokens": 887},
+        "server_tool_use": {"web_search_requests": 1, "web_fetch_requests": 0},
+        "service_tier": "standard",
+        "cache_creation": {"ephemeral_1h_input_tokens": 1719, "ephemeral_5m_input_tokens": 0},
+        "inference_geo": "global",
+    }
+
+    def test_full_object(self):
+        from proxy import _usage_detail
+        d = _usage_detail(self.FULL)
+        assert d == {"thinking_tokens": 887, "cache_write_5m_tokens": 0, "cache_write_1h_tokens": 1719,
+                     "web_search_requests": 1, "web_fetch_requests": 0,
+                     "service_tier": "standard", "inference_geo": "global"}
+
+    def test_absent_fields_are_none_not_zero(self):
+        from proxy import _usage_detail
+        d = _usage_detail({"input_tokens": 5, "output_tokens": 7})
+        assert all(v is None for v in d.values())
+
+    def test_malformed_nested_values_are_none(self):
+        from proxy import _usage_detail
+        d = _usage_detail({"cache_creation": "x", "output_tokens_details": {"thinking_tokens": "9"},
+                           "service_tier": 3})
+        assert all(v is None for v in d.values())
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -791,3 +824,136 @@ class TestContentEncodingRegression:
         assert "content-encoding" not in result
         assert "content-length" not in result
         assert "anthropic-ratelimit-tokens-remaining" in result
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 2026-11-03: the INSERT maps every new column to the right placeholder
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class _FakePool:
+    def __init__(self):
+        self.calls = []
+
+    async def execute(self, sql, *args):
+        self.calls.append((sql, args))
+
+
+def _columns_to_args(sql, args):
+    """Pair the INSERT column list with its positional args, so a shifted $N fails loudly."""
+    import re
+    cols = re.search(r"INSERT INTO api_requests \((.*?)\) VALUES", sql, re.S).group(1)
+    cols = [c.strip() for c in cols.replace("\n", " ").split(",") if c.strip()]
+    vals = re.search(r"VALUES \((.*?)\)\s*ON CONFLICT", sql, re.S).group(1)
+    vals = [v.strip() for v in vals.replace("\n", " ").split(",") if v.strip()]
+    assert len(cols) == len(vals), (len(cols), len(vals))
+    out = {}
+    for c, v in zip(cols, vals):
+        if v.startswith("$"):
+            out[c] = args[int(v[1:]) - 1]
+    return out
+
+
+class TestInsertMapping:
+    def _run(self, **kw):
+        import asyncio
+        import proxy as proxy_mod
+        fake = _FakePool()
+        with patch.object(proxy_mod, "pool", fake):
+            asyncio.run(proxy_mod._record_telemetry(**kw))
+        assert len(fake.calls) == 1
+        return _columns_to_args(*fake.calls[0])
+
+    def test_streaming_usage_detail_lands_in_named_columns(self):
+        row = self._run(
+            resp_headers={"request-id": "req_map_1",
+                          "anthropic-ratelimit-unified-7d-utilization": "0.32",
+                          "anthropic-ratelimit-unified-overage-status": "rejected"},
+            resp_body=None, req_context={"model": "claude-opus-5-5", "stream": True},
+            http_status=200, streaming_usage=dict(TestUsageDetail.FULL))
+        assert row["thinking_tokens"] == 887
+        assert row["cache_write_1h_tokens"] == 1719 and row["cache_write_5m_tokens"] == 0
+        assert row["web_search_requests"] == 1 and row["web_fetch_requests"] == 0
+        assert row["service_tier"] == "standard" and row["inference_geo"] == "global"
+        assert row["unified_overage_status"] == "rejected"
+        assert row["usage_source"] == "proxy"
+        assert json.loads(row["usage_raw"])["cache_read_input_tokens"] == 219221
+        assert row["error_type"] is None
+
+    def test_non_streaming_error_body_records_type(self):
+        body = json.dumps({"type": "error", "error": {"type": "rate_limit_error",
+                                                       "message": "Number of concurrent connections exceeded"}}).encode()
+        row = self._run(resp_headers={}, resp_body=body, req_context={"model": "m"}, http_status=429)
+        assert row["error_type"] == "rate_limit_error"
+        assert "concurrent" in row["error_message"]
+        assert row["usage_raw"] is None and row["usage_source"] is None   # no usage, not a zero-usage row
+
+    def test_mid_stream_error_event_records_type(self):
+        row = self._run(resp_headers={}, resp_body=None, req_context={"model": "m", "stream": True},
+                        http_status=200, streaming_usage={"input_tokens": 3},
+                        stream_error={"type": "overloaded_error", "message": "Overloaded"})
+        assert row["error_type"] == "overloaded_error" and row["error_message"] == "Overloaded"
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 2026-11-03: SSE usage survives ANY chunk boundary (the old scanner dropped split lines)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_START_USAGE = {"input_tokens": 2, "cache_creation_input_tokens": 1719, "cache_read_input_tokens": 219221,
+                "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 1719},
+                "output_tokens": 1, "service_tier": "standard", "inference_geo": "global",
+                "server_tool_use": {"web_search_requests": 0, "web_fetch_requests": 0}}
+_DELTA_USAGE = {"output_tokens": 1339, "output_tokens_details": {"thinking_tokens": 887}}
+_SSE = (
+    "event: message_start\n"
+    "data: " + json.dumps({"type": "message_start", "message": {"id": "msg_é", "usage": _START_USAGE}}) + "\n\n"
+    "event: content_block_delta\n"
+    "data: " + json.dumps({"type": "content_block_delta", "delta": {"text": "naïve ünïcödé"}}) + "\n\n"
+    "event: message_delta\n"
+    "data: " + json.dumps({"type": "message_delta", "usage": _DELTA_USAGE}) + "\n\n"
+).encode()
+
+
+class TestSSEUsageScanner:
+    def _scan(self, chunks):
+        from proxy import SSEUsageScanner
+        s = SSEUsageScanner()
+        for c in chunks:
+            s.feed(c)
+        s.close()
+        return s
+
+    def test_every_two_way_split_recovers_full_usage(self):
+        for i in range(len(_SSE) + 1):
+            s = self._scan([_SSE[:i], _SSE[i:]])
+            assert s.usage.get("service_tier") == "standard", i
+            assert s.usage.get("cache_creation", {}).get("ephemeral_1h_input_tokens") == 1719, i
+            assert s.usage.get("output_tokens") == 1339, i            # delta overrides start
+            assert s.usage["output_tokens_details"]["thinking_tokens"] == 887, i
+
+    def test_byte_at_a_time(self):
+        s = self._scan([_SSE[i:i + 1] for i in range(len(_SSE))])
+        assert s.usage["inference_geo"] == "global" and s.usage["output_tokens"] == 1339
+
+    def test_bad_line_does_not_cost_its_neighbours(self):
+        bad = b"data: {not json, \"usage\": 1}\n"
+        s = self._scan([bad + _SSE])
+        assert s.usage["service_tier"] == "standard"
+
+    def test_mid_stream_error_event(self):
+        err = b'event: error\ndata: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}\n\n'
+        s = self._scan([_SSE[:40], _SSE[40:] + err[:17], err[17:]])
+        assert s.error == {"type": "overloaded_error", "message": "Overloaded"}
+
+    def test_crlf_line_endings(self):
+        s = self._scan([_SSE.replace(b"\n", b"\r\n")])
+        assert s.usage["service_tier"] == "standard"
+
+
+class TestIterationsFallback:
+    def test_cache_split_summed_from_iterations_when_top_level_absent(self):
+        from proxy import _usage_detail
+        u = {"iterations": [
+            {"cache_creation": {"ephemeral_1h_input_tokens": 812, "ephemeral_5m_input_tokens": 0}},
+            {"cache_creation": {"ephemeral_1h_input_tokens": 100, "ephemeral_5m_input_tokens": 7}}]}
+        d = _usage_detail(u)
+        assert d["cache_write_1h_tokens"] == 912 and d["cache_write_5m_tokens"] == 7

@@ -256,7 +256,8 @@ async def _capture_test_run_telemetry(conn, task_id: str, suite_id: str):
 
     Walks the task tree (parent + children + grandchildren), collects all
     chain_ids, then aggregates api_requests by matching session_id = 'chain-<chain_id>'.
-    Captures 5hr burn weight from the utilization readings bracketing the run window.
+    Captures burn weight (5h if reported, else 7-day; see burn_window) from the utilization
+    readings bracketing the run window.
     """
     import logging
     log = logging.getLogger("pulse.telemetry")
@@ -306,50 +307,67 @@ async def _capture_test_run_telemetry(conn, task_id: str, suite_id: str):
     """, session_ids, run_start, run_end)
     wall_seconds = int((run_end - run_start).total_seconds()) if run_start and run_end else None
 
-    start_row = await conn.fetchrow("""
-        SELECT unified_5h_utilization, unified_5h_reset FROM api_requests
-        WHERE timestamp <= $1 AND unified_5h_utilization IS NOT NULL
-        ORDER BY timestamp DESC LIMIT 1
-    """, run_start)
+    # The governing window. Anthropic stopped sending the 5h window on 2026-10-31 (Ultra tier):
+    # from then the "last 5h reading before the run" was days old and no 5h reading followed it,
+    # so every burn weight came out NULL or against a stale baseline. Use 5h only when a reading
+    # brackets the run closely; otherwise the 7-day window. burn_window records which.
+    async def _bracket(u_col: str, r_col: str):
+        s_row = await conn.fetchrow(f"""
+            SELECT {u_col} AS u, {r_col} AS r, timestamp FROM api_requests
+            WHERE timestamp <= $1 AND {u_col} IS NOT NULL
+            ORDER BY timestamp DESC LIMIT 1
+        """, run_start)
+        e_row = await conn.fetchrow(f"""
+            SELECT {u_col} AS u, {r_col} AS r, timestamp FROM api_requests
+            WHERE timestamp >= $1 AND {u_col} IS NOT NULL
+            ORDER BY timestamp ASC LIMIT 1
+        """, run_end)
+        return s_row, e_row
 
-    end_row = await conn.fetchrow("""
-        SELECT unified_5h_utilization, unified_5h_reset FROM api_requests
-        WHERE timestamp >= $1 AND unified_5h_utilization IS NOT NULL
-        ORDER BY timestamp ASC LIMIT 1
-    """, run_end)
+    burn_window = "five_hour"
+    u_col, r_col = "unified_5h_utilization", "unified_5h_reset"
+    start_row, end_row = await _bracket(u_col, r_col)
+    fresh = timedelta(minutes=30)
+    if not (start_row and end_row and run_start - start_row["timestamp"] < fresh
+            and end_row["timestamp"] - run_end < fresh):
+        burn_window = "seven_day"
+        u_col, r_col = "unified_7d_utilization", "unified_7d_reset"
+        start_row, end_row = await _bracket(u_col, r_col)
 
-    burn_start = float(start_row["unified_5h_utilization"]) if start_row else None
-    burn_end = float(end_row["unified_5h_utilization"]) if end_row else None
+    burn_start = float(start_row["u"]) if start_row else None
+    burn_end = float(end_row["u"]) if end_row else None
     window_crossed = False
     delta_pp = None
 
     if burn_start is not None and burn_end is not None:
-        start_reset = start_row["unified_5h_reset"] if start_row else None
-        end_reset = end_row["unified_5h_reset"] if end_row else None
+        start_reset = start_row["r"] if start_row else None
+        end_reset = end_row["r"] if end_row else None
 
         if start_reset and end_reset and start_reset != end_reset:
             window_crossed = True
-            peak_in_old_window = await conn.fetchval("""
-                SELECT MAX(unified_5h_utilization) FROM api_requests
-                WHERE unified_5h_reset = $1
+            peak_in_old_window = await conn.fetchval(f"""
+                SELECT MAX({u_col}) FROM api_requests
+                WHERE {r_col} = $1
                   AND timestamp >= $2 AND timestamp <= $3
-                  AND unified_5h_utilization IS NOT NULL
+                  AND {u_col} IS NOT NULL
             """, start_reset, run_start, run_end)
             old_segment = float(peak_in_old_window) - burn_start if peak_in_old_window else 0
             new_segment = burn_end
             delta_pp = round((old_segment + new_segment) * 100, 1)
-            log.info("Window-crossed burn: old=%.1fpp + new=%.1fpp = %.1fpp",
-                     old_segment * 100, new_segment * 100, delta_pp)
+            log.info("Window-crossed burn (%s): old=%.1fpp + new=%.1fpp = %.1fpp",
+                     burn_window, old_segment * 100, new_segment * 100, delta_pp)
         else:
             delta_pp = round((burn_end - burn_start) * 100, 1)
+    else:
+        log.warning("No %s utilization bracketing run %s — burn weight unknown", burn_window, task_id)
 
     await conn.execute("""
         INSERT INTO test_run_telemetry
             (suite_id, run_task_id, completed_at, wall_seconds, task_count, chain_count,
              api_calls, cost_usd, burn_weight_start, burn_weight_end, burn_weight_delta_pp,
              cache_read_tokens, cache_write_tokens, output_tokens, input_tokens,
-             chain_ids, models, engines, window_crossed)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+             chain_ids, models, engines, window_crossed, burn_window)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
         ON CONFLICT (run_task_id) DO UPDATE SET
             completed_at=EXCLUDED.completed_at, wall_seconds=EXCLUDED.wall_seconds,
             task_count=EXCLUDED.task_count, chain_count=EXCLUDED.chain_count,
@@ -359,6 +377,7 @@ async def _capture_test_run_telemetry(conn, task_id: str, suite_id: str):
             cache_read_tokens=EXCLUDED.cache_read_tokens, cache_write_tokens=EXCLUDED.cache_write_tokens,
             output_tokens=EXCLUDED.output_tokens, input_tokens=EXCLUDED.input_tokens,
             chain_ids=EXCLUDED.chain_ids, models=EXCLUDED.models, engines=EXCLUDED.engines,
+            burn_window=EXCLUDED.burn_window,
             window_crossed=EXCLUDED.window_crossed
     """,
         suite_id, task_id, run_end, wall_seconds, task_count, len(chain_ids),
@@ -366,7 +385,7 @@ async def _capture_test_run_telemetry(conn, task_id: str, suite_id: str):
         burn_start, burn_end, delta_pp,
         api_stats["cache_read"], api_stats["cache_write"],
         api_stats["output_tokens"], api_stats["input_tokens"],
-        chain_ids, models, engines, window_crossed,
+        chain_ids, models, engines, window_crossed, burn_window,
     )
     log.info("Telemetry captured: suite=%s task=%s calls=%d cost=$%.2f burn=%.1fpp%s",
              suite_id, task_id, api_stats["calls"], float(api_stats["cost"]),
@@ -3130,6 +3149,469 @@ async def usage_rejection_events():
         "total_rejections": len(rejections),
         "total_near_misses": len(near_misses),
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# --- Usage v2 — calendar-day / calendar-week periods (2026-11-03)            ---
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# WHY v2. Anthropic stopped sending every `anthropic-ratelimit-unified-5h-*` header between
+# 2026-10-31 23:19:15 and 23:22:20 UTC (Ultra tier). `representative-claim` has read
+# `seven_day` since, `unified-reset` tracks the 7-day reset, and the 7-day window (reset
+# Sat 12:00 UTC) is the only quota left. Every v1 endpoint above is anchored on
+# unified_5h_reset, so it froze on the last 5h window and showed Oct 31 numbers as "this
+# window". v2 is anchored on the CALENDAR (local day / local week) plus the quota week.
+#
+# Measurement rules (No Silent Degradation):
+#   * Tokens come from the proxy rows themselves. Nothing is estimated or weighted.
+#   * 7-day utilization "burned" in a span is measured from the header readings with a
+#     running MAX per reset epoch (the header is quantised to 0.01 and jitters by ±0.01;
+#     summing raw differences would overcount). It is never apportioned to lanes.
+#   * Detail fields (thinking, cache TTL split, tier) are NULL where not captured; every
+#     response carries `detail_coverage` so a NULL is never read as zero.
+
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+USAGE_V2_TZ_DEFAULT = "America/Denver"
+QUOTA_WEEK = timedelta(days=7)
+# The 7-day reset has been Saturday 12:00 UTC on every observed week (2026-09-05 .. 11-07).
+# Used only when no reset reading exists to anchor on; a reading always wins.
+QUOTA_RESET_FALLBACK = datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc)
+LANE_SQL = "COALESCE(NULLIF(regexp_replace(agent_name, '-w[0-9]+$', ''), ''), 'unattributed')"
+
+
+def _v2_tz(tz: Optional[str]) -> ZoneInfo:
+    try:
+        return ZoneInfo(tz or USAGE_V2_TZ_DEFAULT)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=400, detail=f"unknown time zone: {tz!r}")
+
+
+def _v2_anchor(anchor: Optional[str], tzi: ZoneInfo):
+    if not anchor:
+        return datetime.now(tzi).date()
+    try:
+        return datetime.strptime(anchor, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="anchor must be YYYY-MM-DD")
+
+
+def _local_midnight(d, tzi: ZoneInfo) -> datetime:
+    """Local midnight as an aware UTC datetime. DST-safe: built per date, never by adding hours."""
+    return datetime(d.year, d.month, d.day, tzinfo=tzi).astimezone(timezone.utc)
+
+
+async def _quota_reset_anchor(conn) -> datetime:
+    r = await conn.fetchval("""
+        SELECT unified_7d_reset FROM api_requests
+        WHERE unified_7d_reset IS NOT NULL ORDER BY id DESC LIMIT 1""")
+    return r or QUOTA_RESET_FALLBACK
+
+
+def _quota_week_containing(t: datetime, reset_anchor: datetime):
+    """The [start, end) quota week containing instant t, stepping 7 days from a known reset."""
+    k = math.floor((t - reset_anchor) / QUOTA_WEEK)
+    end = reset_anchor + (k + 1) * QUOTA_WEEK
+    return end - QUOTA_WEEK, end
+
+
+async def _v2_period(conn, span: str, anchor_date, tzi: ZoneInfo, week: str):
+    """Return (start, end, bucket_edges, bucket_kind, label) for the requested period."""
+    if span == "day":
+        start = _local_midnight(anchor_date, tzi)
+        end = _local_midnight(anchor_date + timedelta(days=1), tzi)
+        edges, t = [], start
+        while t < end:                      # whole hours in UTC == whole local hours (DST days: 23/25)
+            edges.append(t)
+            t += timedelta(hours=1)
+        return start, end, edges, "hour", anchor_date.strftime("%a %b %-d, %Y")
+    if span != "week":
+        raise HTTPException(status_code=400, detail="span must be 'day' or 'week'")
+    if week == "quota":
+        noon = datetime(anchor_date.year, anchor_date.month, anchor_date.day, 12, tzinfo=tzi)
+        start, end = _quota_week_containing(noon.astimezone(timezone.utc), await _quota_reset_anchor(conn))
+        edges = [start + timedelta(days=i) for i in range(7)]
+        ls = start.astimezone(tzi)
+        return start, end, edges, "quota-day", f"Quota week {ls:%a %b %-d %-I:%M %p} → {end.astimezone(tzi):%a %b %-d %-I:%M %p}"
+    if week not in ("sun", "mon"):
+        raise HTTPException(status_code=400, detail="week must be 'sun', 'mon' or 'quota'")
+    back = (anchor_date.weekday() + 1) % 7 if week == "sun" else anchor_date.weekday()
+    first = anchor_date - timedelta(days=back)
+    edges = [_local_midnight(first + timedelta(days=i), tzi) for i in range(7)]
+    end = _local_midnight(first + timedelta(days=7), tzi)
+    last = first + timedelta(days=6)
+    return edges[0], end, edges, "day", f"Week of {first:%a %b %-d} – {last:%a %b %-d, %Y}"
+
+
+_V2_TOKEN_COLS = """
+    count(*)                                             AS requests,
+    count(*) FILTER (WHERE http_status = 200)            AS ok,
+    count(*) FILTER (WHERE http_status <> 200)           AS errors,
+    count(*) FILTER (WHERE http_status = 429)            AS err_429,
+    count(*) FILTER (WHERE http_status >= 500)           AS err_5xx,
+    COALESCE(sum(input_tokens), 0)                       AS input,
+    COALESCE(sum(cache_read_tokens), 0)                  AS cache_read,
+    COALESCE(sum(cache_write_tokens), 0)                 AS cache_write,
+    COALESCE(sum(output_tokens), 0)                      AS output,
+    sum(thinking_tokens)                                 AS thinking,
+    sum(cache_write_5m_tokens)                           AS cache_write_5m,
+    sum(cache_write_1h_tokens)                           AS cache_write_1h,
+    count(usage_raw) FILTER (WHERE http_status = 200)    AS detail_rows,
+    COALESCE(sum(output_tokens) FILTER (WHERE usage_raw IS NOT NULL), 0) AS detail_output,
+    max(input_tokens + cache_read_tokens + cache_write_tokens)           AS max_prompt,
+    count(DISTINCT session_id)                           AS sessions
+"""
+
+
+def _v2_tok(r) -> dict:
+    d = {k: (int(r[k]) if r[k] is not None else None) for k in (
+        "requests", "ok", "errors", "err_429", "err_5xx", "input", "cache_read", "cache_write",
+        "output", "thinking", "cache_write_5m", "cache_write_1h", "detail_rows", "detail_output",
+        "max_prompt", "sessions")}
+    d["processed"] = d["input"] + d["cache_read"] + d["cache_write"] + d["output"]
+    d["fresh"] = d["input"] + d["cache_write"] + d["output"]       # everything except cache reads
+    prompt = d["input"] + d["cache_read"] + d["cache_write"]
+    d["cache_hit"] = (d["cache_read"] / prompt) if prompt else None
+    d["detail_coverage"] = (d["detail_rows"] / d["ok"]) if d["ok"] else None
+    # thinking as a share of output, over ONLY the rows that report it (never the full output)
+    d["thinking_share"] = (d["thinking"] / d["detail_output"]) if d["thinking"] is not None and d["detail_output"] else None
+    return d
+
+
+async def _v2_totals(conn, start, end) -> dict:
+    r = await conn.fetchrow(f"""SELECT {_V2_TOKEN_COLS} FROM api_requests
+        WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2""", start, end)
+    return _v2_tok(r)
+
+
+async def _v2_util_burn(conn, edges, end):
+    """Per-bucket 7-day utilization burned, by running max per reset epoch.
+
+    Returns (burned_per_bucket, last_reading_per_bucket, resets_inside, baseline) where a
+    bucket with no readings reports None (unknown), not 0."""
+    start = edges[0]
+    thresholds = [e.timestamp() for e in edges[1:]]
+    rows = await conn.fetch("""
+        SELECT width_bucket(extract(epoch FROM timestamp), $3::float8[]) AS b,
+               unified_7d_reset AS rs, max(unified_7d_utilization)::float AS umax,
+               (array_agg(unified_7d_utilization ORDER BY timestamp DESC))[1]::float AS ulast
+        FROM api_requests
+        WHERE unified_7d_utilization IS NOT NULL AND timestamp >= $1 AND timestamp < $2
+        GROUP BY 1, 2 ORDER BY 1, 2""", start, end, thresholds)
+    base = await conn.fetch("""
+        SELECT unified_7d_reset AS rs, max(unified_7d_utilization)::float AS umax
+        FROM api_requests
+        WHERE unified_7d_utilization IS NOT NULL AND timestamp < $1 AND timestamp >= $1 - interval '8 days'
+          AND unified_7d_reset > $1
+        GROUP BY 1""", start)
+    running = {r["rs"]: r["umax"] for r in base}       # utilization already spent before the period
+    baseline = dict(running)
+    n = len(edges)
+    burned = [None] * n
+    last = [None] * n
+    resets = sorted({(r["rs"] - QUOTA_WEEK).isoformat() for r in rows
+                     if start < r["rs"] - QUOTA_WEEK < end})   # a quota week BEGAN inside the period
+    for r in rows:
+        b, rs = r["b"], r["rs"]
+        running.setdefault(rs, 0.0)                      # an epoch that began inside: spend starts at 0
+        inc = max(0.0, r["umax"] - running[rs])
+        running[rs] = max(running[rs], r["umax"])
+        burned[b] = round((burned[b] or 0.0) + inc, 4)   # header is quantised to 0.01; drop float noise
+        last[b] = r["ulast"]
+    return burned, last, resets, baseline
+
+
+@app.get("/api/v1/usage/v2/period")
+async def usage_v2_period(span: str = "day", anchor: Optional[str] = None,
+                          tz: Optional[str] = None, week: str = "sun"):
+    """Everything the Usage page draws for ONE calendar day or ONE week.
+
+    span=day|week · anchor=YYYY-MM-DD (local; default today) · tz=IANA zone ·
+    week=sun|mon (calendar week) | quota (Anthropic's 7-day window, Sat 12:00 UTC)."""
+    tzi = _v2_tz(tz)
+    anchor_date = _v2_anchor(anchor, tzi)
+    now = datetime.now(timezone.utc)
+    async with pool.acquire() as conn:
+        start, end, edges, bucket_kind, label = await _v2_period(conn, span, anchor_date, tzi, week)
+        length = end - start
+        thresholds = [e.timestamp() for e in edges[1:]]
+        WB = "width_bucket(extract(epoch FROM timestamp), $3::float8[])"
+
+        totals = await _v2_totals(conn, start, end)
+        # The previous period is rebuilt from ITS OWN calendar boundaries, never as start - length:
+        # a week or day containing a DST change is 1 h longer or shorter than its neighbour, and
+        # subtracting the length shifted the comparison window by that hour (review 2026-11-03).
+        prev_anchor_date = anchor_date - (timedelta(days=1) if span == "day" else timedelta(days=7))
+        p_start, p_end, _, _, _ = await _v2_period(conn, span, prev_anchor_date, tzi, week)
+        prev = await _v2_totals(conn, p_start, p_end)
+        elapsed = min(max(now - start, timedelta(0)), length)
+        if elapsed < length:
+            # "At this point" = the same LOCAL wall-clock offset into the previous period.
+            wall = now.astimezone(tzi).replace(tzinfo=None) - start.astimezone(tzi).replace(tzinfo=None)
+            p_cut = (p_start.astimezone(tzi).replace(tzinfo=None) + wall).replace(tzinfo=tzi).astimezone(timezone.utc)
+            prev_to_date = await _v2_totals(conn, p_start, min(max(p_cut, p_start), p_end))
+        else:
+            prev_to_date = prev
+
+        series_rows = await conn.fetch(f"""
+            SELECT {WB} AS b, {_V2_TOKEN_COLS}
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1 ORDER BY 1""", start, end, thresholds)
+        by_bucket = {r["b"]: _v2_tok(r) for r in series_rows}
+
+        burned, util_last, resets_inside, baseline = await _v2_util_burn(conn, edges, end)
+
+        lane_rows = await conn.fetch(f"""
+            SELECT {LANE_SQL} AS lane, {_V2_TOKEN_COLS},
+                   min(timestamp) AS first_seen, max(timestamp) AS last_seen
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1""", start, end)
+        lane_series_rows = await conn.fetch(f"""
+            SELECT {WB} AS b, {LANE_SQL} AS lane,
+                   COALESCE(sum(input_tokens + cache_write_tokens + output_tokens), 0) AS fresh,
+                   COALESCE(sum(cache_read_tokens), 0) AS cache_read,
+                   COALESCE(sum(output_tokens), 0) AS output, count(*) AS requests
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1, 2""", start, end, thresholds)
+        model_rows = await conn.fetch(f"""
+            SELECT COALESCE(model, 'unknown') AS model, {_V2_TOKEN_COLS}
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1""", start, end)
+        project_rows = await conn.fetch(f"""
+            SELECT COALESCE(project, 'unattributed') AS project, {_V2_TOKEN_COLS}
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1""", start, end)
+        prompt_rows = await conn.fetch(f"""
+            SELECT {WB} AS b,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY input_tokens + cache_read_tokens + cache_write_tokens) AS p50,
+                   percentile_cont(0.9) WITHIN GROUP (ORDER BY input_tokens + cache_read_tokens + cache_write_tokens) AS p90,
+                   max(input_tokens + cache_read_tokens + cache_write_tokens) AS pmax
+            FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1""", start, end, thresholds)
+        prompt_by_bucket = {r["b"]: r for r in prompt_rows}
+        peak = await conn.fetchrow("""
+            SELECT date_trunc('minute', timestamp) AS m, count(*) AS n
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1 ORDER BY 2 DESC LIMIT 1""", start, end)
+        mix = await conn.fetch("""
+            SELECT 'speed' AS k, COALESCE(speed, 'not reported') AS v, count(*) AS n
+              FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND timestamp >= $1 AND timestamp < $2 GROUP BY 2
+            UNION ALL
+            SELECT 'service_tier', COALESCE(service_tier, 'not reported'), count(*)
+              FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND timestamp >= $1 AND timestamp < $2 GROUP BY 2
+            UNION ALL
+            SELECT 'inference_geo', COALESCE(inference_geo, 'not reported'), count(*)
+              FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND timestamp >= $1 AND timestamp < $2 GROUP BY 2
+            UNION ALL
+            SELECT 'usage_source', COALESCE(usage_source, 'not captured'), count(*)
+              FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND timestamp >= $1 AND timestamp < $2 GROUP BY 2""",
+            start, end)
+        error_rows = await conn.fetch(f"""
+            SELECT http_status, COALESCE(error_type, 'not captured') AS error_type,
+                   count(*) AS n, min(timestamp) AS first, max(timestamp) AS last,
+                   array_agg(DISTINCT {LANE_SQL}) AS lanes,
+                   (array_agg(error_message ORDER BY timestamp DESC) FILTER (WHERE error_message IS NOT NULL))[1] AS sample
+            FROM api_requests WHERE source = 'proxy' AND http_status <> 200 AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1, 2 ORDER BY n DESC""", start, end)
+        server_tools = await conn.fetchrow("""
+            SELECT sum(web_search_requests) AS web_search, sum(web_fetch_requests) AS web_fetch,
+                   count(web_search_requests) AS reporting
+            FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2""", start, end)
+
+        heat = None
+        if span == "week":
+            hour_edges = [start + timedelta(hours=i) for i in range(int(length.total_seconds() // 3600))]
+            hthr = [e.timestamp() for e in hour_edges[1:]]
+            hrows = await conn.fetch(f"""
+                SELECT {WB} AS b, count(*) AS requests,
+                       COALESCE(sum(input_tokens + cache_write_tokens + output_tokens), 0) AS fresh,
+                       COALESCE(sum(output_tokens), 0) AS output
+                FROM api_requests WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2
+                GROUP BY 1""", start, end, hthr)
+            hb = {r["b"]: r for r in hrows}
+            heat = []
+            for i, e in enumerate(hour_edges):
+                r = hb.get(i)
+                le = e.astimezone(tzi)
+                heat.append({"t": e.isoformat(), "dow": le.strftime("%a"), "date": le.date().isoformat(),
+                             "hour": le.hour, "future": e >= now,
+                             "requests": int(r["requests"]) if r else 0,
+                             "fresh": int(r["fresh"]) if r else 0, "output": int(r["output"]) if r else 0})
+
+    empty = _v2_tok({k: 0 for k in ("requests", "ok", "errors", "err_429", "err_5xx", "input", "cache_read",
+                                    "cache_write", "output", "detail_rows", "detail_output", "max_prompt",
+                                    "sessions")} | {"thinking": None, "cache_write_5m": None, "cache_write_1h": None})
+    series = []
+    for i, e in enumerate(edges):
+        b_end = edges[i + 1] if i + 1 < len(edges) else end
+        le = e.astimezone(tzi)
+        p = prompt_by_bucket.get(i)
+        series.append({
+            "i": i, "t": e.isoformat(), "t_end": b_end.isoformat(),
+            "label": le.strftime("%-I %p") if bucket_kind == "hour" else le.strftime("%a %-d"),
+            "future": e >= now, "partial": e < now < b_end,
+            **by_bucket.get(i, empty),
+            "util_burned": burned[i], "util_last": util_last[i],
+            "prompt_p50": float(p["p50"]) if p and p["p50"] is not None else None,
+            "prompt_p90": float(p["p90"]) if p and p["p90"] is not None else None,
+            "prompt_max": int(p["pmax"]) if p and p["pmax"] is not None else None,
+        })
+    lane_series = {}
+    for r in lane_series_rows:
+        lane_series.setdefault(r["lane"], [ {"fresh": 0, "cache_read": 0, "output": 0, "requests": 0} for _ in edges ])
+        lane_series[r["lane"]][r["b"]] = {"fresh": int(r["fresh"]), "cache_read": int(r["cache_read"]),
+                                          "output": int(r["output"]), "requests": int(r["requests"])}
+
+    def _rank(rows, key):
+        out = [{key: r[key], **_v2_tok(r),
+                **({"first_seen": r["first_seen"].isoformat(), "last_seen": r["last_seen"].isoformat()} if "first_seen" in r.keys() else {})}
+               for r in rows]
+        return sorted(out, key=lambda x: x["processed"], reverse=True)
+
+    known = [b for b in burned if b is not None]
+    return {
+        "span": span, "week": week if span == "week" else None, "tz": str(tzi),
+        "label": label, "anchor": anchor_date.isoformat(),
+        "start": start.isoformat(), "end": end.isoformat(),
+        "is_current": start <= now < end, "is_future": now < start,
+        "elapsed_fraction": elapsed / length,
+        "prev_anchor": prev_anchor_date.isoformat(),
+        "previous_start": p_start.isoformat(), "previous_end": p_end.isoformat(),
+        "next_anchor": (anchor_date + (timedelta(days=1) if span == "day" else timedelta(days=7))).isoformat(),
+        "bucket": bucket_kind,
+        "totals": totals, "previous": prev, "previous_to_date": prev_to_date,
+        "utilization": {
+            "burned": round(sum(known), 4) if known else None,
+            "readings_buckets": len(known),
+            "baseline_at_start": {k.isoformat(): v for k, v in baseline.items()},
+            "resets_inside": resets_inside,
+            "resolution": 0.01,
+        },
+        "series": series,
+        "lanes": _rank(lane_rows, "lane"),
+        "lane_series": lane_series,
+        "models": _rank(model_rows, "model"),
+        "projects": _rank(project_rows, "project"),
+        "mix": [{"k": r["k"], "v": r["v"], "n": int(r["n"])} for r in mix],
+        "errors": [{"http_status": r["http_status"], "error_type": r["error_type"], "count": int(r["n"]),
+                    "first": r["first"].isoformat(), "last": r["last"].isoformat(),
+                    "lanes": sorted(x for x in r["lanes"] if x), "sample": r["sample"]} for r in error_rows],
+        "server_tools": {"web_search": server_tools["web_search"], "web_fetch": server_tools["web_fetch"],
+                         "reporting_rows": int(server_tools["reporting"])},
+        "peak_minute": {"at": peak["m"].isoformat(), "requests": int(peak["n"])} if peak else None,
+        "heatmap": heat,
+        "generated_at": now.isoformat(),
+    }
+
+
+@app.get("/api/v1/usage/v2/quota")
+async def usage_v2_quota():
+    """Live quota state from the newest headers, the 7-day pace, the quota-week history, and
+    whether the 5-hour window is still reported (it stopped 2026-10-31)."""
+    now = datetime.now(timezone.utc)
+    async with pool.acquire() as conn:
+        latest = await conn.fetchrow("""
+            SELECT timestamp, raw_headers, unified_7d_utilization::float AS u7, unified_7d_reset AS r7
+            FROM api_requests WHERE source = 'proxy' AND raw_headers ? 'anthropic-ratelimit-unified-status'
+            ORDER BY id DESC LIMIT 1""")
+        last5 = await conn.fetchrow("""
+            SELECT timestamp, unified_5h_utilization::float AS u5 FROM api_requests
+            WHERE unified_5h_utilization IS NOT NULL ORDER BY id DESC LIMIT 1""")
+        day_ago = await conn.fetchrow("""
+            SELECT unified_7d_utilization::float AS u, unified_7d_reset AS r FROM api_requests
+            WHERE unified_7d_utilization IS NOT NULL AND timestamp <= now() - interval '24 hours'
+            ORDER BY timestamp DESC LIMIT 1""")
+        weeks = await conn.fetch("""
+            SELECT unified_7d_reset AS r, max(unified_7d_utilization)::float AS peak,
+                   count(*) AS n, min(timestamp) AS first, max(timestamp) AS last
+            FROM api_requests WHERE unified_7d_reset IS NOT NULL AND unified_7d_utilization IS NOT NULL
+            GROUP BY 1 ORDER BY 1 DESC LIMIT 12""")
+        week_tokens = await conn.fetch("""
+            SELECT unified_7d_reset AS r,
+                   COALESCE(sum(input_tokens + cache_write_tokens + output_tokens), 0) AS fresh,
+                   COALESCE(sum(cache_read_tokens), 0) AS cache_read, count(*) AS requests
+            FROM api_requests WHERE source = 'proxy' AND unified_7d_reset IS NOT NULL
+              AND timestamp > now() - interval '90 days'
+            GROUP BY 1""")
+    if not latest:
+        return {"status": "no_proxy_data",
+                "message": "No proxy-captured requests with Anthropic unified headers yet."}
+    h = latest["raw_headers"] if isinstance(latest["raw_headers"], dict) else json.loads(latest["raw_headers"] or "{}")
+    u7, r7 = latest["u7"], latest["r7"]
+    wstart = (r7 - QUOTA_WEEK) if r7 else None
+    elapsed = ((now - wstart) / QUOTA_WEEK) if wstart else None
+    pace = (u7 / elapsed) if (u7 is not None and elapsed and elapsed > 0.02) else None
+    wt = {r["r"]: r for r in week_tokens}
+    return {
+        "last_updated": latest["timestamp"].isoformat(),
+        "stale_seconds": int((now - latest["timestamp"]).total_seconds()),
+        "unified_status": h.get("anthropic-ratelimit-unified-status"),
+        "representative_claim": h.get("anthropic-ratelimit-unified-representative-claim"),
+        "overage_status": h.get("anthropic-ratelimit-unified-overage-status"),
+        "overage_disabled_reason": h.get("anthropic-ratelimit-unified-overage-disabled-reason"),
+        "fallback_pct": float(h["anthropic-ratelimit-unified-fallback-percentage"])
+                        if h.get("anthropic-ratelimit-unified-fallback-percentage") else None,
+        "seven_day": {
+            "status": h.get("anthropic-ratelimit-unified-7d-status"),
+            "utilization": u7,
+            "reset_at": r7.isoformat() if r7 else None,
+            "reset_seconds": max(0, int((r7 - now).total_seconds())) if r7 else None,
+            "window_start": wstart.isoformat() if wstart else None,
+            "elapsed_fraction": elapsed,
+            # A straight-line projection of the current pace to the reset. Labelled a projection.
+            "projected_at_reset": pace,
+            "burned_last_24h": (u7 - day_ago["u"]) if (day_ago and u7 is not None and day_ago["r"] == r7) else None,
+            "surpassed_threshold": h.get("anthropic-ratelimit-unified-7d-surpassed-threshold"),
+        },
+        "five_hour": {
+            "reported": "anthropic-ratelimit-unified-5h-status" in h,
+            "last_seen": last5["timestamp"].isoformat() if last5 else None,
+            "last_utilization": last5["u5"] if last5 else None,
+        },
+        "weeks": [{"reset_at": r["r"].isoformat(), "start": (r["r"] - QUOTA_WEEK).isoformat(),
+                   "peak_utilization": r["peak"], "readings": int(r["n"]),
+                   "first_reading": r["first"].isoformat(), "last_reading": r["last"].isoformat(),
+                   "is_current": r["r"] == r7,
+                   "fresh_tokens": int(wt[r["r"]]["fresh"]) if r["r"] in wt else None,
+                   "cache_read_tokens": int(wt[r["r"]]["cache_read"]) if r["r"] in wt else None,
+                   "requests": int(wt[r["r"]]["requests"]) if r["r"] in wt else None}
+                  for r in weeks],
+    }
+
+
+@app.get("/api/v1/usage/v2/headers")
+async def usage_v2_headers(days: int = 14):
+    """Which response headers Anthropic has sent, per day. A key that stops appearing (the
+    5h family on 2026-10-31) or a new key shows up here before it breaks anything."""
+    days = max(1, min(days, 90))
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT key, (timestamp AT TIME ZONE 'UTC')::date AS d, count(*) AS n,
+                   min(timestamp) AS first, max(timestamp) AS last
+            FROM api_requests, LATERAL jsonb_object_keys(raw_headers) AS key
+            WHERE raw_headers IS NOT NULL AND timestamp > now() - make_interval(days => $1)
+            GROUP BY 1, 2""", days)
+        per_day = await conn.fetch("""
+            SELECT (timestamp AT TIME ZONE 'UTC')::date AS d, count(*) AS n
+            FROM api_requests WHERE raw_headers IS NOT NULL AND http_status = 200
+              AND timestamp > now() - make_interval(days => $1) GROUP BY 1""", days)
+    totals = {r["d"].isoformat(): int(r["n"]) for r in per_day}
+    keys = {}
+    for r in rows:
+        k = keys.setdefault(r["key"], {"key": r["key"], "days": {}, "first": r["first"], "last": r["last"]})
+        k["days"][r["d"].isoformat()] = int(r["n"])
+        k["first"], k["last"] = min(k["first"], r["first"]), max(k["last"], r["last"])
+    now = datetime.now(timezone.utc)
+    out = []
+    for k in keys.values():
+        silent_h = (now - k["last"]).total_seconds() / 3600
+        out.append({"key": k["key"], "days": k["days"], "first_seen": k["first"].isoformat(),
+                    "last_seen": k["last"].isoformat(),
+                    # 'gone' = absent for 24h while traffic continued; 'intermittent' keys
+                    # (thresholds, retry-after) legitimately appear only sometimes.
+                    "state": "gone" if silent_h > 24 else ("new" if (now - k["first"]).days < 2 else "present")})
+    out.sort(key=lambda x: (x["state"] != "gone", x["key"]))
+    return {"days": sorted(totals), "requests_per_day": totals, "keys": out}
 
 
 # ============================================================================

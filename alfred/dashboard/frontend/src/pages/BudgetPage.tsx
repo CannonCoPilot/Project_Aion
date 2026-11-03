@@ -1,19 +1,9 @@
 import { useState } from 'react';
 import { Header } from '../components/layout/Header';
 import { useCompanyCosts, type CompanyCost } from '../api/companies';
-import {
-  useSessionSpendDollars,
-  useSessionTokens,
-  useSessionWindow,
-} from '../api/usage';
+import { Link } from 'react-router-dom';
 import { useCompany } from '../hooks/useCompany';
 
-// Coverage heuristic: compares proxy-attributed token share vs. account-wide
-// utilization (from Anthropic headers). Reference budget is an external
-// constant — the back-calculated `estimated_budget` from session-budget-history
-// is itself biased by the same coverage gap, so it cannot serve as a denominator.
-// 250M tokens ≈ typical Claude Pro 5h allotment. Tune per plan tier.
-const REFERENCE_5H_TOKEN_BUDGET = 250_000_000;
 
 function monthStr(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -134,187 +124,6 @@ function CompanyCard({ data, isHighlighted }: { data: CompanyCost; isHighlighted
   );
 }
 
-// Burn Rate (dollars) — moved from UsagePage 2026-05-06 since dollar-velocity
-// is the budget-page semantic. Token-velocity remains on UsagePage.
-function BurnRateDollarsCard() {
-  const { data: spend } = useSessionSpendDollars();
-  const { data: win } = useSessionWindow();
-  if (!spend || spend.total_usd == null || !win || win.status === 'no_proxy_data') {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-4">
-        <h3 className="text-sm font-semibold text-secondary mb-2">
-          Burn Rate — Current 5h Window
-        </h3>
-        <div className="text-sm text-faint">⊘ no proxy data</div>
-      </div>
-    );
-  }
-  const elapsedSec = 18000 - (win.five_hour?.reset_seconds ?? 18000);
-  const ratePerMin = elapsedSec > 0 ? spend.total_usd / (elapsedSec / 60) : 0;
-  // Threshold bands: <$0.05/min ok, <$0.15 watch, else critical.
-  // Calibrated against the task-executor leak (~$0.027/min for the leak alone;
-  // healthy active is $0.05-0.10; sustained $0.15+ warrants investigation).
-  const cls =
-    ratePerMin < 0.05
-      ? 'text-emerald-400'
-      : ratePerMin < 0.15
-        ? 'text-amber-400'
-        : 'text-red-400';
-  const proj = spend.projection_to_window_end_usd ?? null;
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="flex items-baseline justify-between mb-2">
-        <h3 className="text-sm font-semibold text-secondary">
-          Burn Rate — Current 5h Window
-        </h3>
-        <span className="text-xs text-muted">live · proxy-derived</span>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <div className={`text-2xl font-semibold font-mono ${cls}`}>
-            ${ratePerMin.toFixed(3)}
-            <span className="text-base text-muted font-normal ml-1">/min</span>
-          </div>
-          <div className="text-xs text-muted mt-1">current rate</div>
-        </div>
-        <div>
-          <div className="text-2xl font-semibold font-mono text-secondary">
-            ${(ratePerMin * 60).toFixed(2)}
-            <span className="text-base text-muted font-normal ml-1">/hr</span>
-          </div>
-          <div className="text-xs text-muted mt-1">extrapolated</div>
-        </div>
-        <div>
-          <div className="text-2xl font-semibold font-mono text-secondary">
-            {proj != null ? `$${proj.toFixed(2)}` : '—'}
-          </div>
-          <div className="text-xs text-muted mt-1">projected to window end</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ApiSpendCard() {
-  const { data } = useSessionSpendDollars();
-  const { data: window } = useSessionWindow();
-  const { data: tokens } = useSessionTokens();
-
-  if (!data || data.status === 'no_proxy_data') {
-    return (
-      <div className="rounded-lg border border-default bg-surface-1 p-4">
-        <h3 className="text-sm font-semibold text-secondary mb-2">
-          Proxy-Attributed Cost — Current 5h Window
-        </h3>
-        <div className="text-sm text-faint">⊘ no proxy data</div>
-        <div className="text-xs text-muted mt-2">
-          Set <code>ANTHROPIC_BASE_URL=http://localhost:9800</code> to capture API spend.
-        </div>
-      </div>
-    );
-  }
-
-  const total = data.total_usd ?? 0;
-  const projection = data.projection_to_window_end_usd;
-  const topModel = data.by_model?.[0];
-  const topAgent = data.by_agent?.[0];
-
-  // Coverage computation: how much of account-wide spend does the proxy see?
-  const utilization = window?.five_hour?.utilization ?? null; // 0-1, account-wide truth
-  const proxyTokens = tokens?.tokens_spent ?? 0;
-  const proxyShareOfBudget = proxyTokens / REFERENCE_5H_TOKEN_BUDGET;
-  // Coverage = (proxy's share of ref-budget) / (Anthropic's share of ref-budget)
-  // 1.0 = proxy sees everything; <0.5 = proxy missing most account traffic.
-  const coverage =
-    utilization != null && utilization > 0.01
-      ? Math.min(proxyShareOfBudget / utilization, 1.0)
-      : null;
-
-  const dotClass =
-    coverage == null
-      ? 'bg-gray-400'
-      : coverage >= 0.9
-        ? 'bg-emerald-500'
-        : coverage >= 0.5
-          ? 'bg-amber-500'
-          : 'bg-red-500';
-  const dotLabel =
-    coverage == null
-      ? 'unknown'
-      : coverage >= 0.9
-        ? 'high coverage'
-        : coverage >= 0.5
-          ? 'partial coverage'
-          : 'low coverage';
-
-  const utilPct = utilization != null ? (utilization * 100).toFixed(1) : null;
-  const coveragePct = coverage != null ? Math.round(coverage * 100) : null;
-
-  return (
-    <div className="rounded-lg border border-default bg-surface-1 p-4">
-      <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-sm font-semibold text-secondary flex items-center gap-2">
-          <span
-            className={`inline-block w-2 h-2 rounded-full ${dotClass}`}
-            title={`Coverage: ${dotLabel}${coveragePct != null ? ` (~${coveragePct}%)` : ''}`}
-          />
-          Proxy-Attributed Cost — Current 5h Window
-        </h3>
-        <span className="text-xs text-muted">live · proxy-derived</span>
-      </div>
-      {utilPct != null && (
-        <div className="text-[11px] text-muted mb-3">
-          Account-wide utilization: <span className="font-mono text-secondary">{utilPct}%</span>
-          {coveragePct != null && (
-            <>
-              {' '}— proxy captures <span className="font-mono text-secondary">~{coveragePct}%</span>
-              {' '}of estimated account traffic
-            </>
-          )}
-        </div>
-      )}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <div className="text-xs text-muted uppercase tracking-wide mb-1">Spent (proxy)</div>
-          <div className="text-2xl font-semibold text-secondary font-mono">
-            ${total.toFixed(2)}
-          </div>
-          <div className="text-xs text-muted mt-1">{data.request_count ?? 0} requests</div>
-        </div>
-        <div>
-          <div className="text-xs text-muted uppercase tracking-wide mb-1">Projection at Reset</div>
-          <div className="text-2xl font-semibold text-secondary font-mono">
-            {projection != null ? `$${projection.toFixed(2)}` : '—'}
-          </div>
-          <div className="text-xs text-muted mt-1">linear extrapolation</div>
-        </div>
-        <div>
-          <div className="text-xs text-muted uppercase tracking-wide mb-1">Top Attribution</div>
-          <div className="text-sm text-secondary font-mono">
-            {topModel?.model ?? '—'}
-          </div>
-          <div className="text-xs text-muted mt-1">
-            agent: {topAgent?.agent_name ?? '—'}
-          </div>
-        </div>
-      </div>
-      <div className="text-[11px] text-faint mt-3 space-y-1">
-        <div>
-          ⓘ <span className="font-medium">Two distinct quantities</span>: utilization% is
-          Anthropic&apos;s account-wide truth (every API call, every client); proxy-attributed
-          cost sums only what flowed through <code>localhost:9800</code>. Coverage dot estimates
-          the gap against a {(REFERENCE_5H_TOKEN_BUDGET / 1_000_000).toFixed(0)}M-token
-          reference budget — heuristic, not measurement.
-        </div>
-        <div>
-          To capture more sources, set <code>ANTHROPIC_BASE_URL=http://localhost:9800</code> for
-          AIfred Nexus, additional Jarvis instances, and standalone <code>claude -p</code> sessions.
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function BudgetPage() {
   const now = new Date();
   const [month, setMonth] = useState(monthStr(now));
@@ -346,11 +155,15 @@ export default function BudgetPage() {
     <div className="space-y-6">
       <Header title="Budget Overview" />
 
-      {/* Live current-window cards (dollar-velocity above, breakdown below) */}
-      <BurnRateDollarsCard />
-
-      {/* Wire B — Live API spend (current 5h window) from reverse proxy. */}
-      <ApiSpendCard />
+      {/* The two live "current 5h window" cards that stood here were retired 2026-11-03:
+          Anthropic stopped reporting the 5-hour window on 2026-10-31, and the proxy carries no
+          authoritative per-request dollar figure (cost_usd is NULL by design). Live API usage,
+          per day and per week, is on the Usage page. */}
+      <div className="rounded-lg border border-default bg-surface-1 p-4 text-xs text-muted">
+        Live API usage moved to <Link to="/usage" className="text-accent-text hover:underline">Usage</Link>:
+        tokens per day and week, by lane and model, and the 7-day quota. The 5-hour window this
+        page used to track is no longer reported by Anthropic. Below: tracked spend of Nexus jobs.
+      </div>
 
       {/* Month selector */}
       <div className="flex items-center gap-3">

@@ -163,25 +163,33 @@ _cached_util: Dict[str, Any] = {"pct": None, "fetched_at": 0.0}
 
 
 def _get_system_util_pct() -> Optional[int]:
-    """Fetch current 5hr utilization from Pulse API, cached for 30s."""
+    """Fetch the GOVERNING quota's utilization from Pulse, cached for 30s.
+
+    2026-11-03: Anthropic stopped reporting the 5h window on 2026-10-31; reading only five_hour
+    returned None ever since, so this detector never fired. It now takes 5h when reported, else
+    the 7-day window. A failed or empty fetch returns None (logged): the reading is unknown. It
+    never serves an older cached value through the same path as a fresh one."""
     now = time.time()
     if _cached_util["pct"] is not None and now - _cached_util["fetched_at"] < 30:
         return _cached_util["pct"]
     try:
         data = requests.get(f"{PULSE_API}/usage/session-window", timeout=5).json()
-        util = data.get("five_hour", {}).get("utilization")
-        if util is not None:
-            pct = int(float(util) * 100)
-            _cached_util["pct"] = pct
-            _cached_util["fetched_at"] = now
-            return pct
-    except Exception:
-        pass
-    return _cached_util.get("pct")
+        for win in ("five_hour", "seven_day"):
+            util = (data.get(win) or {}).get("utilization")
+            if util is not None:
+                pct = int(float(util) * 100)
+                _cached_util["pct"] = pct
+                _cached_util["fetched_at"] = now
+                return pct
+        log.warning("system_overload: Pulse reported no quota utilization (neither 5h nor 7-day)")
+    except Exception as e:
+        log.warning("system_overload: utilization fetch failed: %s", e)
+    _cached_util["pct"] = None
+    return None
 
 
 def detect_system_overload(task: dict, _events: List[dict]) -> Optional[Dict[str, Any]]:
-    """System-level 5hr utilization check. Flags active tasks when burn weight is critical."""
+    """System-level quota utilization check (5h if reported, else 7-day). Flags active tasks when burn weight is critical."""
     pct = _get_system_util_pct()
     if pct is None or pct < BURN_WARN_PCT:
         return None

@@ -989,9 +989,12 @@ build_row3() {
 
     if [[ -n "$RATE_5H" ]]; then
         rate5_disp="  ${DIM}5h:${NC}$(color_pct "$RATE_5H")${RATE_5H}%${NC}${src_mark}${DIM}↺$(countdown_from_epoch "$RATE_5H_RESET")${NC}"
-    else
+    elif [[ -z "$RATE_7D" ]]; then
         rate5_disp="  ${DIM}5h:${NC}${ORANGE}—${NC}"
     fi
+    # 2026-11-03: Anthropic stopped sending the 5h window on 2026-10-31 (Ultra tier); the 7-day
+    # window is the only claim. With 7d present, 5h is structurally absent, not a lost signal, so
+    # its slot is dropped. With BOTH absent the explicit dashes stay: missing must look missing.
     if [[ -n "$RATE_7D" ]]; then
         rate7_disp="  ${DIM}7d:${NC}$(color_pct "$RATE_7D")${RATE_7D}%${NC}${src_mark}${DIM}↺$(countdown_from_epoch "$RATE_7D_RESET")${NC}"
     else

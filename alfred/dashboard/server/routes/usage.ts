@@ -109,4 +109,10 @@ export async function usageRoutes(app: FastifyInstance) {
   app.get('/api/usage/cache-effectiveness', async (req) => proxyGet('/usage/cache-effectiveness' + boundedQuery(req, ['hours'])));
   app.get('/api/usage/rejection-events', async () => proxyGet('/usage/rejection-events'));
   app.get('/api/usage/loaded-models', async () => ({ models: await discoverLoadedModels() }));
+
+  // v2 (2026-11-03): calendar-day / calendar-week periods. Anthropic dropped the 5h window
+  // on 2026-10-31, so every v1 route above is anchored on a window that no longer exists.
+  app.get('/api/usage/v2/period', async (req) => proxyGet('/usage/v2/period' + boundedQuery(req, ['span', 'anchor', 'tz', 'week'])));
+  app.get('/api/usage/v2/quota', async () => proxyGet('/usage/v2/quota'));
+  app.get('/api/usage/v2/headers', async (req) => proxyGet('/usage/v2/headers' + boundedQuery(req, ['days'])));
 }
