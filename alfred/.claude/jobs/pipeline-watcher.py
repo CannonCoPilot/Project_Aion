@@ -219,6 +219,13 @@ def get_task_labels(task: dict) -> list[str]:
     return task.get("labels", [])
 
 
+def is_runner_owned(task: dict) -> bool:
+    """A `runner:<name>` label marks a task owned by an external deterministic runner (e.g.
+    runner:neural-canvas). It moves across the board under that runner's control: no score,
+    watchdog heal/reset, stage, evaluate, orchestrate, execute, review or diagnose from here."""
+    return any(l.startswith("runner:") for l in get_task_labels(task))
+
+
 def has_label(labels: list[str], key: str) -> bool:
     return key in labels
 
@@ -502,6 +509,8 @@ def _task_age_seconds(task: dict) -> float:
 
 def watchdog_check(task: dict):
     """Detect invalid/stuck label states and reset them. Runs BEFORE process_task."""
+    if is_runner_owned(task):
+        return
     labels = get_task_labels(task)
     task_id = task["id"]
     age = _task_age_seconds(task)
@@ -614,6 +623,9 @@ def process_task(task: dict):
     """Evaluate a single task's label state and trigger appropriate service."""
     task_id = task["id"]
     labels = get_task_labels(task)
+
+    if is_runner_owned(task):
+        return
 
     # R4a kill-switch: honor the global pause flag (works inside the container too,
     # since state/ is on the mounted /workspace).
@@ -1175,6 +1187,9 @@ def run_webhook_server():
         task_data = pulse_get(f"/tasks/{task_id}")
         if not task_data:
             return jsonify({"ok": True, "skipped": "task not found"})
+
+        if is_runner_owned(task_data):
+            return jsonify({"ok": True, "skipped": "runner-owned"})
 
         try:
             if event_type == "task:created":

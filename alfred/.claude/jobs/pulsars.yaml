@@ -277,6 +277,24 @@ pulsars:
     knowledge_carry_forward: true
     enabled: true
 
+  # ---------------------------------------------------------------------------
+  # EXTERNAL: neural-canvas AI art docent (launchd com.aion.neural-canvas)
+  # A new image in the watch folder becomes a Pulse task labelled runner:neural-canvas;
+  # the neural-canvas runner (local models) claims and drives it across the board.
+  # pipeline-watcher.py skips runner:* tasks (is_runner_owned).
+  # ---------------------------------------------------------------------------
+  neural-canvas-docent:
+    type: external
+    description: "Watch folder → Pulse task per new artwork → identify, compose, label, deliver to the TV album (local models)"
+    schedule:
+      type: interval
+      every_hours: 0
+    enabled: true
+    external_service:
+      name: neural-canvas
+      endpoint: "/Users/nathanielcannon/Claude/Projects/neural-canvas/var/inbox"
+      job: "neural-canvas serve (launchd com.aion.neural-canvas)"
+
   # ===========================================================================
   # REMOVED: Personal pulsars (PuppyPals, ATS Weekly, Pakistan Weekly)
   # Archived during Project Aion migration 2026-06-04
