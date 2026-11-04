@@ -303,13 +303,15 @@ DASHBOARD_URL="http://localhost:8600"
 # 2026-11-03: Anthropic stopped sending the 5h window on 2026-10-31 (Ultra tier). This gate read
 # only five_hour, got null, and has passed every dispatch silently since. It now gates on 5h when
 # reported, else the 7-day window, and a blind reading is logged and alerted, never passed quietly.
-# NOTE: the 80/85/90 bands were set for the 5h window. Against the 7-day window they mean "share of the
-# WEEK's quota used"; 85% skips Nexus dispatch to keep the rest of the week for interactive lanes.
-# Re-derive per-window bands if that trade-off should differ (open question for the user, 2026-11-03).
+# Bands are PER WINDOW. 5h: 80/85/90 (original). 7-day: 80/90/95, set by the user 2026-11-04;
+# they mean "share of the WEEK's quota used" (90% pauses Nexus dispatch, 95% suspends all of it).
 BURN_GATE_SKIP=false
-BURN_WARN_PCT=${BURN_WARN_PCT:-80}
-BURN_SKIP_PCT=${BURN_SKIP_PCT:-85}
-BURN_CRIT_PCT=${BURN_CRIT_PCT:-90}
+BURN5_WARN_PCT=${BURN_WARN_PCT:-80}
+BURN5_SKIP_PCT=${BURN_SKIP_PCT:-85}
+BURN5_CRIT_PCT=${BURN_CRIT_PCT:-90}
+BURN7_WARN_PCT=${BURN7_WARN_PCT:-80}
+BURN7_SKIP_PCT=${BURN7_SKIP_PCT:-90}
+BURN7_CRIT_PCT=${BURN7_CRIT_PCT:-95}
 BURN_GATE_COOLDOWN_FILE="${STATE_DIR}/burn-gate-last-alert"
 BURN_GATE_COOLDOWN_SECS=600
 
@@ -350,6 +352,11 @@ _burn_gate_alert_throttled() {
 }
 
 read -r CURRENT_BURN_PCT BURN_WINDOW <<<"$(_burn_util_pct)"
+if [ "$BURN_WINDOW" = "7-day" ]; then
+    BURN_WARN_PCT=$BURN7_WARN_PCT; BURN_SKIP_PCT=$BURN7_SKIP_PCT; BURN_CRIT_PCT=$BURN7_CRIT_PCT
+else
+    BURN_WARN_PCT=$BURN5_WARN_PCT; BURN_SKIP_PCT=$BURN5_SKIP_PCT; BURN_CRIT_PCT=$BURN5_CRIT_PCT
+fi
 if [ -z "$CURRENT_BURN_PCT" ]; then
     log "BURN GATE: WARN no utilization reading from Pulse (neither 5h nor 7-day) — gate is BLIND this cycle"
     _burn_gate_alert_throttled "warning" "burn gate blind: Pulse returned no quota utilization"
