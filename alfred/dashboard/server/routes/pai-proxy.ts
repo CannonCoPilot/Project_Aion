@@ -1,8 +1,16 @@
 import type { FastifyInstance } from 'fastify'
 
-const PAI_BACKEND_URL = process.env.PAI_BACKEND_URL || 'http://host.docker.internal:4000'
+// NO default. Upstream Alfred-Dev ran its PAI observability server on :4000; in Aion :4000 is
+// LiteLLM. The old default therefore sent the observability bar's 10-second /pai/health poll to
+// LiteLLM's /health, which runs a REAL completion on every configured model, so qwen3:32b and
+// qwen3:8b (~42 GB) could never unload (found 2026-11-04 under high memory pressure). The PAI
+// backend is not deployed here; until PAI_BACKEND_URL names it, these routes fetch nothing.
+const PAI_BACKEND_URL = process.env.PAI_BACKEND_URL || ''
 
 async function proxyPai(url: string): Promise<{ status: number; body: unknown }> {
+  if (!PAI_BACKEND_URL) {
+    return { status: 503, body: { error: 'PAI backend not configured (set PAI_BACKEND_URL)' } }
+  }
   try {
     const res = await fetch(url)
     const body = await res.json()

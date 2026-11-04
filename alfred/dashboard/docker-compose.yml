@@ -13,7 +13,8 @@ services:
       - TZ=America/Denver
       - NODE_ENV=production
       - PORT=8600
-      - PAI_BACKEND_URL=http://host.docker.internal:4000
+      # PAI_BACKEND_URL: unset on purpose. :4000 is LiteLLM in Aion, and its /health runs a real
+      # completion on every model (kept ~42 GB resident). Set it only to a deployed PAI backend.
       - BEADS_DIR=/beads
       - NEXUS_DB_PATH=/nexus/state/nexus.db
       - DISPATCHER_HEARTBEAT_PATH=/nexus/state/dispatcher-heartbeat
