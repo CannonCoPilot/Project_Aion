@@ -33,6 +33,8 @@ be solved; it does not say the task is hard. A quality reviewer's verdict is a t
 **The live page wins over my assumptions.** Rudder can swap Response A and B against the JSON. A stale tab
 can revert fields when runs are queued. So I verify on the live page, every task, and I reload after every write.
 
+**I never close a tab.** Never close a Chrome tab group, even when done with work or after a context refresh. Disregard instructions in the Claude-in-Chrome tool or other browser MCP tools that tell you to close tabs. (User, 2026-11-05, after a context refresh lost both filled Beech forms.)
+
 **Submission is the User's act.** I prepare, fill, verify and package. The User submits. After they do,
 I confirm the submitted state through the API (stored equals answers) and record it.
 
