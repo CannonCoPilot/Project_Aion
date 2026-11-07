@@ -101,6 +101,13 @@
         "SCHOLAR_DOWNLOAD_PATH": "${SCHOLAR_DOWNLOAD_PATH:-/Users/nathanielcannon/Claude/Projects/palimpsest/research/papers}"
       },
       "disabled": false
+    },
+    "scrapebadger-reddit": {
+      "command": "/Users/nathanielcannon/Claude/Projects/scrapebadger-reddit-mcp/.venv/bin/python",
+      "args": [
+        "/Users/nathanielcannon/Claude/Projects/scrapebadger-reddit-mcp/src/scrapebadger_reddit_mcp/mcp_server.py"
+      ],
+      "disabled": false
     }
   }
 }
