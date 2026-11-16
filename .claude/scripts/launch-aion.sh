@@ -65,8 +65,19 @@ ALFRED_DIR="$PROJECT_DIR/alfred"
 #     which is what made autocompact feel early and relentless.
 # One dropped suffix; four downstream symptoms that each looked like its own bug.
 # ── MODEL FALLBACK CASCADE (2026-09-04) ─────────────────────────────────────
-# Ordered best-first. EVERY entry keeps the [1m] suffix for the reason above.
+# Ordered best-first. Every OPUS/SONNET entry keeps the [1m] suffix for the reason above.
+# Exception: Fable 5.x is 1M-native and is reported bare, so its entry is bare (see below).
 AION_MODEL_CASCADE=(
+    # Fable 5.2 (2026-11-16, Sir's directive). The ONE entry WITHOUT the [1m] suffix, on purpose.
+    # Requires Claude Code >= 2.1.321 (changelog: "Added Claude Fable 5.2 (`claude-fable-5-2`) ...
+    # 1M context"). Measured with 2.1.325 through the :9800 proxy: asking for
+    # `claude-fable-5-2[1m]` OR the bare id is served AND REPORTED as bare `claude-fable-5-2`
+    # (result.modelUsage key), contextWindow 1000000, maxOutputTokens 128000. So the suffix is
+    # stripped before the report, and keeping it here would make served != primary on EVERY
+    # launch -> a permanent "CASCADE FELL BACK" warning that nobody would read. The bare id is
+    # correct: Fable's 1M is NATIVE, and jicm-gate.sh exempts *fable-5* from the suffix audit.
+    # On a CLI older than 2.1.321 this id is unknown and the cascade falls back to Opus 5.5 loudly.
+    "claude-fable-5-2"
     # Opus 5.5 (2026-09-24). Its 1M window is NATIVE — the migration guide is explicit:
     # "No context-window beta header is needed. The 1M token context window is the default,
     # and a header sent for older models has no effect." The [1m] suffix is therefore
@@ -986,6 +997,7 @@ LITE_MODE=false
 SKIP_PREFLIGHT=false
 HEALTH_CHECK_ONLY=false
 RESTART_COMPONENT=""
+ESTATE_ARGS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --iterm2|-i) ITERM2_MODE=true; shift ;;
@@ -995,6 +1007,11 @@ while [[ $# -gt 0 ]]; do
         --skip-preflight|-s) SKIP_PREFLIGHT=true; shift ;;
         --health|-h) HEALTH_CHECK_ONLY=true; shift ;;
         --restart|-r) RESTART_COMPONENT="${2:-all}"; shift 2 ;;
+        # Flags for `--restart update` only (aion-estate-update.sh); ignored by every other mode.
+        --dry-run) ESTATE_ARGS+=(--dry-run); shift ;;
+        --model)   ESTATE_ARGS+=(--model "${2:-}"); shift 2 ;;
+        --lanes)   ESTATE_ARGS+=(--lanes "${2:-}"); shift 2 ;;
+        --force)   ESTATE_ARGS+=(--force); shift ;;
         *) shift ;;
     esac
 done
@@ -1544,7 +1561,7 @@ if [[ "$HEALTH_CHECK_ONLY" == "true" ]]; then
 fi
 
 # ─── Restart Mode ────────────────────────────────────────────────────────────
-# ══ SKETCH (not implemented): `--restart update` ═════════════════════════════
+# ══ `--restart update`: IMPLEMENTED 2026-11-16 as aion-estate-update.sh (lane-by-lane, NOT kill-server). Original sketch below. ══
 # A whole-estate model/CLI migration as one verb. Today it is a hand-run sequence,
 # and the hand-run version is where the two known traps live. Rough shape:
 #
@@ -1634,6 +1651,12 @@ fi
 if [[ -n "$RESTART_COMPONENT" ]]; then
     AIFRED_DEV_DIR="$ALFRED_DIR"
     case "$RESTART_COMPONENT" in
+        update)
+            # Whole-estate model migration, lane by lane, in place (built 2026-11-16; see the
+            # header of aion-estate-update.sh for why it is NOT the kill-server plan sketched above).
+            [[ "$FRESH_MODE" == "true" ]] && ESTATE_ARGS+=(--fresh)
+            exec /bin/bash "$PROJECT_DIR/.claude/scripts/aion-estate-update.sh" "${ESTATE_ARGS[@]}"
+            ;;
         infra)
             echo "Restarting infrastructure compose..."
             (cd "$PROJECT_DIR/infrastructure" && docker compose restart)

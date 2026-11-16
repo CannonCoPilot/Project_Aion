@@ -305,6 +305,12 @@ if [[ -n "${AION_MODEL:-}" && "$WINDOW" -eq 1000000 ]]; then
         # JICM would fire cycles at a fifth of the real window and ALERT the operator to
         # "fix" a launcher that was already correct. Exempt it.
         *opus-5-5*) : ;;
+        # Fable 5.x is 1M NATIVE too (model-config doc: Fable models "run with the 1M window by
+        # default, with no [1m] suffix needed"). Measured 2026-11-16 on CLI 2.1.325: a request for
+        # claude-fable-5-2[1m] is served and reported as bare claude-fable-5-2, contextWindow
+        # 1000000. The launcher therefore pins the BARE id; clamping it here would run a real 1M
+        # session at 200K and ALERT about a correct launcher. Exempt it.
+        *fable-5*) : ;;
         *)
             WINDOW=200000
             # NOTE: NOW_ISO is not assigned until later in this script, so stamp inline.

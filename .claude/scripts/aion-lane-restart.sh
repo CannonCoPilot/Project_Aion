@@ -43,7 +43,7 @@
 # truth and this script never has to know what flags a lane uses.
 #
 # Usage:
-#   aion-lane-restart.sh <lane> [--dry-run] [--force] [--idle-sec N] [--yes]
+#   aion-lane-restart.sh <lane> [--dry-run] [--force] [--idle-sec N] [--yes] [--fresh] [--model <id>]
 #   lane: jaques|jacques|fleming|genie|dev|w0|protos|urist   (or the tmux window name)
 #
 # Exit: 0 restarted (or dry-run OK) · 1 refused/failed · 64 usage
@@ -55,7 +55,7 @@ SESSION_NAME="${TMUX_SESSION:-aion}"
 ACTUATE="$PROJECT_DIR/.claude/scripts/jicm-actuate.sh"
 LOG="$PROJECT_DIR/.claude/logs/aion-lane-restart.log"
 
-DRY_RUN=0; FORCE=0; ASSUME_YES=0; IDLE_SEC=20; ALLOW_BG_KILL=0; FRESH=0
+DRY_RUN=0; FORCE=0; ASSUME_YES=0; IDLE_SEC=20; ALLOW_BG_KILL=0; FRESH=0; NEW_MODEL=""
 # Overridable so the give-up branch is testable without sitting through the full wait — a guard
 # that takes 3 minutes to exercise is a guard that never gets exercised.
 IDLE_WAIT_MAX="${AION_RESTART_IDLE_WAIT_MAX:-180}"
@@ -84,6 +84,10 @@ while [[ $# -gt 0 ]]; do
         # priority role is a seed: it must reset to the default tool/permission surface, NOT to
         # its last conversation.
         --fresh)    FRESH=1; shift ;;
+        # MODEL MIGRATION (2026-11-16): rewrite every `--model '<id>'` in the retained start command.
+        # Without this, a restart re-uses the launch-time model forever: the reason a model change
+        # needed kill-server + a full relaunch. Used per lane by aion-estate-update.sh.
+        --model)    NEW_MODEL="${2:-}"; shift 2 ;;
         -h|--help)  echo "usage: aion-lane-restart.sh <jaques|fleming|genie|dev|w0|protos|urist|fielding> [--dry-run] [--force] [--allow-bg-kill] [--idle-sec N] [--yes]"; exit 0 ;;
         -*)         echo "unknown flag: $1" >&2; exit 64 ;;
         *)          LANE="$1"; shift ;;
@@ -326,6 +330,27 @@ else
     if [[ "$OLD_IDS" != *"$SID"* ]]; then
         _log "NOTE: the window's baked uuid was STALE (the 'Press Enter to --resume' path would have resumed the wrong session)"
     fi
+fi
+
+# --- 5b. MODEL rewrite (--model <id>). The same principle as the uuid: rewrite ONE token inside the
+# --- launcher's own command, never rebuild it. Every `claude` call in the line is rewritten (W0's
+# --- wrapper carries three: the first launch and the resume loop), so a later "Press Enter to
+# --- --resume" cannot fall back onto the old model either.
+if [[ -n "$NEW_MODEL" ]]; then
+    printf '%s' "$NEW_MODEL" | grep -qE '^[A-Za-z0-9._-]+(\[1[mM]\])?$' \
+        || _die "--model: '$NEW_MODEL' is not a model id (letters, digits, . _ - and an optional [1m])"
+    _n_before="$(printf '%s' "$NEW_CMD" | grep -oE -- "--model[[:space:]]+" | wc -l | tr -d ' ')"
+    [[ "$_n_before" -gt 0 ]] \
+        || _die "--model: the start command carries no --model flag — the lane would start on settings.json's default, not $NEW_MODEL"
+    OLD_MODELS="$(printf '%s' "$NEW_CMD" | grep -oE -- "--model[[:space:]]+('[^']*'|[^' ;]+)" | awk '{print $2}' | tr -d "'" | sort -u | tr '\n' ' ')"
+    NEW_CMD="$(printf '%s' "$NEW_CMD" | sed -E "s/--model[[:space:]]+'[^']*'/--model '$NEW_MODEL'/g; s/--model[[:space:]]+[^' ;]+/--model '$NEW_MODEL'/g")"
+    # Verify: same number of --model flags, and every one now names the target. A partial rewrite
+    # would leave the resume loop on the old model — a lane that silently reverts on its next exit.
+    _n_after="$(printf '%s' "$NEW_CMD" | grep -oE -- "--model[[:space:]]+" | wc -l | tr -d ' ')"
+    _n_target="$(printf '%s' "$NEW_CMD" | grep -oF -- "--model '$NEW_MODEL'" | wc -l | tr -d ' ')"
+    [[ "$_n_after" == "$_n_before" && "$_n_target" == "$_n_before" ]] \
+        || _die "--model: rewrite incomplete ($_n_target of $_n_before flags name $NEW_MODEL) — refusing to respawn with an unverified command"
+    _log "model rewrite: [$OLD_MODELS] -> $NEW_MODEL ($_n_before --model flag(s))"
 fi
 
 # --- 6. Idle check. A respawn is a kill: whatever the lane is mid-turn is lost, and unlike a
