@@ -1001,6 +1001,20 @@ build_row3() {
         rate7_disp="  ${DIM}7d:${NC}${ORANGE}—${NC}"
     fi
 
+    # 2026-11-16: every OTHER live quota window, from the proxy-DB cache. The CLI's rate_limits
+    # payload carries five_hour/seven_day only, but Fable replies also carry a per-model weekly
+    # window (header family 7d_oi) that reached 100% in 2026-09 with nothing showing it. Appended
+    # to the 7d slot, labelled by the model family the window was seen on. Dropped once its
+    # reset has passed: that reading describes a window that no longer exists.
+    if [[ -f "$SL_RL_CACHE" ]] && ! demo_mode_active; then
+        local _xw _sc _u _rs _now; _now=$(date +%s)
+        while IFS=$'\t' read -r _sc _u _rs; do
+            [[ -n "$_sc" && -n "$_u" && "$_rs" -gt "$_now" ]] 2>/dev/null || continue
+            _u=$(awk -v v="$_u" 'BEGIN{printf "%d", v*100}')
+            rate7_disp="${rate7_disp}  ${DIM}${_sc}:${NC}$(color_pct "$_u")${_u}%${NC}${DIM}~↺$(countdown_from_epoch "$_rs")${NC}"
+        done < <(jq -r '.windows[]? | [.scope, .utilization, .reset_epoch] | @tsv' "$SL_RL_CACHE" 2>/dev/null)
+    fi
+
     # Overage is the reason the 5h/7d claims disappear upstream — surface it
     # rather than letting it read as a rendering glitch.
     if [[ "${RL_OVERAGE_IN_USE:-false}" == "true" ]]; then

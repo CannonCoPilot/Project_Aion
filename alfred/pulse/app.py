@@ -7,6 +7,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 import uuid
 import math
@@ -2179,6 +2180,7 @@ async def usage_session_window():
             WHERE unified_status IS NOT NULL AND {PROXY_ONLY}
             ORDER BY id DESC LIMIT 1
         """)
+        windows = await _quota_windows(conn, datetime.now(timezone.utc)) if latest else []
 
     if not latest:
         return {
@@ -2218,6 +2220,11 @@ async def usage_session_window():
             "reset_at": reset_7d.isoformat() if reset_7d else None,
             "reset_seconds": reset_7d_seconds,
         },
+        # 2026-11-16: every live window + the one nearest its limit. The Nexus burn gate gates
+        # on `governing`, so a per-model weekly window (Fable's 7d_oi) can no longer run out
+        # while the gate watches only the all-model 7d number.
+        "windows": windows,
+        "governing": _governing(windows),
         "per_minute_rate_limit": {
             "tokens_limit": latest["rl_tokens_limit"],
             "tokens_remaining": latest["rl_tokens_remaining"],
@@ -3259,7 +3266,9 @@ _V2_TOKEN_COLS = """
     count(usage_raw) FILTER (WHERE http_status = 200)    AS detail_rows,
     COALESCE(sum(output_tokens) FILTER (WHERE usage_raw IS NOT NULL), 0) AS detail_output,
     max(input_tokens + cache_read_tokens + cache_write_tokens)           AS max_prompt,
-    count(DISTINCT session_id)                           AS sessions
+    -- client_session_id is the CLI's LIVE session (captured from 2026-11-16). session_id is the
+    -- x-aion-session-id header, fixed at lane launch: it counts lanes, not sessions.
+    count(DISTINCT COALESCE(client_session_id, session_id)) AS sessions
 """
 
 
@@ -3284,25 +3293,39 @@ async def _v2_totals(conn, start, end) -> dict:
     return _v2_tok(r)
 
 
-async def _v2_util_burn(conn, edges, end):
-    """Per-bucket 7-day utilization burned, by running max per reset epoch.
+def _v2_window_exprs(window: str):
+    """(utilization, reset) SQL expressions for one quota window. `7d` has real columns; every
+    other window is read out of raw_headers, so a window Anthropic adds needs no migration."""
+    if window == "7d":
+        return "unified_7d_utilization", "unified_7d_reset", "unified_7d_utilization IS NOT NULL"
+    if not re.fullmatch(r"[a-z0-9_]{1,32}", window):
+        raise HTTPException(status_code=400, detail=f"bad window name: {window!r}")
+    u = f"(raw_headers->>'anthropic-ratelimit-unified-{window}-utilization')::numeric"
+    r = f"to_timestamp((raw_headers->>'anthropic-ratelimit-unified-{window}-reset')::bigint)"
+    return u, r, (f"raw_headers ? 'anthropic-ratelimit-unified-{window}-utilization' "
+                  f"AND raw_headers ? 'anthropic-ratelimit-unified-{window}-reset'")
+
+
+async def _v2_util_burn(conn, edges, end, window: str = "7d"):
+    """Per-bucket utilization burned in one quota window, by running max per reset epoch.
 
     Returns (burned_per_bucket, last_reading_per_bucket, resets_inside, baseline) where a
     bucket with no readings reports None (unknown), not 0."""
     start = edges[0]
     thresholds = [e.timestamp() for e in edges[1:]]
-    rows = await conn.fetch("""
+    U, R, HAS = _v2_window_exprs(window)
+    rows = await conn.fetch(f"""
         SELECT width_bucket(extract(epoch FROM timestamp), $3::float8[]) AS b,
-               unified_7d_reset AS rs, max(unified_7d_utilization)::float AS umax,
-               (array_agg(unified_7d_utilization ORDER BY timestamp DESC))[1]::float AS ulast
+               {R} AS rs, max({U})::float AS umax,
+               (array_agg({U} ORDER BY timestamp DESC))[1]::float AS ulast
         FROM api_requests
-        WHERE unified_7d_utilization IS NOT NULL AND timestamp >= $1 AND timestamp < $2
+        WHERE {HAS} AND timestamp >= $1 AND timestamp < $2
         GROUP BY 1, 2 ORDER BY 1, 2""", start, end, thresholds)
-    base = await conn.fetch("""
-        SELECT unified_7d_reset AS rs, max(unified_7d_utilization)::float AS umax
+    base = await conn.fetch(f"""
+        SELECT {R} AS rs, max({U})::float AS umax
         FROM api_requests
-        WHERE unified_7d_utilization IS NOT NULL AND timestamp < $1 AND timestamp >= $1 - interval '8 days'
-          AND unified_7d_reset > $1
+        WHERE {HAS} AND timestamp < $1 AND timestamp >= $1 - interval '8 days'
+          AND {R} > $1
         GROUP BY 1""", start)
     running = {r["rs"]: r["umax"] for r in base}       # utilization already spent before the period
     baseline = dict(running)
@@ -3360,6 +3383,31 @@ async def usage_v2_period(span: str = "day", anchor: Optional[str] = None,
         by_bucket = {r["b"]: _v2_tok(r) for r in series_rows}
 
         burned, util_last, resets_inside, baseline = await _v2_util_burn(conn, edges, end)
+        # Every OTHER quota window that reported inside the period (the Fable weekly window,
+        # 7d_oi, since 2026-11-16). Named by the headers, never by this code.
+        other_names = [r["w"] for r in await conn.fetch("""
+            SELECT DISTINCT substring(k from '^anthropic-ratelimit-unified-(.+)-utilization$') AS w
+            FROM api_requests, LATERAL jsonb_object_keys(raw_headers) AS k
+            WHERE timestamp >= $1 AND timestamp < $2
+              AND k ~ '^anthropic-ratelimit-unified-.+-utilization$'
+              AND k NOT IN ('anthropic-ratelimit-unified-7d-utilization',
+                            'anthropic-ratelimit-unified-5h-utilization',
+                            'anthropic-ratelimit-unified-overage-utilization')""", start, end)
+            if re.fullmatch(r"[a-z0-9_]{1,32}", r["w"] or "")]
+        other_windows = {}
+        for wname in sorted(other_names):
+            w_burned, w_last, w_resets, w_base = await _v2_util_burn(conn, edges, end, wname)
+            w_models = await conn.fetch(f"""
+                SELECT DISTINCT model FROM api_requests
+                WHERE timestamp >= $1 AND timestamp < $2
+                  AND raw_headers ? 'anthropic-ratelimit-unified-{wname}-utilization'""", start, end)
+            other_windows[wname] = {"burned": w_burned, "last": w_last, "resets": w_resets,
+                                    "baseline": w_base,
+                                    "models": sorted(r["model"] for r in w_models if r["model"])}
+        period_models = {r["model"] for r in await conn.fetch("""
+            SELECT DISTINCT model FROM api_requests
+            WHERE source = 'proxy' AND timestamp >= $1 AND timestamp < $2 AND model IS NOT NULL""",
+            start, end)}
 
         lane_rows = await conn.fetch(f"""
             SELECT {LANE_SQL} AS lane, {_V2_TOKEN_COLS},
@@ -3413,6 +3461,40 @@ async def usage_v2_period(span: str = "day", anchor: Optional[str] = None,
                    (array_agg(error_message ORDER BY timestamp DESC) FILTER (WHERE error_message IS NOT NULL))[1] AS sample
             FROM api_requests WHERE source = 'proxy' AND http_status <> 200 AND timestamp >= $1 AND timestamp < $2
             GROUP BY 1, 2 ORDER BY n DESC""", start, end)
+        # Speed, from the proxy's own clock (captured from 2026-11-16 21:39 UTC; NULL before).
+        # ttfb = request start to upstream's response headers; generation = the rest of the stream.
+        speed_rows = await conn.fetch("""
+            SELECT COALESCE(model, 'unknown') AS model, count(*) AS n,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY ttfb_ms) AS ttfb_p50,
+                   percentile_cont(0.9) WITHIN GROUP (ORDER BY ttfb_ms) AS ttfb_p90,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms) AS dur_p50,
+                   percentile_cont(0.9) WITHIN GROUP (ORDER BY duration_ms) AS dur_p90,
+                   max(duration_ms) AS dur_max,
+                   sum(output_tokens) FILTER (WHERE duration_ms > ttfb_ms)::float
+                     / NULLIF(sum(duration_ms - ttfb_ms) FILTER (WHERE duration_ms > ttfb_ms), 0) * 1000 AS out_tps,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY
+                     substring(raw_headers->>'server-timing' from 'x-originResponse;dur=([0-9.]+)')::float) AS origin_p50,
+                   count(*) FILTER (WHERE request_meta->>'client_aborted' = 'true') AS aborted
+            FROM api_requests
+            WHERE source = 'proxy' AND http_status = 200 AND is_streaming AND ttfb_ms IS NOT NULL
+              AND timestamp >= $1 AND timestamp < $2
+            GROUP BY 1 ORDER BY 2 DESC""", start, end)
+        speed_cov = await conn.fetchrow("""
+            SELECT count(*) FILTER (WHERE ttfb_ms IS NOT NULL) AS timed, count(*) AS total
+            FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND timestamp >= $1 AND timestamp < $2""",
+            start, end)
+        mix = list(mix) + list(await conn.fetch("""
+            SELECT 'stop_reason' AS k, COALESCE(stop_reason, 'none') AS v, count(*) AS n
+              FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND request_meta IS NOT NULL
+               AND timestamp >= $1 AND timestamp < $2 GROUP BY 2
+            UNION ALL
+            SELECT 'client_version', COALESCE(client_version, 'not a Claude Code client'), count(*)
+              FROM api_requests WHERE source = 'proxy' AND request_meta IS NOT NULL
+               AND timestamp >= $1 AND timestamp < $2 GROUP BY 2
+            UNION ALL
+            SELECT 'effort', COALESCE(request_meta->>'effort', 'not set'), count(*)
+              FROM api_requests WHERE source = 'proxy' AND http_status = 200 AND request_meta IS NOT NULL
+               AND timestamp >= $1 AND timestamp < $2 GROUP BY 2""", start, end))
         server_tools = await conn.fetchrow("""
             SELECT sum(web_search_requests) AS web_search, sum(web_fetch_requests) AS web_fetch,
                    count(web_search_requests) AS reporting
@@ -3452,6 +3534,7 @@ async def usage_v2_period(span: str = "day", anchor: Optional[str] = None,
             "future": e >= now, "partial": e < now < b_end,
             **by_bucket.get(i, empty),
             "util_burned": burned[i], "util_last": util_last[i],
+            "util_w": {n: {"burned": w["burned"][i], "last": w["last"][i]} for n, w in other_windows.items()},
             "prompt_p50": float(p["p50"]) if p and p["p50"] is not None else None,
             "prompt_p90": float(p["p90"]) if p and p["p90"] is not None else None,
             "prompt_max": int(p["pmax"]) if p and p["pmax"] is not None else None,
@@ -3486,6 +3569,15 @@ async def usage_v2_period(span: str = "day", anchor: Optional[str] = None,
             "baseline_at_start": {k.isoformat(): v for k, v in baseline.items()},
             "resets_inside": resets_inside,
             "resolution": 0.01,
+            "windows": {n: {
+                "label": _window_label(n, w["models"], period_models),
+                "burned": (round(sum(b for b in w["burned"] if b is not None), 4)
+                           if any(b is not None for b in w["burned"]) else None),
+                "readings_buckets": sum(1 for b in w["burned"] if b is not None),
+                "baseline_at_start": {k.isoformat(): v for k, v in w["baseline"].items()},
+                "resets_inside": w["resets"],
+                "models": w["models"],
+            } for n, w in other_windows.items()},
         },
         "series": series,
         "lanes": _rank(lane_rows, "lane"),
@@ -3498,10 +3590,127 @@ async def usage_v2_period(span: str = "day", anchor: Optional[str] = None,
                     "lanes": sorted(x for x in r["lanes"] if x), "sample": r["sample"]} for r in error_rows],
         "server_tools": {"web_search": server_tools["web_search"], "web_fetch": server_tools["web_fetch"],
                          "reporting_rows": int(server_tools["reporting"])},
+        "speed": {
+            "timed_requests": int(speed_cov["timed"]), "ok_requests": int(speed_cov["total"]),
+            "models": [{"model": r["model"], "requests": int(r["n"]),
+                        "ttfb_p50_ms": r["ttfb_p50"], "ttfb_p90_ms": r["ttfb_p90"],
+                        "duration_p50_ms": r["dur_p50"], "duration_p90_ms": r["dur_p90"],
+                        "duration_max_ms": r["dur_max"], "output_tokens_per_s": r["out_tps"],
+                        "origin_p50_ms": r["origin_p50"], "client_aborted": int(r["aborted"])}
+                       for r in speed_rows],
+        },
         "peak_minute": {"at": peak["m"].isoformat(), "requests": int(peak["n"])} if peak else None,
         "heatmap": heat,
         "generated_at": now.isoformat(),
     }
+
+
+# Every quota window Anthropic reports, read GENERICALLY from the raw headers.
+# 2026-11-16: the estate moved to Fable 5.2 and a second weekly window appeared,
+# `anthropic-ratelimit-unified-7d_oi-*`. It is sent ONLY on Fable requests (fable-5, 5-1, 5-2:
+# 5,100 rows since 2026-07-15, never on Opus or Sonnet) and it reached 1.0 in 2026-09 while the
+# all-model 7d window was lower. Nothing read it: every consumer was keyed on the unified_7d_*
+# columns, the same shape of blindness as the 5h family vanishing on 2026-10-31. So windows are
+# no longer named in code. Any `unified-<w>-utilization` header becomes a window here, and the
+# one with the highest utilization is reported as `governing`.
+_WINDOW_LABELS = {"7d": "7-day · all models", "5h": "5-hour · all models"}
+_WINDOWS_TTL = 20.0
+_WINDOW_HISTORY_TTL = 900.0      # 120 days of raw headers: ~6 s to scan, and it changes weekly
+_windows_cache = {"at": 0.0, "value": None}
+_window_history_cache = {"at": 0.0, "value": None}
+_WINDOWS_SQL = """
+    WITH obs AS (
+      SELECT a.timestamp AS t, a.model,
+             substring(e.k from '^anthropic-ratelimit-unified-(.+)-utilization$') AS w,
+             e.v AS u_txt, a.raw_headers AS h
+      FROM api_requests a, LATERAL jsonb_each_text(a.raw_headers) AS e(k, v)
+      WHERE a.source = 'proxy' AND a.timestamp > now() - interval '8 days'
+        AND e.k ~ '^anthropic-ratelimit-unified-.+-utilization$'
+    ), o2 AS (
+      SELECT w, t, model, u_txt::float AS u,
+             to_timestamp((h->>('anthropic-ratelimit-unified-'||w||'-reset'))::bigint) AS rs,
+             h->>('anthropic-ratelimit-unified-'||w||'-status') AS st,
+             h->>('anthropic-ratelimit-unified-'||w||'-surpassed-threshold') AS thr
+      FROM obs
+      WHERE u_txt ~ '^[0-9]+(\\.[0-9]+)?$'
+        AND (h->>('anthropic-ratelimit-unified-'||w||'-reset')) ~ '^[0-9]+$'
+    )
+    SELECT w, rs, count(*) AS n, max(u) AS peak,
+           (array_agg(u ORDER BY t DESC))[1] AS last_u, max(t) AS last_t, min(t) AS first_t,
+           (array_agg(st ORDER BY t DESC))[1] AS st,
+           (array_agg(thr ORDER BY t DESC))[1] AS thr,
+           array_agg(DISTINCT model) AS models,
+           max(u) FILTER (WHERE t <= now() - interval '24 hours') AS u_24h_ago
+    FROM o2 WHERE rs > now() GROUP BY 1, 2
+"""
+
+
+def _window_label(name: str, models, all_models) -> str:
+    if name in _WINDOW_LABELS:
+        return _WINDOW_LABELS[name]
+    span = "7-day" if name.startswith("7d") else ("5-hour" if name.startswith("5h") else name)
+    fams = sorted({(m or "unknown").replace("claude-", "").split("-")[0] for m in models})
+    if models and set(models) != set(all_models) and len(fams) == 1:
+        return f"{span} · {fams[0].capitalize()} models"
+    return f"{span} · {name}"
+
+
+async def _quota_windows(conn, now: datetime) -> list:
+    """Live quota windows (reset still in the future), highest utilization first.
+
+    utilization is the running MAX inside the window's reset epoch: the header jitters by a
+    point between requests, and a window never un-spends. `scope_models` are the models whose
+    replies carried the window, which is the only evidence of what it meters."""
+    _time = time
+    if _windows_cache["value"] is not None and _time.monotonic() - _windows_cache["at"] < _WINDOWS_TTL:
+        return _windows_cache["value"]
+    rows = await conn.fetch(_WINDOWS_SQL)
+    all_models = set()
+    for r in rows:
+        all_models |= set(m for m in r["models"] if m)
+    out = []
+    for r in rows:
+        name, rs = r["w"], r["rs"]
+        length = QUOTA_WEEK if name.startswith("7d") else (timedelta(hours=5) if name.startswith("5h") else None)
+        wstart = (rs - length) if length else None
+        elapsed = ((now - wstart) / length) if wstart else None
+        u = r["peak"]
+        models = sorted(m for m in r["models"] if m)
+        out.append({
+            "name": name,
+            "label": _window_label(name, models, all_models),
+            "header": f"anthropic-ratelimit-unified-{name}-utilization",
+            "utilization": u,
+            "last_reading": r["last_u"],
+            "status": r["st"],
+            "reset_at": rs.isoformat(),
+            "reset_seconds": max(0, int((rs - now).total_seconds())),
+            "window_start": wstart.isoformat() if wstart else None,
+            "elapsed_fraction": elapsed,
+            "projected_at_reset": (u / elapsed) if (elapsed and elapsed > 0.02) else None,
+            "burned_last_24h": (u - r["u_24h_ago"]) if r["u_24h_ago"] is not None else None,
+            "burned_since_first_reading": u if r["u_24h_ago"] is None else None,
+            "first_reading": r["first_t"].isoformat(),
+            "surpassed_threshold": r["thr"],
+            "last_seen": r["last_t"].isoformat(),
+            "stale_seconds": int((now - r["last_t"]).total_seconds()),
+            "readings": int(r["n"]),
+            "scope_models": models,
+            "all_models": set(models) == all_models,
+        })
+    out.sort(key=lambda x: (-(x["utilization"] or 0), x["name"]))
+    _windows_cache.update(at=_time.monotonic(), value=out)
+    return out
+
+
+def _governing(windows: list):
+    """The window closest to its limit. Overage is a credit balance, not a quota window."""
+    live = [w for w in windows if w["name"] != "overage" and w["utilization"] is not None]
+    if not live:
+        return None
+    g = live[0]
+    return {"name": g["name"], "label": g["label"], "utilization": g["utilization"],
+            "reset_at": g["reset_at"], "reset_seconds": g["reset_seconds"]}
 
 
 @app.get("/api/v1/usage/v2/quota")
@@ -3533,6 +3742,27 @@ async def usage_v2_quota():
             FROM api_requests WHERE source = 'proxy' AND unified_7d_reset IS NOT NULL
               AND timestamp > now() - interval '90 days'
             GROUP BY 1""")
+        windows = await _quota_windows(conn, now)
+        # Peak per reset epoch for every window that is NOT the all-model 7d one (that history
+        # is `weeks` below). 120 days reaches the 2026-09 weeks where the Fable window hit 1.0.
+        if (_window_history_cache["value"] is None
+                or time.monotonic() - _window_history_cache["at"] > _WINDOW_HISTORY_TTL):
+            _window_history_cache.update(at=time.monotonic(), value=await conn.fetch("""
+            SELECT w, rs, max(u) AS peak, count(*) AS n, array_agg(DISTINCT model) AS models
+            FROM (
+              SELECT substring(e.k from '^anthropic-ratelimit-unified-(.+)-utilization$') AS w,
+                     e.v::float AS u, a.model,
+                     to_timestamp((a.raw_headers->>(replace(e.k, '-utilization', '-reset')))::bigint) AS rs
+              FROM api_requests a, LATERAL jsonb_each_text(a.raw_headers) AS e(k, v)
+              WHERE a.timestamp > now() - interval '120 days'
+                AND e.k ~ '^anthropic-ratelimit-unified-.+-utilization$'
+                AND e.k NOT IN ('anthropic-ratelimit-unified-7d-utilization',
+                                'anthropic-ratelimit-unified-5h-utilization',
+                                'anthropic-ratelimit-unified-overage-utilization')
+                AND e.v ~ '^[0-9]+(\\.[0-9]+)?$'
+                AND (a.raw_headers->>(replace(e.k, '-utilization', '-reset'))) ~ '^[0-9]+$'
+            ) x GROUP BY 1, 2 ORDER BY 1, 2 DESC"""))
+        other_hist = _window_history_cache["value"]
     if not latest:
         return {"status": "no_proxy_data",
                 "message": "No proxy-captured requests with Anthropic unified headers yet."}
@@ -3568,6 +3798,14 @@ async def usage_v2_quota():
             "last_seen": last5["timestamp"].isoformat() if last5 else None,
             "last_utilization": last5["u5"] if last5 else None,
         },
+        # Every live window, highest utilization first; `governing` is the one nearest its limit.
+        "windows": windows,
+        "governing": _governing(windows),
+        "window_history": [{"name": r["w"], "reset_at": r["rs"].isoformat(),
+                            "start": (r["rs"] - QUOTA_WEEK).isoformat(),
+                            "peak_utilization": r["peak"], "readings": int(r["n"]),
+                            "models": sorted(m for m in r["models"] if m),
+                            "is_current": r["rs"] > now} for r in other_hist],
         "weeks": [{"reset_at": r["r"].isoformat(), "start": (r["r"] - QUOTA_WEEK).isoformat(),
                    "peak_utilization": r["peak"], "readings": int(r["n"]),
                    "first_reading": r["first"].isoformat(), "last_reading": r["last"].isoformat(),

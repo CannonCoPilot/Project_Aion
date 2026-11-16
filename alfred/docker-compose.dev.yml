@@ -117,7 +117,10 @@ services:
       nexus-dashboard:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5173"]
+      # 127.0.0.1, not localhost: inside the container localhost resolves to ::1 and vite listens
+      # on IPv4 only, so this check failed 39,684 times in a row (13 days "unhealthy") while the
+      # dev server answered every request (found 2026-11-16).
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:5173"]
       interval: 30s
       timeout: 5s
       retries: 3

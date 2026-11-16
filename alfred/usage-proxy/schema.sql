@@ -75,6 +75,13 @@ CREATE TABLE IF NOT EXISTS api_requests (
     error_type              TEXT,           -- error.type from the reply body
     error_message           TEXT,
     unified_overage_status  TEXT,
+    -- 2026-11-16 (migration-2026-11-16-latency-request-meta.sql). NULL = not captured.
+    ttfb_ms                 INTEGER,        -- request start -> upstream response headers
+    duration_ms             INTEGER,        -- request start -> last byte relayed
+    stop_reason             TEXT,
+    client_version          TEXT,           -- claude-cli/<version> from user-agent
+    client_session_id       TEXT,           -- the CLI's live session uuid (metadata.user_id)
+    request_meta            JSONB,
 
     -- Ingestion source
     source              TEXT NOT NULL DEFAULT 'proxy'

@@ -48,6 +48,8 @@ export interface SeriesBucket extends TokenBlock {
   partial: boolean;
   util_burned: number | null;
   util_last: number | null;
+  /** Every OTHER quota window that reported in the period, keyed by its header name (e.g. 7d_oi). */
+  util_w: Record<string, { burned: number | null; last: number | null }>;
   prompt_p50: number | null;
   prompt_p90: number | null;
   prompt_max: number | null;
@@ -107,6 +109,14 @@ export interface Period {
     baseline_at_start: Record<string, number>;
     resets_inside: string[];
     resolution: number;
+    windows: Record<string, {
+      label: string;
+      burned: number | null;
+      readings_buckets: number;
+      baseline_at_start: Record<string, number>;
+      resets_inside: string[];
+      models: string[];
+    }>;
   };
   series: SeriesBucket[];
   lanes: LaneRow[];
@@ -116,6 +126,23 @@ export interface Period {
   mix: { k: string; v: string; n: number }[];
   errors: ErrorGroup[];
   server_tools: { web_search: number | null; web_fetch: number | null; reporting_rows: number };
+  /** Timing from the proxy's own clock; captured from 2026-11-16, so older periods have no rows. */
+  speed: {
+    timed_requests: number;
+    ok_requests: number;
+    models: {
+      model: string;
+      requests: number;
+      ttfb_p50_ms: number | null;
+      ttfb_p90_ms: number | null;
+      duration_p50_ms: number | null;
+      duration_p90_ms: number | null;
+      duration_max_ms: number | null;
+      output_tokens_per_s: number | null;
+      origin_p50_ms: number | null;
+      client_aborted: number;
+    }[];
+  };
   peak_minute: { at: string; requests: number } | null;
   heatmap: HeatCell[] | null;
   generated_at: string;
@@ -132,6 +159,40 @@ export interface QuotaWeek {
   fresh_tokens: number | null;
   cache_read_tokens: number | null;
   requests: number | null;
+}
+
+/** One live quota window, discovered from the headers (never named in code). */
+export interface QuotaWindow {
+  name: string;
+  label: string;
+  header: string;
+  utilization: number | null;
+  last_reading: number | null;
+  status: string | null;
+  reset_at: string;
+  reset_seconds: number;
+  window_start: string | null;
+  elapsed_fraction: number | null;
+  projected_at_reset: number | null;
+  burned_last_24h: number | null;
+  burned_since_first_reading: number | null;
+  first_reading: string;
+  surpassed_threshold: string | null;
+  last_seen: string;
+  stale_seconds: number;
+  readings: number;
+  scope_models: string[];
+  all_models: boolean;
+}
+
+export interface WindowWeek {
+  name: string;
+  reset_at: string;
+  start: string;
+  peak_utilization: number;
+  readings: number;
+  models: string[];
+  is_current: boolean;
 }
 
 export interface Quota {
@@ -156,6 +217,9 @@ export interface Quota {
     surpassed_threshold: string | null;
   };
   five_hour: { reported: boolean; last_seen: string | null; last_utilization: number | null };
+  windows: QuotaWindow[];
+  governing: { name: string; label: string; utilization: number; reset_at: string; reset_seconds: number } | null;
+  window_history: WindowWeek[];
   weeks: QuotaWeek[];
 }
 

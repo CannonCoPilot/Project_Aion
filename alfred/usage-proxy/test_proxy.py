@@ -232,13 +232,18 @@ class TestParseRequestBody:
         assert result["session_id"] is None
 
     # An unparseable body still yields the attribution keys (x-aion-* header fallback), all None.
+    # request_meta (2026-11-16) is always a dict; with no headers it holds only the body size.
     def test_invalid_json(self):
         result = _parse_request_body(b"not json")
+        meta = result.pop("request_meta")
         assert "model" not in result and set(result.values()) == {None}
+        assert meta == {"body_bytes": 8}
 
     def test_empty_body(self):
         result = _parse_request_body(b"")
+        meta = result.pop("request_meta")
         assert "model" not in result and set(result.values()) == {None}
+        assert meta == {"body_bytes": 0}
 
 
 class TestUsageDetail:
@@ -957,3 +962,226 @@ class TestIterationsFallback:
             {"cache_creation": {"ephemeral_1h_input_tokens": 100, "ephemeral_5m_input_tokens": 7}}]}
         d = _usage_detail(u)
         assert d["cache_write_1h_tokens"] == 912 and d["cache_write_5m_tokens"] == 7
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 2026-11-16: request-side telemetry, timing, stop reason, and rows that used to be lost
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_SID = "2e952a2c-d643-476e-8182-0397b1a35778"
+
+
+class TestClientSessionId:
+    def test_legacy_underscore_form(self):
+        from proxy import _client_session_id
+        assert _client_session_id(f"user_abc123_account_11111111-2222-3333-4444-555555555555_session_{_SID}") == _SID
+
+    def test_json_form(self):
+        from proxy import _client_session_id
+        uid = json.dumps({"device_id": "d", "account_uuid": "11111111-2222-3333-4444-555555555555", "session_id": _SID})
+        assert _client_session_id(uid) == _SID
+
+    def test_account_uuid_alone_is_never_taken_for_a_session(self):
+        from proxy import _client_session_id
+        assert _client_session_id("user_abc_account_11111111-2222-3333-4444-555555555555") is None
+
+    def test_garbage(self):
+        from proxy import _client_session_id
+        for v in (None, "", 7, {"session_id": _SID}, "session_not-a-uuid", json.dumps({"session_id": "nope"})):
+            assert _client_session_id(v) is None
+
+
+class TestRequestMeta:
+    def test_fields_from_headers_and_body(self):
+        body = json.dumps({
+            "model": "claude-fable-5-2", "stream": True, "max_tokens": 64000,
+            "thinking": {"type": "adaptive"}, "output_config": {"effort": "high"},
+            "messages": [{"role": "user", "content": "SECRET PROMPT TEXT"}] * 3,
+            "tools": [{"name": "a"}, {"name": "b"}],
+            "metadata": {"user_id": f"user_x_account_y_session_{_SID}"},
+        }).encode()
+        r = _parse_request_body(body, headers={
+            "User-Agent": "claude-cli/2.1.325 (external, cli)", "x-app": "cli",
+            "anthropic-beta": "b-two, a-one", "anthropic-version": "2023-06-01",
+            "authorization": "Bearer SECRET_TOKEN", "x-api-key": "SECRET_KEY"})
+        assert r["client_version"] == "2.1.325" and r["client_session_id"] == _SID
+        m = r["request_meta"]
+        assert m["max_tokens"] == 64000 and m["thinking_type"] == "adaptive" and m["effort"] == "high"
+        assert m["n_messages"] == 3 and m["n_tools"] == 2 and m["betas"] == ["a-one", "b-two"]
+        assert m["x_app"] == "cli" and m["body_bytes"] == len(body)
+        # Sizes and switches only: no prompt text and no credential may reach the row.
+        dumped = json.dumps(r)
+        assert "SECRET" not in dumped
+
+    def test_non_claude_code_client_has_no_version(self):
+        r = _parse_request_body(b'{"model":"m"}', headers={"user-agent": "python-httpx/0.27"})
+        assert r["client_version"] is None and r["client_session_id"] is None
+
+
+class TestStopReason:
+    def test_scanner_reads_stop_reason_from_message_delta(self):
+        from proxy import SSEUsageScanner
+        sse = ("event: message_delta\n"
+               "data: " + json.dumps({"type": "message_delta", "delta": {"stop_reason": "tool_use"},
+                                      "usage": {"output_tokens": 9}}) + "\n\n").encode()
+        for cut in range(1, len(sse)):          # across every chunk boundary
+            sc = SSEUsageScanner(); sc.feed(sse[:cut]); sc.feed(sse[cut:]); sc.close()
+            assert sc.stop_reason == "tool_use" and sc.usage["output_tokens"] == 9
+
+    def test_stream_without_delta_has_no_stop_reason(self):
+        from proxy import SSEUsageScanner
+        sc = SSEUsageScanner(); sc.feed(_SSE); sc.close()
+        assert sc.stop_reason is None and sc.usage["output_tokens"] == 1339
+
+
+class TestNewColumnsMapping(TestInsertMapping):
+    def test_timing_and_request_columns_land(self):
+        row = self._run(
+            resp_headers={"request-id": "req_new_1"}, resp_body=None,
+            req_context={"model": "claude-fable-5-2", "stream": True, "ttfb_ms": 812, "duration_ms": 9400,
+                         "stop_reason": "end_turn", "client_version": "2.1.325", "client_session_id": _SID,
+                         "request_meta": {"endpoint": "/v1/messages", "n_tools": 4}},
+            http_status=200, streaming_usage={"input_tokens": 1, "output_tokens": 2})
+        assert row["ttfb_ms"] == 812 and row["duration_ms"] == 9400
+        assert row["stop_reason"] == "end_turn" and row["client_version"] == "2.1.325"
+        assert row["client_session_id"] == _SID
+        assert json.loads(row["request_meta"]) == {"endpoint": "/v1/messages", "n_tools": 4}
+
+    def test_absent_timing_is_null_not_zero(self):
+        row = self._run(resp_headers={}, resp_body=None, req_context={"model": "m"}, http_status=200)
+        assert row["ttfb_ms"] is None and row["duration_ms"] is None and row["stop_reason"] is None
+        assert json.loads(row["request_meta"]) == {}
+
+
+from contextlib import contextmanager
+
+
+@contextmanager
+def _live_client(mock_client, fake_pool):
+    """A TestClient whose event loop stays open (so spawned telemetry tasks can be drained),
+    with the real startup/shutdown hooks removed: they would open a database pool and replace
+    the mocked upstream client."""
+    import proxy as proxy_mod
+    with patch.object(app.router, "on_startup", []), patch.object(app.router, "on_shutdown", []), \
+         patch.object(proxy_mod, "http_client", mock_client), patch.object(proxy_mod, "pool", fake_pool):
+        with TestClient(app) as c:
+            yield c
+            c.portal.call(_drain_bg())
+
+
+def _drain_bg():
+    """Run every telemetry task the proxy spawned to completion."""
+    import proxy as proxy_mod
+
+    async def _w():
+        while proxy_mod._bg_tasks:
+            await asyncio.gather(*list(proxy_mod._bg_tasks), return_exceptions=True)
+    return _w
+
+
+class TestUpstreamFailureIsRecorded:
+    """2026-11-12: 11 upstream ConnectTimeouts became bare 500s with NO row. Each must now be a
+    gateway status in Anthropic's error shape AND a row that names the failure."""
+
+    def _post(self, exc, stream):
+        import proxy as proxy_mod
+        fake = _FakePool()
+        mock_client = MagicMock()
+        mock_client.request = AsyncMock(side_effect=exc)
+        ctx = MagicMock(); ctx.__aenter__ = AsyncMock(side_effect=exc); ctx.__aexit__ = AsyncMock()
+        mock_client.stream = MagicMock(return_value=ctx)
+        with _live_client(mock_client, fake) as c:
+            resp = c.post("/v1/messages", json={"model": "claude-fable-5-2", "stream": stream},
+                          headers={"x-aion-agent-name": "jarvis-dev-w3"})
+        return resp, fake
+
+    @pytest.mark.parametrize("stream", [False, True])
+    def test_connect_timeout_is_504_with_a_row(self, stream):
+        resp, fake = self._post(httpx.ConnectTimeout("timed out"), stream)
+        assert resp.status_code == 504
+        assert resp.json()["type"] == "error" and "ConnectTimeout" in resp.json()["error"]["message"]
+        assert resp.headers["x-usage-proxy-error"] == "ConnectTimeout"
+        assert len(fake.calls) == 1
+        row = _columns_to_args(*fake.calls[0])
+        assert row["http_status"] == 504 and row["error_type"] == "proxy_upstream_ConnectTimeout"
+        assert row["agent_name"] == "jarvis-dev-w3" and row["model"] == "claude-fable-5-2"
+        assert row["usage_source"] is None                    # no usage: not a zero-usage row
+
+    def test_connection_reset_is_502(self):
+        resp, fake = self._post(httpx.ConnectError("reset"), False)
+        assert resp.status_code == 502
+        assert _columns_to_args(*fake.calls[0])["error_type"] == "proxy_upstream_ConnectError"
+
+
+class TestStreamRowSurvivesDisconnect:
+    """The row used to be awaited inside the generator's `finally`. A client that hangs up first
+    cancels that await: the row was lost and the upstream stream never closed."""
+
+    class _Upstream:
+        status_code = 200
+        headers = {"request-id": "req_cut_1", "content-type": "text/event-stream"}
+
+        async def aiter_bytes(self):
+            yield _SSE[:200]
+            await asyncio.sleep(3600)        # the client goes away while upstream is still sending
+
+    def test_cancelled_generator_still_writes_the_row_and_closes_upstream(self):
+        import proxy as proxy_mod
+        fake = _FakePool()
+
+        class SlowPool(_FakePool):
+            async def execute(self, sql, *args):
+                await asyncio.sleep(0.05)    # a real INSERT yields; the old code died right here
+                fake.calls.append((sql, args))
+
+        ctx = MagicMock(); ctx.__aenter__ = AsyncMock(return_value=self._Upstream()); ctx.__aexit__ = AsyncMock()
+        mock_client = MagicMock(); mock_client.stream = MagicMock(return_value=ctx)
+
+        async def scenario():
+            with patch.object(proxy_mod, "http_client", mock_client), patch.object(proxy_mod, "pool", SlowPool()):
+                req_context = {"model": "claude-fable-5-2", "stream": True, "t0": time.monotonic(),
+                               "request_meta": {}}
+                request = MagicMock(); request.method = "POST"
+                resp = await proxy_mod._handle_streaming(request, "/v1/messages", {}, b"{}", req_context)
+
+                async def consume():
+                    async for _ in resp.body_iterator:
+                        pass
+                # Starlette streams inside an anyio task group and CANCELS ITS SCOPE when the
+                # client disconnects. An anyio scope is level-triggered: every later await in
+                # that task raises again, including awaits inside `finally`. A plain
+                # task.cancel() is delivered once and would let the old code pass this test.
+                import anyio
+                async with anyio.create_task_group() as tg:
+                    tg.start_soon(consume)
+                    await anyio.sleep(0.05)
+                    tg.cancel_scope.cancel()
+                await _drain_bg()()
+        asyncio.run(scenario())
+        assert len(fake.calls) == 1, "the telemetry row was lost on client disconnect"
+        row = _columns_to_args(*fake.calls[0])
+        assert row["request_id"] == "req_cut_1" and row["duration_ms"] is not None
+        assert json.loads(row["request_meta"]).get("client_aborted") is True
+        ctx.__aexit__.assert_awaited()
+
+
+class TestHeadIsForwarded:
+    def test_head_reaches_upstream_and_writes_no_row(self):
+        import proxy as proxy_mod
+        fake = _FakePool()
+        up = MagicMock(); up.status_code = 200; up.content = b""; up.headers = {"request-id": "req_head"}
+        mock_client = MagicMock(); mock_client.request = AsyncMock(return_value=up)
+        with _live_client(mock_client, fake) as c:
+            resp = c.head("/api/hello")
+        assert resp.status_code == 200                      # was 405 from the proxy itself
+        assert mock_client.request.call_args.kwargs["method"] == "HEAD"
+        assert mock_client.request.call_args.kwargs["url"] == "/api/hello"
+        assert fake.calls == []
+
+    def test_query_string_is_forwarded(self):
+        import proxy as proxy_mod
+        up = MagicMock(); up.status_code = 200; up.content = b"{}"; up.headers = {"content-type": "application/json"}
+        mock_client = MagicMock(); mock_client.request = AsyncMock(return_value=up)
+        with _live_client(mock_client, _FakePool()) as c:
+            c.post("/v1/messages?beta=true", json={"model": "m"})
+        assert mock_client.request.call_args.kwargs["url"] == "/v1/messages?beta=true"

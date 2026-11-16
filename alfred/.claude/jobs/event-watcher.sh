@@ -323,13 +323,28 @@ _burn_util_pct() {
 import sys, json
 try:
     d = json.load(sys.stdin)
-    for win in ('five_hour', 'seven_day'):
-        u = (d.get(win) or {}).get('utilization')
-        if u is not None:
-            print(int(float(u) * 100), '5hr' if win == 'five_hour' else '7-day')
-            break
+    # 2026-11-16: gate on the GOVERNING window, the one nearest its limit, whichever it is.
+    # Fable requests carry a second weekly window (header family 7d_oi) that ran to 100% in
+    # 2026-09 while the all-model 7d number stayed lower; this gate watched only the latter.
+    # The label keeps the '7-day' prefix for any weekly window so the 7-day bands apply.
+    g = d.get('governing') or {}
+    if g.get('utilization') is not None:
+        name = g.get('name') or ''
+        if name.startswith('5h'):
+            label = '5hr'
+        elif name == '7d':
+            label = '7-day'
+        else:
+            label = '7-day(' + name + ')'
+        print(int(float(g['utilization']) * 100), label)
     else:
-        print('')
+        for win in ('five_hour', 'seven_day'):
+            u = (d.get(win) or {}).get('utilization')
+            if u is not None:
+                print(int(float(u) * 100), '5hr' if win == 'five_hour' else '7-day')
+                break
+        else:
+            print('')
 except: print('')
 " 2>/dev/null
 }
@@ -352,7 +367,7 @@ _burn_gate_alert_throttled() {
 }
 
 read -r CURRENT_BURN_PCT BURN_WINDOW <<<"$(_burn_util_pct)"
-if [ "$BURN_WINDOW" = "7-day" ]; then
+if [[ "$BURN_WINDOW" == 7-day* ]]; then
     BURN_WARN_PCT=$BURN7_WARN_PCT; BURN_SKIP_PCT=$BURN7_SKIP_PCT; BURN_CRIT_PCT=$BURN7_CRIT_PCT
 else
     BURN_WARN_PCT=$BURN5_WARN_PCT; BURN_SKIP_PCT=$BURN5_SKIP_PCT; BURN_CRIT_PCT=$BURN5_CRIT_PCT

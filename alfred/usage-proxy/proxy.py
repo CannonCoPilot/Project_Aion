@@ -16,6 +16,8 @@ import asyncio
 import codecs
 import json
 import os
+import re
+import time
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Optional
@@ -35,6 +37,20 @@ DB_USER = os.getenv("PROXY_DB_USER", "pulse_dev")
 DB_PASS = os.getenv("PROXY_DB_PASSWORD", "")
 PROXY_PORT = int(os.getenv("PROXY_PORT", "9800"))
 ERROR_BODY_CAP = 16_384   # bytes of an error reply kept for error_type/error_message
+
+# Telemetry writes run as their OWN tasks, held here so the event loop cannot garbage-collect
+# them mid-flight. They used to be awaited inside the streaming generator's `finally`: when the
+# client hung up first (a `claude -p` exits the moment it has its answer; a user presses Esc),
+# Starlette cancelled the generator, the await raised CancelledError, the row was never written
+# and the upstream stream was never closed. Measured 2026-11-16: 1 of 4,852 transcript requests
+# in 7 days had no row, and it was exactly such a `claude -p` probe.
+_bg_tasks: set = set()
+
+
+def _spawn(coro) -> None:
+    t = asyncio.create_task(coro)
+    _bg_tasks.add(t)
+    t.add_done_callback(_bg_tasks.discard)
 
 # Encodings we may advertise upstream — derived from what this httpx build can actually
 # DECODE, so the two can never desync. Read from a private httpx attribute, hence the
@@ -95,9 +111,10 @@ async def health():
 
 # ─── Proxy ───────────────────────────────────────────────────────────────────
 
-@app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
+@app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"])
 async def proxy(request: Request, path: str):
     """Forward any request to the upstream Anthropic API and capture telemetry."""
+    t0 = time.monotonic()
 
     # Read request body
     body = await request.body()
@@ -129,33 +146,62 @@ async def proxy(request: Request, path: str):
     # that can't easily inject metadata.* into the body — e.g. claude-code's
     # internal SDK). See designs/reverse-proxy-paradigm-and-surfacing-2026-05-05.md §8.5.
     req_context = _parse_request_body(body, headers=headers)
+    req_context["t0"] = t0
+    req_context["request_meta"]["endpoint"] = "/" + path
+    req_context["request_meta"]["method"] = request.method
     is_streaming = req_context.get("stream", False)
+    url = f"/{path}" + (f"?{request.url.query}" if request.url.query else "")
 
-    if is_streaming:
-        return await _handle_streaming(request, path, headers, body, req_context)
-    else:
-        return await _handle_non_streaming(request, path, headers, body, req_context)
+    # Claude Code's connectivity check is `HEAD /api/hello`. This route did not list HEAD, so
+    # every session start got a 405 from the proxy instead of upstream's answer. Forward it;
+    # it carries no usage, so it writes no row.
+    record = request.method not in ("HEAD", "OPTIONS")
+    try:
+        if is_streaming:
+            return await _handle_streaming(request, url, headers, body, req_context)
+        return await _handle_non_streaming(request, url, headers, body, req_context, record)
+    except httpx.HTTPError as e:
+        # Upstream never answered (connect timeout, reset, DNS). This used to escape as an
+        # unhandled exception: FastAPI turned it into a bare 500 and NO row was written, so
+        # 11 such failures on 2026-11-12 are visible only in `docker logs`. Record it, and
+        # answer in Anthropic's error shape with a gateway status the client retries.
+        status = 504 if isinstance(e, httpx.TimeoutException) else 502
+        kind = type(e).__name__
+        if record:
+            _spawn(_record_telemetry(
+                resp_headers={}, resp_body=None, req_context=req_context, http_status=status,
+                stream_error={"type": f"proxy_upstream_{kind}", "message": str(e) or kind},
+            ))
+        return Response(
+            content=json.dumps({"type": "error", "error": {
+                "type": "api_error", "message": f"usage-proxy: upstream {kind}"}}),
+            status_code=status, media_type="application/json",
+            headers={"x-usage-proxy-error": kind},
+        )
 
 
-async def _handle_non_streaming(request, path, headers, body, req_context):
+async def _handle_non_streaming(request, url, headers, body, req_context, record=True):
     """Forward non-streaming request, capture full response."""
     upstream_resp = await http_client.request(
         method=request.method,
-        url=f"/{path}",
+        url=url,
         headers=headers,
         content=body,
     )
 
     resp_body = upstream_resp.content
     resp_headers = dict(upstream_resp.headers)
+    done = time.monotonic()
+    req_context["ttfb_ms"] = req_context["duration_ms"] = int((done - req_context["t0"]) * 1000)
 
     # Parse and store telemetry (fire-and-forget)
-    asyncio.create_task(_record_telemetry(
-        resp_headers=resp_headers,
-        resp_body=resp_body,
-        req_context=req_context,
-        http_status=upstream_resp.status_code,
-    ))
+    if record:
+        _spawn(_record_telemetry(
+            resp_headers=resp_headers,
+            resp_body=resp_body,
+            req_context=req_context,
+            http_status=upstream_resp.status_code,
+        ))
 
     # Forward response transparently — RELAY THE BYTES, DO NOT RE-SERIALISE.
     # The old code did JSONResponse(content=json.loads(resp_body)), which meant ANY
@@ -172,18 +218,28 @@ async def _handle_non_streaming(request, path, headers, body, req_context):
     )
 
 
-async def _handle_streaming(request, path, headers, body, req_context):
+async def _close_stream(stream_ctx) -> None:
+    try:
+        await stream_ctx.__aexit__(None, None, None)
+    except Exception:
+        pass
+
+
+async def _handle_streaming(request, url, headers, body, req_context):
     """Forward SSE streaming request without buffering, capture headers + final usage."""
     # httpx.stream() returns an async context manager — we need to hold it open
     # for the duration of the streaming response. We store it on a wrapper object
     # so the generator can access it after the context is entered.
     stream_ctx = http_client.stream(
         method=request.method,
-        url=f"/{path}",
+        url=url,
         headers=headers,
         content=body,
     )
     upstream_resp = await stream_ctx.__aenter__()
+    # Time to first byte = until upstream's response HEADERS arrive (queueing + prompt
+    # processing). duration_ms, set when the stream ends, adds generation time.
+    req_context["ttfb_ms"] = int((time.monotonic() - req_context["t0"]) * 1000)
 
     resp_headers = dict(upstream_resp.headers)
     http_status = upstream_resp.status_code
@@ -194,24 +250,36 @@ async def _handle_streaming(request, path, headers, body, req_context):
     scanner = SSEUsageScanner()
 
     async def stream_generator():
+        outcome = {}
         try:
             async for chunk in upstream_resp.aiter_bytes():
                 if http_status >= 400 and len(error_body) < ERROR_BODY_CAP:
                     error_body.extend(chunk[:ERROR_BODY_CAP - len(error_body)])
                 scanner.feed(chunk)
                 yield chunk
+            outcome["complete"] = True
+        except httpx.HTTPError as e:
+            # Upstream dropped mid-stream. The status line already said 200; say what happened.
+            outcome["error"] = {"type": f"proxy_stream_{type(e).__name__}", "message": str(e) or type(e).__name__}
+            raise
         finally:
             scanner.close()
-            # After stream completes (or errors), record telemetry and close
-            await _record_telemetry(
+            req_context["duration_ms"] = int((time.monotonic() - req_context["t0"]) * 1000)
+            req_context["stop_reason"] = scanner.stop_reason
+            # A stream that ended with neither a stop_reason nor an error was cut by the CLIENT
+            # (Esc, process exit). Its tokens were still spent; mark it so it is not read as whole.
+            if not outcome.get("complete") and not outcome.get("error") and http_status < 400:
+                req_context["request_meta"]["client_aborted"] = True
+            # Independent tasks, NOT awaits: this block also runs under cancellation (see _bg_tasks).
+            _spawn(_record_telemetry(
                 resp_headers=resp_headers,
                 resp_body=bytes(error_body) if error_body else None,
                 req_context=req_context,
                 http_status=http_status,
                 streaming_usage=scanner.usage,
-                stream_error=scanner.error,
-            )
-            await stream_ctx.__aexit__(None, None, None)
+                stream_error=scanner.error or outcome.get("error"),
+            ))
+            _spawn(_close_stream(stream_ctx))
 
     return StreamingResponse(
         stream_generator(),
@@ -240,6 +308,8 @@ async def _record_telemetry(
             try:
                 body_json = json.loads(resp_body)
                 usage = body_json.get("usage") or {}
+                if isinstance(body_json.get("stop_reason"), str):
+                    req_context["stop_reason"] = body_json["stop_reason"]
                 # Capture model from response if not in request
                 if not req_context.get("model") and "model" in body_json:
                     req_context["model"] = body_json["model"]
@@ -283,8 +353,12 @@ async def _record_telemetry(
         if os.getenv("PROXY_DEBUG_ALL_HEADERS") == "1":
             raw = dict(h)
         else:
+            # server-timing carries upstream's own processing time (x-originResponse;dur=<ms>), which
+            # separates "Anthropic was slow" from "the network or this proxy was slow"; cf-ray ends in
+            # the edge location that served the request. Both verified in a full capture 2026-11-16;
+            # nothing else outside anthropic-* carries information (CDN and security boilerplate).
             raw = {k: v for k, v in h.items()
-                   if k.startswith("anthropic-") or k == "request-id" or k == "retry-after"}
+                   if k.startswith("anthropic-") or k in ("request-id", "retry-after", "server-timing", "cf-ray")}
 
         # Parse unified reset timestamps (Unix epoch → datetime)
         unified_5h_reset = _epoch_to_dt(h.get("anthropic-ratelimit-unified-5h-reset"))
@@ -306,7 +380,8 @@ async def _record_telemetry(
                 http_status, retry_after_secs, raw_headers, source,
                 thinking_tokens, cache_write_5m_tokens, cache_write_1h_tokens,
                 web_search_requests, web_fetch_requests, service_tier, inference_geo,
-                usage_raw, error_type, error_message, unified_overage_status, usage_source
+                usage_raw, error_type, error_message, unified_overage_status, usage_source,
+                ttfb_ms, duration_ms, stop_reason, client_version, client_session_id, request_meta
             ) VALUES (
                 $1, NOW(), $2,
                 $3, $4, $5, $6, $7, $8,
@@ -320,7 +395,8 @@ async def _record_telemetry(
                 $33, $34, $35, 'proxy',
                 $36, $37, $38,
                 $39, $40, $41, $42,
-                $43, $44, $45, $46, $47
+                $43, $44, $45, $46, $47,
+                $48, $49, $50, $51, $52, $53
             )
             ON CONFLICT (request_id) DO NOTHING
         """,
@@ -371,6 +447,12 @@ async def _record_telemetry(
             error_message,
             h.get("anthropic-ratelimit-unified-overage-status"),
             "proxy" if usage else None,
+            req_context.get("ttfb_ms"),
+            req_context.get("duration_ms"),
+            req_context.get("stop_reason"),
+            req_context.get("client_version"),
+            req_context.get("client_session_id"),
+            json.dumps(req_context.get("request_meta") or {}),
         )
     except Exception as e:
         # Never let telemetry recording break the proxy
@@ -395,6 +477,7 @@ class SSEUsageScanner:
     def __init__(self):
         self.usage: dict = {}
         self.error: dict = {}
+        self.stop_reason: Optional[str] = None
         self._carry = ""
         self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
@@ -434,6 +517,10 @@ class SSEUsageScanner:
                 self.usage.update(u)
         elif isinstance(ev.get("usage"), dict):
             self.usage.update(ev["usage"])
+            # message_delta carries the final usage AND delta.stop_reason on the same line.
+            sr = (ev.get("delta") or {}).get("stop_reason") if isinstance(ev.get("delta"), dict) else None
+            if isinstance(sr, str):
+                self.stop_reason = sr
 
 
 def _usage_detail(usage: dict) -> dict:
@@ -485,9 +572,36 @@ def _parse_request_body(body: bytes, headers: Optional[dict] = None) -> dict:
     def _resolve(body_meta: dict, field: str) -> Optional[str]:
         return body_meta.get(field) or h.get(f"x-aion-{field.replace('_', '-')}")
 
+    # Request-side facts the response cannot tell us (added 2026-11-16). No message content,
+    # no credentials: sizes, switches and client identity only.
+    ua = h.get("user-agent") or ""
+    m = re.search(r"claude-cli/([0-9][0-9A-Za-z.\-]*)", ua)
+    client_version = m.group(1) if m else None
+    request_meta = {k: v for k, v in {
+        "user_agent": ua[:120] or None,
+        "x_app": h.get("x-app"),
+        "anthropic_version": h.get("anthropic-version"),
+        "betas": sorted(b.strip() for b in h["anthropic-beta"].split(",") if b.strip())
+                 if h.get("anthropic-beta") else None,
+        "body_bytes": len(body) if body else 0,
+    }.items() if v is not None}
+
     try:
         data = json.loads(body)
         meta = data.get("metadata") or {}
+        thinking = data.get("thinking") if isinstance(data.get("thinking"), dict) else {}
+        oc = data.get("output_config") if isinstance(data.get("output_config"), dict) else {}
+        for k, v in {
+            "max_tokens": data.get("max_tokens") if isinstance(data.get("max_tokens"), int) else None,
+            "thinking_type": thinking.get("type"),
+            "thinking_budget": thinking.get("budget_tokens"),
+            "effort": oc.get("effort"),
+            "n_messages": len(data["messages"]) if isinstance(data.get("messages"), list) else None,
+            "n_tools": len(data["tools"]) if isinstance(data.get("tools"), list) else None,
+            "speed": data.get("speed") if isinstance(data.get("speed"), str) else None,
+        }.items():
+            if v is not None:
+                request_meta[k] = v
         return {
             "model": data.get("model"),
             "stream": data.get("stream", False),
@@ -495,15 +609,45 @@ def _parse_request_body(body: bytes, headers: Optional[dict] = None) -> dict:
             "project": _resolve(meta, "project"),
             "agent_name": _resolve(meta, "agent_name"),
             "task_id": _resolve(meta, "task_id"),
+            "client_version": client_version,
+            "client_session_id": _client_session_id(meta.get("user_id")),
+            "request_meta": request_meta,
         }
-    except (json.JSONDecodeError, AttributeError):
+    except (json.JSONDecodeError, AttributeError, UnicodeDecodeError):
         # Body unparseable — still try header fallback for attribution
         return {
             "session_id": h.get("x-aion-session-id"),
             "project": h.get("x-aion-project"),
             "agent_name": h.get("x-aion-agent-name"),
             "task_id": h.get("x-aion-task-id"),
+            "client_version": client_version,
+            "client_session_id": None,
+            "request_meta": request_meta,
         }
+
+
+_UUID_RE = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+
+
+def _client_session_id(user_id) -> Optional[str]:
+    """The Claude Code SESSION uuid, from the request's own metadata.user_id.
+
+    `x-aion-session-id` is baked into a lane's environment at launch, so it names the lane's
+    FIRST session forever: every JICM /clear and every resume mints a new session the header
+    never learns about. The CLI itself reports the live session in metadata.user_id, either as
+    JSON ({"session_id": ...}) or as `user_<hash>_account_<uuid>_session_<uuid>`. Only the
+    session uuid is kept; the account and device identifiers are not stored."""
+    if not isinstance(user_id, str) or not user_id:
+        return None
+    try:
+        j = json.loads(user_id)
+        if isinstance(j, dict) and isinstance(j.get("session_id"), str):
+            m = re.fullmatch(_UUID_RE, j["session_id"])
+            return m.group(0).lower() if m else None
+    except (json.JSONDecodeError, ValueError):
+        pass
+    m = re.search(r"session[_\-]?(?:id)?[_\-:]*(" + _UUID_RE + ")", user_id)
+    return m.group(1).lower() if m else None
 
 
 def _compute_cost(model: str, input_t: int, output_t: int, cache_read: int, cache_write: int) -> Decimal:

@@ -47,6 +47,8 @@ const C = {
   output: '#199e70', // slot 3 — output
   cacheRead: '#9085e9', // slot 7 — cache read (charted alone, never stacked with the others)
   util: '#3987e5',
+  util2: '#d95926', // a second quota window on the same chart (slot 2)
+  util3: '#199e70',
   grid: '#2C2338',
   axis: '#7A7480',
   other: '#7A7480',
@@ -259,12 +261,63 @@ function QuotaPanel({ q }: { q: Quota | undefined }) {
           <span>{s.reset_at ? fmtWhen(s.reset_at) : ''}</span>
         </div>
       </div>
+      <WindowList q={q} />
       {!q.five_hour.reported && (
         <div className="text-[11px] text-faint mt-3">
-          The 5-hour window is no longer reported by Anthropic (last header {q.five_hour.last_seen ? fmtWhen(q.five_hour.last_seen) : '—'}). The 7-day window is the only quota.
+          The 5-hour window is no longer reported by Anthropic (last header {q.five_hour.last_seen ? fmtWhen(q.five_hour.last_seen) : '—'}).
         </div>
       )}
     </section>
+  );
+}
+
+// Every window Anthropic reports, nearest-its-limit first. A window is whatever the response
+// headers name (unified-<window>-utilization); a per-model one is sent only on that model's replies.
+function WindowList({ q }: { q: Quota }) {
+  const ws = (q.windows ?? []).filter((w) => w.name !== 'overage');
+  if (ws.length < 2) return null;
+  const g = q.governing;
+  return (
+    <div className="mt-4 border-t border-default pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+        <div className="text-[11px] text-muted uppercase tracking-wide">All quota windows · {ws.length} reported</div>
+        {g && g.name !== '7d' && (
+          <div className="text-xs text-amber-400">
+            Nearest its limit: {g.label} at {fmtPct(g.utilization, 0)}, ahead of the all-model window
+          </div>
+        )}
+      </div>
+      <div className="space-y-2.5">
+        {ws.map((w) => {
+          const u = w.utilization ?? 0;
+          const el = w.elapsed_fraction ?? 0;
+          const tone = u >= 0.9 ? STATUS.critical : u >= 0.75 ? STATUS.serious : u - el > 0.1 ? STATUS.warning : STATUS.good;
+          const burn = w.burned_last_24h != null ? `+${fmtPts(w.burned_last_24h)} in 24 h`
+            : w.burned_since_first_reading != null ? `+${fmtPts(w.burned_since_first_reading)} since ${fmtTime(w.first_reading, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+          return (
+            <div key={w.name} className="grid grid-cols-1 md:grid-cols-[190px_minmax(0,1fr)_minmax(0,470px)] items-center gap-x-3 gap-y-1 text-xs"
+              title={`${w.header} · ${w.readings} readings · seen on ${w.scope_models.join(', ')}`}>
+              <div>
+                <div className="text-primary">{w.label}{g?.name === w.name ? ' ●' : ''}</div>
+                <div className="text-[11px] text-faint">{w.all_models ? 'every model' : `only on ${w.scope_models.map((m) => m.replace('claude-', '')).join(', ')}`}</div>
+              </div>
+              <div aria-label={`${w.label}: used ${fmtPct(u, 0)}, window elapsed ${fmtPct(el, 0)}`}>
+                <div className="relative h-2 rounded-full bg-surface-2">
+                  <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, u * 100)}%`, background: tone }} />
+                  <div className="absolute -top-1 -bottom-1 w-0.5 bg-secondary" style={{ left: `${Math.min(100, el * 100)}%` }} title="Window elapsed" />
+                </div>
+              </div>
+              <div className="text-right tabular-nums">
+                <span className="text-primary font-semibold">{fmtPct(w.utilization, 0)}</span>
+                <span className="text-faint"> · {burn}{burn ? ' · ' : ''}proj. {fmtPct(w.projected_at_reset, 0)} · resets in {fmtDuration(w.reset_seconds)}</span>
+                {w.stale_seconds > 3600 && <span className="text-amber-400"> · last seen {fmtAgo(w.stale_seconds)}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="text-[11px] text-faint mt-2">● = nearest its limit; the Nexus dispatch gate and the statusline follow it. Bar = used, tick = window elapsed. Projection is a straight line from the pace so far.</div>
+    </div>
   );
 }
 
@@ -288,7 +341,11 @@ function PeriodTiles({ p }: { p: Period }) {
           sub={t.errors ? `${t.errors} err · ${t.err_429}×429 · ${t.err_5xx}×5xx` : 'no errors'}
           delta={<Delta now={t.requests} prev={cmp.requests} invert />} />
         <Tile label="7-day quota burned" value={p.utilization.burned != null ? fmtPts(p.utilization.burned) : '—'}
-          sub={p.utilization.resets_inside.length ? 'spans a quota reset' : 'measured from headers'} />
+          sub={(() => {
+            const others = Object.values(p.utilization.windows ?? {}).filter((w) => w.burned != null);
+            if (others.length) return others.map((w) => `${w.label.split(' · ').pop()}: +${fmtPts(w.burned as number)}`).join(' · ');
+            return p.utilization.resets_inside.length ? 'spans a quota reset' : 'measured from headers';
+          })()} />
         <Tile label="Largest prompt" value={fmtTok(t.max_prompt)} sub={`${t.sessions} sessions`} />
       </div>
       <div className="text-[11px] text-faint mt-2">
@@ -356,26 +413,48 @@ function CacheChart({ p }: { p: Period }) {
 }
 
 function UtilChart({ p }: { p: Period }) {
-  // Carry the level forward through quiet buckets so the line does not drop to nothing,
-  // but stop at "now": future buckets stay empty.
+  // Carry each window's level forward through quiet buckets so its line does not drop to
+  // nothing, but stop at "now": future buckets stay empty. One line per reported window.
+  const others = Object.keys(p.utilization.windows ?? {}).sort();
+  const WCOL = [C.util2, C.util3, C.cacheRead];
   const data = useMemo(() => {
     let last: number | null = null;
     const base = Object.values(p.utilization.baseline_at_start);
     if (base.length) last = Math.max(...base);
+    const lastW: Record<string, number | null> = {};
+    for (const n of others) {
+      const b = Object.values(p.utilization.windows[n].baseline_at_start);
+      lastW[n] = b.length ? Math.max(...b) : null;
+    }
     return p.series.map((b) => {
       if (b.util_last != null) last = b.util_last;
-      return { ...b, level: b.future ? null : last != null ? last * 100 : null };
+      const row: Record<string, unknown> = { ...b, level: b.future ? null : last != null ? last * 100 : null };
+      for (const n of others) {
+        const r = b.util_w?.[n];
+        if (r?.last != null) lastW[n] = r.last;
+        row[`w_${n}`] = b.future || lastW[n] == null ? null : (lastW[n] as number) * 100;
+      }
+      return row as SeriesBucket & { level: number | null } & Record<string, number | null>;
     });
-  }, [p]);
-  const levels = data.map((d) => d.level).filter((v): v is number => v != null);
+  }, [p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const levels = data.flatMap((d) => [d.level, ...others.map((n) => d[`w_${n}`] as number | null)]).filter((v): v is number => v != null);
   const lo = levels.length ? Math.max(0, Math.floor((Math.min(...levels) - 5) / 5) * 5) : 0;
   const hi = levels.length ? Math.min(100, Math.ceil((Math.max(...levels) + 5) / 5) * 5) : 100;
   const resetLabels = new Set(
     p.utilization.resets_inside.map((r) => data.find((b) => b.t <= r && r < b.t_end)?.label).filter(Boolean),
   );
+  const burnedRight = [
+    p.utilization.burned != null ? `all models +${fmtPts(p.utilization.burned)}` : null,
+    ...others.map((n) => {
+      const w = p.utilization.windows[n];
+      return w.burned != null ? `${w.label.split(' · ').pop()} +${fmtPts(w.burned)}` : null;
+    }),
+  ].filter(Boolean).join(' · ');
   return (
-    <Card title="7-day quota used" right={p.utilization.burned != null ? `+${fmtPts(p.utilization.burned)} this ${p.span}` : 'no readings'}
-      note={`The level Anthropic reports in the 7-day utilization header, at the end of each bucket (quantised to 1 point). The axis is fitted to ${lo}–${hi}% so the climb is visible. A vertical line marks a quota reset inside the period.`}>
+    <Card title="Quota used" right={burnedRight ? `${burnedRight} this ${p.span}` : 'no readings'}
+      note={`The level Anthropic reports in each utilization header, at the end of each bucket (quantised to 1 point). A per-model window is sent only on that model's replies, so its line starts at the first such reply. The axis is fitted to ${lo}–${hi}% so the climb is visible. A vertical line marks a quota reset inside the period.`}>
+      <Legend items={[{ color: C.util, label: '7-day · all models' },
+        ...others.map((n, i) => ({ color: WCOL[i % WCOL.length], label: p.utilization.windows[n].label }))]} />
       <div className="h-[200px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
@@ -384,11 +463,23 @@ function UtilChart({ p }: { p: Period }) {
             <YAxis {...axisProps} domain={[lo, hi]} allowDataOverflow tickFormatter={(v) => `${v}%`} width={40} />
             {[...resetLabels].map((l) => <ReferenceLine key={l as string} x={l as string} stroke={C.axis} />)}
             <Tooltip content={<ChartTip rows={[
-              { k: 'Used at end', v: (b: SeriesBucket) => fmtPct(b.util_last, 0), color: C.util },
-              { k: 'Burned in bucket', v: (b: SeriesBucket) => (b.util_burned == null ? 'no reading' : `+${fmtPts(b.util_burned)}`) },
+              { k: 'All models, used at end', v: (b: SeriesBucket) => fmtPct(b.util_last, 0), color: C.util },
+              { k: 'All models, burned', v: (b: SeriesBucket) => (b.util_burned == null ? 'no reading' : `+${fmtPts(b.util_burned)}`) },
+              ...others.flatMap((n, i) => [
+                { k: `${p.utilization.windows[n].label.split(' · ').pop()}, used at end`, v: (b: SeriesBucket) => fmtPct(b.util_w?.[n]?.last ?? null, 0), color: WCOL[i % WCOL.length] },
+                { k: `${p.utilization.windows[n].label.split(' · ').pop()}, burned`, v: (b: SeriesBucket) => (b.util_w?.[n]?.burned == null ? 'no reading' : `+${fmtPts(b.util_w[n].burned as number)}`) },
+              ]),
               { k: 'Fresh tokens', v: (b: SeriesBucket) => fmtTok(b.fresh) },
             ]} />} />
-            <Line type="stepAfter" dataKey="level" stroke={C.util} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            {/* Straight segments between bucket-end levels, so each window reads as a trendline.
+                (The old stepAfter drew the current bucket as a zero-width vertical tick, and two
+                windows' ticks landed on top of each other.) A dot marks every reading-bearing point. */}
+            <Line type="linear" name="7-day · all models" dataKey="level" stroke={C.util} strokeWidth={2}
+              dot={{ r: 2, fill: C.util, strokeWidth: 0 }} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
+            {others.map((n, i) => (
+              <Line key={n} type="linear" name={p.utilization.windows[n].label} dataKey={`w_${n}`} stroke={WCOL[i % WCOL.length]} strokeWidth={2}
+                dot={{ r: 2, fill: WCOL[i % WCOL.length], strokeWidth: 0 }} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
+            ))}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -697,6 +788,26 @@ function QuotaHistory({ q }: { q: Quota | undefined }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
+      {(q.window_history ?? []).length > 0 && (
+        <div className="mt-4">
+          <div className="text-[11px] text-muted uppercase tracking-wide mb-1">Other windows · peak per week (last 120 days)</div>
+          <table className="w-full text-xs">
+            <thead><tr className="text-faint text-left"><th className="font-normal py-1">Window</th><th className="font-normal">Week of</th><th className="font-normal text-right">Peak</th><th className="font-normal pl-4">Seen on</th></tr></thead>
+            <tbody>
+              {q.window_history.map((h) => (
+                <tr key={`${h.name}-${h.reset_at}`} className="border-t border-default">
+                  <td className="py-1 text-secondary">{h.name}{h.is_current ? ' (current)' : ''}</td>
+                  <td className="text-muted">{fmtTime(h.start, { month: 'short', day: 'numeric' })}</td>
+                  <td className="text-right tabular-nums" style={{ color: h.peak_utilization >= 1 ? STATUS.critical : undefined }}>
+                    {fmtPct(h.peak_utilization, 0)}{h.peak_utilization >= 1 ? ' limit' : ''}
+                  </td>
+                  <td className="pl-4 text-muted">{h.models.map((m) => m.replace('claude-', '')).join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Card>
   );
 }
@@ -726,6 +837,51 @@ function HeadersCard() {
   );
 }
 
+const fmtMs = (ms: number | null | undefined) =>
+  ms == null ? '—' : ms >= 10_000 ? `${(ms / 1000).toFixed(0)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+
+function SpeedCard({ p }: { p: Period }) {
+  const sp = p.speed;
+  const stops = p.mix.filter((m) => m.k === 'stop_reason').sort((a, b) => b.n - a.n);
+  const aborted = sp?.models.reduce((a, m) => a + m.client_aborted, 0) ?? 0;
+  return (
+    <Card title="Speed" right={sp?.timed_requests ? `${fmtInt(sp.timed_requests)} of ${fmtInt(sp.ok_requests)} requests timed` : 'no timed requests'}
+      note="Timed by the gateway's own clock, streaming requests only. First byte = from the request leaving until Anthropic's reply starts (queueing plus reading the prompt). Total = until the last byte. Output rate = output tokens ÷ time after the first byte. Timing is recorded from Nov 16, 2026; earlier requests have none.">
+      {!sp?.models.length ? (
+        <div className="text-xs text-muted">No timed requests in this period.</div>
+      ) : (
+        <table className="w-full text-xs tabular-nums">
+          <thead>
+            <tr className="text-faint text-right">
+              <th className="font-normal text-left py-1">Model</th><th className="font-normal">Requests</th>
+              <th className="font-normal">First byte p50</th><th className="font-normal">p90</th>
+              <th className="font-normal">Total p50</th><th className="font-normal">p90</th><th className="font-normal">Longest</th>
+              <th className="font-normal">Output rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sp.models.map((m) => (
+              <tr key={m.model} className="border-t border-default text-right text-primary">
+                <td className="text-left py-1 text-secondary">{m.model.replace('claude-', '')}</td>
+                <td>{fmtInt(m.requests)}</td>
+                <td>{fmtMs(m.ttfb_p50_ms)}</td><td>{fmtMs(m.ttfb_p90_ms)}</td>
+                <td>{fmtMs(m.duration_p50_ms)}</td><td>{fmtMs(m.duration_p90_ms)}</td><td>{fmtMs(m.duration_max_ms)}</td>
+                <td>{m.output_tokens_per_s != null ? `${Math.round(m.output_tokens_per_s)} tok/s` : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {stops.length > 0 && (
+        <div className="text-xs text-muted mt-3">
+          Replies ended by: <span className="text-primary">{stops.map((m) => `${m.v.replace(/_/g, ' ')} ${fmtInt(m.n)}`).join(' · ')}</span>
+          {aborted > 0 && <span className="text-amber-400"> · {aborted} cut off by the client</span>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function DataNotes({ p }: { p: Period }) {
   const mix = (k: string) => p.mix.filter((m) => m.k === k).sort((a, b) => b.n - a.n);
   const line = (k: string) => mix(k).map((m) => `${m.v} ${fmtInt(m.n)}`).join(' · ') || '—';
@@ -741,6 +897,8 @@ function DataNotes({ p }: { p: Period }) {
         <div><dt className="text-faint">Busiest minute</dt><dd className="text-primary">{p.peak_minute ? `${p.peak_minute.requests} requests at ${fmtWhen(p.peak_minute.at)}` : '—'}</dd></div>
         <div><dt className="text-faint">Server tools</dt><dd className="text-primary">
           {p.server_tools.reporting_rows ? `${fmtInt(p.server_tools.web_search)} web searches · ${fmtInt(p.server_tools.web_fetch)} fetches` : 'not reported'}</dd></div>
+        <div><dt className="text-faint">Claude Code version</dt><dd className="text-primary">{line('client_version')}</dd></div>
+        <div><dt className="text-faint">Effort setting</dt><dd className="text-primary">{line('effort')}</dd></div>
         <div><dt className="text-faint">Time zone</dt><dd className="text-primary">{p.tz}</dd></div>
       </dl>
     </Card>
@@ -813,6 +971,7 @@ export default function UsagePage() {
             <PromptChart p={p} />
             <ErrorsCard p={p} />
           </div>
+          <SpeedCard p={p} />
           <BreakdownTable title="By project" rows={p.projects} nameKey="project" />
           <SeriesTable p={p} />
         </>

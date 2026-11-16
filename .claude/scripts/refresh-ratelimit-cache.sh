@@ -79,7 +79,28 @@ r7 AS (
   ORDER BY timestamp DESC LIMIT 1),
 cur AS (
   SELECT raw_headers h, unified_representative_claim c, unified_status s, timestamp t
-  FROM api_requests ORDER BY timestamp DESC LIMIT 1)
+  FROM api_requests ORDER BY timestamp DESC LIMIT 1),
+-- 2026-11-16: every OTHER live quota window, named by its headers and not by this script.
+-- Fable requests carry a second weekly window (anthropic-ratelimit-unified-7d_oi-*) that the
+-- CLI's rate_limits payload does not include and that hit 100% in 2026-09 unseen. 'scope' is
+-- the one model family whose replies carried the window, when there is exactly one.
+ow AS (
+  SELECT w, rs, max(u) u, max(t) t,
+         CASE WHEN count(DISTINCT fam) = 1 THEN min(fam) ELSE w END scope
+  FROM (
+    SELECT a.timestamp t, split_part(replace(a.model, 'claude-', ''), '-', 1) fam,
+           substring(e.k from '^anthropic-ratelimit-unified-(.+)-utilization\$') w,
+           e.v::float u,
+           to_timestamp((a.raw_headers->>(replace(e.k, '-utilization', '-reset')))::bigint) rs
+    FROM api_requests a, LATERAL jsonb_each_text(a.raw_headers) e(k, v)
+    WHERE a.timestamp > now() - interval '8 days'
+      AND e.k ~ '^anthropic-ratelimit-unified-.+-utilization\$'
+      AND e.k NOT IN ('anthropic-ratelimit-unified-7d-utilization',
+                      'anthropic-ratelimit-unified-5h-utilization',
+                      'anthropic-ratelimit-unified-overage-utilization')
+      AND e.v ~ '^[0-9]+(\\.[0-9]+)?\$'
+      AND (a.raw_headers->>(replace(e.k, '-utilization', '-reset'))) ~ '^[0-9]+\$'
+  ) x WHERE rs > now() GROUP BY w, rs)
 SELECT json_build_object(
   'five_hour', (SELECT json_build_object(
         'utilization', u, 'reset_epoch', extract(epoch FROM r)::bigint,
@@ -92,6 +113,10 @@ SELECT json_build_object(
         'status', h->>'anthropic-ratelimit-unified-overage-status',
         'utilization', h->>'anthropic-ratelimit-unified-overage-utilization',
         'reset_epoch', (h->>'anthropic-ratelimit-unified-overage-reset')::bigint) FROM cur),
+  'windows', (SELECT COALESCE(json_agg(json_build_object(
+        'name', w, 'scope', scope, 'utilization', u,
+        'reset_epoch', extract(epoch FROM rs)::bigint,
+        'observed_epoch', extract(epoch FROM t)::bigint) ORDER BY u DESC), '[]'::json) FROM ow),
   'representative_claim', (SELECT c FROM cur),
   'unified_status', (SELECT s FROM cur),
   'latest_epoch', (SELECT extract(epoch FROM t)::bigint FROM cur),
