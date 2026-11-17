@@ -66,9 +66,16 @@ ALFRED_DIR="$PROJECT_DIR/alfred"
 # One dropped suffix; four downstream symptoms that each looked like its own bug.
 # ── MODEL FALLBACK CASCADE (2026-09-04) ─────────────────────────────────────
 # Ordered best-first. Every OPUS/SONNET entry keeps the [1m] suffix for the reason above.
-# Exception: Fable 5.x is 1M-native and is reported bare, so its entry is bare (see below).
+# Fable 5.2 is NOT in the cascade (removed 2026-11-17, Sir: "make Opus the cascade head").
+# Fable replies carry a SECOND weekly quota (header family 7d_oi) that the all-model 7d does
+# not show. On 2026-11-16 the estate took it from 0% to 60% in about four hours on Fable,
+# and Sir moved every lane except Fleming back to Opus 5.5. A Fable entry anywhere in this
+# list would be a fallback that silently spends that quota, so it is gone, not just demoted.
+# To run one lane on Fable: aion-lane-restart.sh <key> --model claude-fable-5-2 --yes.
+# The cold launcher has no per-lane model, so a full relaunch puts Fleming on Opus as well.
+# If Fable ever returns, its id goes in BARE (no [1m]); the notes below say why.
 AION_MODEL_CASCADE=(
-    # Fable 5.2 (2026-11-16, Sir's directive). The ONE entry WITHOUT the [1m] suffix, on purpose.
+    # (Retired head, kept for the record.) Fable 5.2 (2026-11-16). The ONE entry WITHOUT the [1m] suffix, on purpose.
     # Requires Claude Code >= 2.1.321 (changelog: "Added Claude Fable 5.2 (`claude-fable-5-2`) ...
     # 1M context"). Measured with 2.1.325 through the :9800 proxy: asking for
     # `claude-fable-5-2[1m]` OR the bare id is served AND REPORTED as bare `claude-fable-5-2`
@@ -77,7 +84,7 @@ AION_MODEL_CASCADE=(
     # launch -> a permanent "CASCADE FELL BACK" warning that nobody would read. The bare id is
     # correct: Fable's 1M is NATIVE, and jicm-gate.sh exempts *fable-5* from the suffix audit.
     # On a CLI older than 2.1.321 this id is unknown and the cascade falls back to Opus 5.5 loudly.
-    "claude-fable-5-2"
+    # "claude-fable-5-2"   <- removed 2026-11-17; see the block above the array.
     # Opus 5.5 (2026-09-24). Its 1M window is NATIVE — the migration guide is explicit:
     # "No context-window beta header is needed. The 1M token context window is the default,
     # and a header sent for older models has no effect." The [1m] suffix is therefore
