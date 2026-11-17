@@ -205,11 +205,19 @@ _find_transcript() {
 }
 TDIR="$(jq -r '.transcript_path // empty' "$REG" 2>/dev/null | sed 's|/[^/]*$||')"
 TRANSCRIPT="$(_find_transcript "$SID" "$TDIR")"
-[[ -n "$TRANSCRIPT" ]] || _die "no transcript found for session $SID in any project dir — resuming it would start an empty session"
-if [[ -n "$TDIR" && "$TRANSCRIPT" != "$TDIR/"* ]]; then
+# --fresh resumes nothing, so a missing transcript must not block it. A session that never took a
+# turn writes NO transcript file: that is the normal state of the Protos fork seed, and it refused
+# the seed's own model change (2026-11-16, Opus 5.5 switch). No transcript = no conversation to
+# interrupt, so _idle_for reports it idle; the background-work check below still runs.
+if [[ -z "$TRANSCRIPT" ]]; then
+    [[ "$FRESH" -eq 1 ]] \
+        && _log "WARNING: no transcript for session ${SID:-<none>} — proceeding because --fresh resumes nothing (a session with no transcript has taken no turn)" \
+        || _die "no transcript found for session $SID in any project dir — resuming it would start an empty session"
+fi
+if [[ -n "$TRANSCRIPT" && -n "$TDIR" && "$TRANSCRIPT" != "$TDIR/"* ]]; then
     _log "NOTE: transcript is NOT where the registry says (registry: $TDIR) — using $TRANSCRIPT"
 fi
-_log "resolved live session: $SID ($(wc -c <"$TRANSCRIPT" | tr -d ' ') bytes)"
+[[ -n "$TRANSCRIPT" ]] && _log "resolved live session: $SID ($(wc -c <"$TRANSCRIPT" | tr -d ' ') bytes)"
 
 # --- 4. Capture the window's real launch command (single source of truth: the launcher wrote it).
 START_CMD="$("$TMUX_BIN" display -p -t "$SESSION_NAME:$WIN" '#{pane_start_command}' 2>/dev/null)"
@@ -356,7 +364,11 @@ fi
 # --- 6. Idle check. A respawn is a kill: whatever the lane is mid-turn is lost, and unlike a
 # --- threshold clear there is no urgency forcing our hand, so we wait rather than interrupt.
 _idle_for() {   # echo seconds since the transcript last grew
-    local m now; m="$(stat -f %m "$TRANSCRIPT" 2>/dev/null)" || { echo 0; return; }
+    local m now
+    # No transcript (only reachable under --fresh, see step 3): nothing to interrupt. The old
+    # `echo 0` here read as "busy forever" and would have timed the fresh path out after 180 s.
+    [[ -n "$TRANSCRIPT" ]] || { echo 99999; return; }
+    m="$(stat -f %m "$TRANSCRIPT" 2>/dev/null)" || { echo 0; return; }
     now="$(date +%s)"; echo $(( now - m ))
 }
 if [[ "$FORCE" -eq 0 ]]; then
