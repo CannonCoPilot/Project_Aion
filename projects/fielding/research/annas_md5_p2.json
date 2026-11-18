@@ -1,0 +1,2542 @@
+{
+ "made": "2026-11-06T09:21:22Z",
+ "method": "Anna's Archive search pages (annas-archive.gl/search?q=...) fetched same-origin inside one tab of the User's Chrome (claude-in-chrome) after that tab passed the anti-bot check; one query at a time, ~3 s apart; results parsed from the HTML-commented result rows (carousel rows skipped; rows after the 'partial matches' divider marked partial). Lookup only: nothing downloaded. Selection: priority 2 and rights not 'US public' from missing_leaders_books.json; annas_md5_p1.json and pipelines/sources/registry.json (works + excluded) checked first. Choice: same work, English, epub > PDF (ia scans carry a text layer) > mobi/azw3, then the listed edition year. Size and year are Anna's metadata, not verified on a title page.",
+ "items": [
+  {
+   "rank": 67,
+   "title": "Danish Apostle: The Diaries of Anthon H. Lund, 1890-1921",
+   "leader": "Anthon H. Lund",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Danish Apostle Diaries Anthon Lund",
+    "Anthon H. Lund diaries Hatch",
+    "Danish Apostle"
+   ],
+   "note": "Only Lund's own 1900/1907 pamphlets (hathi) and unrelated Danish titles."
+  },
+  {
+   "rank": 73,
+   "title": "Discourses of B. H. Roberts",
+   "leader": "B. H. Roberts",
+   "status": "found",
+   "md5": "9c13718cc7f3eb2b5136b38a83e693ed",
+   "ext": "pdf",
+   "size": "5.6MB",
+   "edition": "Discourses of B.H. Roberts of the First Council of the Seventy, Deseret Book, 1948",
+   "alternatives": [
+    {
+     "md5": "8c10d4eda3e7c95e488b794a9a862c36",
+     "ext": "pdf",
+     "size": "7.8MB",
+     "edition": "'Discourses of B.H Roberts', 1948, author 'Unknown'"
+    }
+   ],
+   "queries": [
+    "Discourses of B. H. Roberts"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 74,
+   "title": "Studies of the Book of Mormon",
+   "leader": "B. H. Roberts",
+   "status": "found",
+   "md5": "72cbca3e85a064c6f027e062a1591feb",
+   "ext": "epub",
+   "size": "14.6MB",
+   "edition": "Signature Books, 2017 e-book (foreword by Sterling M. McMurrin; Madsen ed.)",
+   "alternatives": [
+    {
+     "md5": "cd946123d386ef4980747092514af901",
+     "ext": "pdf",
+     "size": "26.7MB",
+     "edition": "University of Illinois Press, 1985 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Studies of the Book of Mormon Roberts"
+   ],
+   "note": "epub preferred over the 1985 first-edition scan; confirm the 2017 text matches 1985 (same Madsen edition)."
+  },
+  {
+   "rank": 75,
+   "title": "The Autobiography of B. H. Roberts",
+   "leader": "B. H. Roberts",
+   "status": "found",
+   "md5": "a866387712a8a84fa596288b4f8692e2",
+   "ext": "pdf",
+   "size": "16.8MB",
+   "edition": "Signature Books, Salt Lake City, 1990 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "The Autobiography of B. H. Roberts"
+   ],
+   "note": "Anna's title reads '(Volume 1)'; the 1990 Bergera edition is one volume, so check the file is complete."
+  },
+  {
+   "rank": 76,
+   "title": "Teach Ye Diligently",
+   "leader": "Boyd K. Packer",
+   "status": "found",
+   "md5": "8510b303b4b6b58d4b69a3197dfa819b",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book, 2004 (revised edition e-book)",
+   "alternatives": [
+    {
+     "md5": "9a932ff214d58d4dcaad24f80be00937",
+     "ext": "pdf",
+     "size": "17.8MB",
+     "edition": "Deseret Book 1975 first edition (ia scan)"
+    },
+    {
+     "md5": "a23eb6b3e82e3a3c4fda3d1893d4e222",
+     "ext": "pdf",
+     "size": "20.8MB",
+     "edition": "1991 printing (ia)"
+    }
+   ],
+   "queries": [
+    "Teach Ye Diligently Packer"
+   ],
+   "note": "The book was revised after 1975; epub is the later text. The 1975 scan is the listed edition."
+  },
+  {
+   "rank": 77,
+   "title": "The Holy Temple",
+   "leader": "Boyd K. Packer",
+   "status": "found",
+   "md5": "51d1e643a33df5715fbc3a7a7a98e1f4",
+   "ext": "epub",
+   "size": "0.6MB",
+   "edition": "Deseret Book, 2009 e-book",
+   "alternatives": [
+    {
+     "md5": "958f6bcce5b396a0c3920da73c0caa9c",
+     "ext": "pdf",
+     "size": "12.8MB",
+     "edition": "ia scan, no year in metadata"
+    },
+    {
+     "md5": "2b8f3a02892e20cbeec17e131e86bdc6",
+     "ext": "pdf",
+     "size": "2.7MB",
+     "edition": "'The holy temple', Salt Lake City 1982 (ia): small, likely the 1982 pamphlet, not the 1980 book"
+    }
+   ],
+   "queries": [
+    "The Holy Temple Packer"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 78,
+   "title": "That All May Be Edified",
+   "leader": "Boyd K. Packer",
+   "status": "found",
+   "md5": "9166e456329299a4b81bead18992a787",
+   "ext": "pdf",
+   "size": "13.1MB",
+   "edition": "Bookcraft, Salt Lake City, 1982 (ia scan): 'talks, sermons & commentary'",
+   "alternatives": [
+    {
+     "md5": "c9d60b295041976b38d10fa552e38825",
+     "ext": "pdf",
+     "size": "18.1MB",
+     "edition": "Deseret Book 2006 ('Blueprints for Building...' subtitle on Anna's)"
+    }
+   ],
+   "queries": [
+    "That All May Be Edified Packer"
+   ],
+   "note": "No epub found."
+  },
+  {
+   "rank": 79,
+   "title": "Let Not Your Heart Be Troubled",
+   "leader": "Boyd K. Packer",
+   "status": "found",
+   "md5": "f98adb3ef69fe7cd7ad74dc4a9ea42f6",
+   "ext": "pdf",
+   "size": "15.0MB",
+   "edition": "Salt Lake City, 1991 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "f374561f1f395fa24e258fd7fdd89da0",
+     "ext": "mobi",
+     "size": "1.2MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Let Not Your Heart Be Troubled Packer"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 80,
+   "title": "Things of the Soul",
+   "leader": "Boyd K. Packer",
+   "status": "found",
+   "md5": "9a90f560cd0d10847f8c21f821aeea11",
+   "ext": "pdf",
+   "size": "10.3MB",
+   "edition": "Salt Lake City, 1996 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "76e1fc28f54eb952068c0c88acae171f",
+     "ext": "mobi",
+     "size": "0.9MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Things of the Soul Packer"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 81,
+   "title": "Unpublished Revelations of the Prophets and Presidents of the Church (2 vols)",
+   "leader": "Brigham Young",
+   "status": "found",
+   "md5": "7b2d9ec3523e344a580484396c8f732f",
+   "ext": "pdf",
+   "size": "50.3MB",
+   "edition": "Collier's Publishing, 'Vol. 1', 1993",
+   "alternatives": [],
+   "queries": [
+    "Unpublished Revelations of the Prophets and Presidents Collier",
+    "Unpublished Revelations Collier volume"
+   ],
+   "note": "PARTIAL: vol. 1 only (Anna's: 'Vol. 1', 1993; the 1979 first printing not seen). Vol. 2 not found."
+  },
+  {
+   "rank": 82,
+   "title": "Brigham Young's Journals, 1832-1846 (BYU RSC transcription)",
+   "leader": "Brigham Young",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Brigham Young journals 1832-1846",
+    "Brigham Young's journals Religious Studies Center"
+   ],
+   "note": "Only Leland Nelson's 'The Journal of Brigham' (Council Press 1980, fce9cdc58fbbcc8f5c4eaa0273c1e558), a different compilation. The item notes the RSC text is free at rsc.byu.edu."
+  },
+  {
+   "rank": 83,
+   "title": "Mormon Doctrine, 1st edition",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "63fc10f8c07e5323349ccf9eb6a93558",
+   "ext": "pdf",
+   "size": "62.2MB",
+   "edition": "Bookcraft, Salt Lake City, 1958 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Mormon Doctrine McConkie 1958",
+    "Mormon Doctrine McConkie Bookcraft first edition"
+   ],
+   "note": "The held 0dd5dffd... is the 1966 2nd ed. Other copies listed are 1966/1976/1979 printings (a3ba2f47, b63006cc, ce17df52, bced2ade, 7101087c). Item note: one edition per work, User decision before fetch."
+  },
+  {
+   "rank": 84,
+   "title": "Doctrines of the Restoration: Sermons and Writings of Bruce R. McConkie",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "e34c0f016377b2aa1eb0d68cec916959",
+   "ext": "pdf",
+   "size": "22.6MB",
+   "edition": "Bookcraft, Salt Lake City, 1989 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Doctrines of the Restoration McConkie"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 85,
+   "title": "Sermons and Writings of Bruce R. McConkie",
+   "leader": "Bruce R. McConkie",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Sermons and Writings of Bruce R. McConkie",
+    "Sermons and Writings of Bruce R. McConkie Deseret Book 1998"
+   ],
+   "note": "Only Doctrines of Salvation (J. F. Smith) and Doctrines of the Restoration (rank 84) hit. The item notes it may be a reissue of Doctrines of the Restoration."
+  },
+  {
+   "rank": 88,
+   "title": "Pure in Heart",
+   "leader": "Dallin H. Oaks",
+   "status": "found",
+   "md5": "76b88a90a58104c0fd5e8c25dbdd0cb8",
+   "ext": "pdf",
+   "size": "8.1MB",
+   "edition": "Bookcraft, Salt Lake City, 1988 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "7d03c45888d6f3d2e5484551ba77366a",
+     "ext": "mobi",
+     "size": "0.5MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Pure in Heart Oaks"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 89,
+   "title": "The Lord's Way",
+   "leader": "Dallin H. Oaks",
+   "status": "found",
+   "md5": "38a8dfcb465e049c534d1b785d20aee4",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book, 2014 e-book",
+   "alternatives": [
+    {
+     "md5": "e890aa3ebf4a3dbb8d522bcae14a20b9",
+     "ext": "pdf",
+     "size": "15.0MB",
+     "edition": "Salt Lake City, 1991 (ia scan)"
+    },
+    {
+     "md5": "2ff6cc6e0080b7648fac7a1d76b50c53",
+     "ext": "pdf",
+     "size": "13.2MB",
+     "edition": "Deseret Book 1991 (ia; Anna's title 'In the lord's way')"
+    }
+   ],
+   "queries": [
+    "The Lord's Way Oaks"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 90,
+   "title": "With Full Purpose of Heart",
+   "leader": "Dallin H. Oaks",
+   "status": "found",
+   "md5": "f432c88d8c0cc87d2da2c96bf9f20eca",
+   "ext": "pdf",
+   "size": "10.0MB",
+   "edition": "Bookcraft, Salt Lake City, 2002 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "With Full Purpose of Heart Oaks"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 91,
+   "title": "Life's Lessons Learned",
+   "leader": "Dallin H. Oaks",
+   "status": "found",
+   "md5": "95ece0fc8db57ba83decc9af3adec8e9",
+   "ext": "epub",
+   "size": "1.1MB",
+   "edition": "Deseret Book, 2013 e-book",
+   "alternatives": [
+    {
+     "md5": "67518048708d9da6fb119f0a77b01900",
+     "ext": "pdf",
+     "size": "5.9MB",
+     "edition": "Deseret Book 2011 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Life's Lessons Learned Oaks"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 92,
+   "title": "Increase in Learning",
+   "leader": "David A. Bednar",
+   "status": "found",
+   "md5": "ccb0a16b7f4c97c83df066dad11dabc9",
+   "ext": "epub",
+   "size": "0.6MB",
+   "edition": "Deseret Book, 2011",
+   "alternatives": [],
+   "queries": [
+    "Increase in Learning Bednar"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 93,
+   "title": "Act in Doctrine",
+   "leader": "David A. Bednar",
+   "status": "found",
+   "md5": "745c4acb3414ac5df1ff0fe123fa0987",
+   "ext": "epub",
+   "size": "0.8MB",
+   "edition": "Deseret Book, 2012",
+   "alternatives": [
+    {
+     "md5": "30743fd4746c6573d3f2a489590fc0ed",
+     "ext": "pdf",
+     "size": "7.2MB",
+     "edition": "2012 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Act in Doctrine Bednar"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 94,
+   "title": "Power to Become",
+   "leader": "David A. Bednar",
+   "status": "found",
+   "md5": "e0256282a152f693ab690b8de792ef8a",
+   "ext": "epub",
+   "size": "1.2MB",
+   "edition": "Deseret Book, 2014",
+   "alternatives": [
+    {
+     "md5": "5855e7f2d380a879b3707ae0d0850180",
+     "ext": "pdf",
+     "size": "8.7MB",
+     "edition": "2014 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Power to Become Bednar"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 96,
+   "title": "Cherished Experiences from the Writings of President David O. McKay",
+   "leader": "David O. McKay",
+   "status": "found",
+   "md5": "e510a8c8c4c6d959e5606947167cc804",
+   "ext": "pdf",
+   "size": "8.1MB",
+   "edition": "Bookcraft?, Salt Lake City, 1955 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "3c9d6b38ffeef180a8056a3368656a5d",
+     "ext": "pdf",
+     "size": "10.8MB",
+     "edition": "1955 (ia; sparse metadata)"
+    }
+   ],
+   "queries": [
+    "Cherished Experiences David O. McKay"
+   ],
+   "note": "Two 1955 ia scans; the chosen one carries full title + publisher metadata."
+  },
+  {
+   "rank": 97,
+   "title": "Pathways to Happiness",
+   "leader": "David O. McKay",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Pathways to Happiness McKay",
+    "Pathways to Happiness David O. McKay"
+   ],
+   "note": "No title match in 40 rows of either query."
+  },
+  {
+   "rank": 98,
+   "title": "Treasures of Life",
+   "leader": "David O. McKay",
+   "status": "found",
+   "md5": "24e75dd61afe9ce1fd9d05dd4e55efa7",
+   "ext": "pdf",
+   "size": "27.4MB",
+   "edition": "Deseret Book, Salt Lake City, 1962 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Treasures of Life McKay"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 99,
+   "title": "True to the Faith",
+   "leader": "David O. McKay",
+   "status": "found",
+   "md5": "f44b4f483687721f558638d9665412e1",
+   "ext": "pdf",
+   "size": "14.6MB",
+   "edition": "Salt Lake City, 1966 (ia scan): 'True to the faith, from the sermons and discourses...'",
+   "alternatives": [],
+   "queries": [
+    "True to the Faith David O. McKay"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 100,
+   "title": "Man May Know for Himself: Teachings of President David O. McKay",
+   "leader": "David O. McKay",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Man May Know for Himself McKay",
+    "Man May Know for Himself Teachings of President David O. McKay Middlemiss"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 101,
+   "title": "Steppingstones to an Abundant Life",
+   "leader": "David O. McKay",
+   "status": "found",
+   "md5": "4b0c907182007b031f94262f26eb273d",
+   "ext": "pdf",
+   "size": "18.6MB",
+   "edition": "Salt Lake City, 1971 (ia scan; 'Stepping stones to an abundant life')",
+   "alternatives": [],
+   "queries": [
+    "Steppingstones to an Abundant Life McKay"
+   ],
+   "note": "Listed under partial matches (title spelled 'Stepping stones')."
+  },
+  {
+   "rank": 102,
+   "title": "The Discourses of Eliza R. Snow",
+   "leader": "Eliza R. Snow",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Discourses of Eliza R. Snow",
+    "Eliza R. Snow discourses Church Historian"
+   ],
+   "note": "As the item notes: online only (Church Historian's Press), not on Anna's."
+  },
+  {
+   "rank": 103,
+   "title": "Cross Fire: The Eight Years with Eisenhower",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "83623a6dd05b1ad2fcf10a6585fbebde",
+   "ext": "pdf",
+   "size": "34.5MB",
+   "edition": "Doubleday, Garden City N.Y., 1962 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "fb68abf029a8146e59299ab64ae6faff",
+     "ext": "pdf",
+     "size": "37.9MB",
+     "edition": "Greenwood reprint, Westport Conn., 1976 (ia)"
+    }
+   ],
+   "queries": [
+    "Cross Fire Eight Years with Eisenhower Benson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 104,
+   "title": "The Red Carpet",
+   "leader": "Ezra Taft Benson",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "The Red Carpet Benson",
+    "Red Carpet Ezra Taft Benson socialism"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 105,
+   "title": "Title of Liberty",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "313581c17cc8b55593c1d2c3fe016e31",
+   "ext": "pdf",
+   "size": "13.7MB",
+   "edition": "Deseret Book, 1964 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Title of Liberty Benson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 106,
+   "title": "An Enemy Hath Done This",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "32f5d37a51aa6b405a6b246ce3d1755b",
+   "ext": "pdf",
+   "size": "20.3MB",
+   "edition": "Parliament Publishers, Salt Lake City, 1969 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "ddd625273cb2d2c26809f3a69aba8ef2",
+     "ext": "pdf",
+     "size": "23.2MB",
+     "edition": "Parliament Publishers 1969 (ia, second scan)"
+    }
+   ],
+   "queries": [
+    "An Enemy Hath Done This Benson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 107,
+   "title": "This Nation Shall Endure",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "d4e2e387a211a3807f2ceb232c00d210",
+   "ext": "epub",
+   "size": "1.2MB",
+   "edition": "Deseret Book (e-book; Anna's year 1977)",
+   "alternatives": [
+    {
+     "md5": "7ab3d4ef634b3b5ef784fb70e618fd31",
+     "ext": "pdf",
+     "size": "11.4MB",
+     "edition": "Deseret Book 1977 (ia scan)"
+    }
+   ],
+   "queries": [
+    "This Nation Shall Endure Benson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 108,
+   "title": "Come unto Christ",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "8f7ee951704373fef8d05bace0bddd6a",
+   "ext": "pdf",
+   "size": "7.6MB",
+   "edition": "Deseret Book, Salt Lake City, 1983 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Come unto Christ Benson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 109,
+   "title": "A Witness and a Warning",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "a3b03a6bcbb325026face87fa4d092f5",
+   "ext": "epub",
+   "size": "0.1MB",
+   "edition": "Deseret Book (Anna's year 1988)",
+   "alternatives": [
+    {
+     "md5": "286a7952c3fb068aec278ce6ee3f35e5",
+     "ext": "pdf",
+     "size": "3.6MB",
+     "edition": "Deseret Book, 1999 printing (ia scan)"
+    },
+    {
+     "md5": "bc5432f224aebc614f07581f92ad2e03",
+     "ext": "mobi",
+     "size": "0.3MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "A Witness and a Warning Benson"
+   ],
+   "note": "epub is only 0.1MB: check it is the whole book."
+  },
+  {
+   "rank": 112,
+   "title": "The Journals of George Q. Cannon: Hawaiian Mission, 1850-1854",
+   "leader": "George Q. Cannon",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Journals of George Q. Cannon Hawaiian Mission",
+    "George Q. Cannon journals Hawaiian Mission 1850-1854 Orton"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 113,
+   "title": "Truth Restored: A Short History of the Church",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "bf079cb69a45af0ded8293b193972426",
+   "ext": "pdf",
+   "size": "16.1MB",
+   "edition": "Salt Lake City, 1969 (ia scan): 'Truth restored; a history of the Church...' (earliest found; the 1947 edition not seen)",
+   "alternatives": [
+    {
+     "md5": "95b2bb78a4797bbb29412eb94884d91a",
+     "ext": "pdf",
+     "size": "9.1MB",
+     "edition": "1979 revised edition (ia)"
+    },
+    {
+     "md5": "77479926d8c942b17c5d1cdc91abde20",
+     "ext": "pdf",
+     "size": "6.5MB",
+     "edition": "Church, 1972 (ia)"
+    },
+    {
+     "md5": "7ddbaf672012680cb65698566a699fc2",
+     "ext": "pdf",
+     "size": "44.3MB",
+     "edition": "1990 printing (ia)"
+    }
+   ],
+   "queries": [
+    "Truth Restored Hinckley"
+   ],
+   "note": "Edition choice (1969 vs the 1979 revision) is the User's; no 1947 printing on Anna's."
+  },
+  {
+   "rank": 114,
+   "title": "Be Thou an Example",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "7f398c930bb75a7b5f114bd3bb344c98",
+   "ext": "pdf",
+   "size": "7.7MB",
+   "edition": "Deseret Book, Salt Lake City, 1981 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "7d70aa278af5e5bcd4e0a55cf267dcac",
+     "ext": "epub",
+     "size": "3.4MB",
+     "edition": "zlib epub titled 'Be Thou an Example (Hinckley).p', no year/publisher: looks like a PDF conversion"
+    },
+    {
+     "md5": "21243ae6c8c60127f7151b226f0df045",
+     "ext": "mobi",
+     "size": "0.6MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Be Thou an Example Hinckley"
+   ],
+   "note": "PDF chosen over the epub because the epub's metadata suggests a PDF conversion of unknown quality."
+  },
+  {
+   "rank": 115,
+   "title": "Faith: The Essence of True Religion",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "1c664b55c6963b92112bb799af932d3e",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book (Anna's year 1989)",
+   "alternatives": [
+    {
+     "md5": "104ab11353f85aa078f2c9c2b3761da6",
+     "ext": "pdf",
+     "size": "7.9MB",
+     "edition": "Deseret Book 1989 (ia scan)"
+    },
+    {
+     "md5": "b60c6ae3dc1bc6596f75750484e57b7f",
+     "ext": "mobi",
+     "size": "0.5MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Faith the Essence of True Religion Hinckley"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 116,
+   "title": "Way to Be! Nine Ways to Be Happy and Make Something of Your Life",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "668e06a610710cc4de281e6c58d191d3",
+   "ext": "pdf",
+   "size": "4.8MB",
+   "edition": "Simon & Schuster, New York, 2002 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "a5a1dbc29fb805e2b0845b11733ad57c",
+     "ext": "epub",
+     "size": "2.9MB",
+     "edition": "Simon & Schuster 2009, retitled 'Way to Be!: 9 Rules For Living the Good Life' (no language tag)"
+    }
+   ],
+   "queries": [
+    "Way to Be Nine Ways to Be Happy Hinckley"
+   ],
+   "note": "PDF chosen: it is the listed 2002 edition; the epub is a later retitled printing, same text not confirmed."
+  },
+  {
+   "rank": 118,
+   "title": "On the Potter's Wheel: The Diaries of Heber C. Kimball",
+   "leader": "Heber C. Kimball",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "On the Potter's Wheel Heber C. Kimball",
+    "Diaries of Heber C. Kimball Stanley Kimball"
+   ],
+   "note": "Only the 1840/1882 'Journal of Heber C. Kimball' (PD, a different book). Item note: free on archive.org (OnThePottersWheelHeberKimball)."
+  },
+  {
+   "rank": 119,
+   "title": "To Draw Closer to God",
+   "leader": "Henry B. Eyring",
+   "status": "found",
+   "md5": "188e6140ed724bc978e3b9236ee9e925",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book (Anna's year 2004)",
+   "alternatives": [
+    {
+     "md5": "225e2d197b860bcd5dd2b650ec61e371",
+     "ext": "pdf",
+     "size": "8.2MB",
+     "edition": "Deseret Book 2004 (ia scan)"
+    },
+    {
+     "md5": "f5d65e70369f273024bc81697d9abaae",
+     "ext": "mobi",
+     "size": "0.7MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "To Draw Closer to God Eyring"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 120,
+   "title": "That We Might Have Joy",
+   "leader": "Howard W. Hunter",
+   "status": "found",
+   "md5": "9c380c6ec0e87ea8c6dd81e7fd651903",
+   "ext": "pdf",
+   "size": "8.8MB",
+   "edition": "Bookcraft, Salt Lake City, 1994 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "That We Might Have Joy Hunter"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 121,
+   "title": "Eternal Quest",
+   "leader": "Hugh B. Brown",
+   "status": "found",
+   "md5": "9b6f69b232fcec0b859c53560b538a5c",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book (Anna's year 1956)",
+   "alternatives": [
+    {
+     "md5": "4caebca1c5472e5cc1e91f177948fb90",
+     "ext": "pdf",
+     "size": "17.7MB",
+     "edition": "Bookcraft, Salt Lake City, 1956 (ia scan)"
+    },
+    {
+     "md5": "eea8b56450462f696ecd8550a50ef0b2",
+     "ext": "pdf",
+     "size": "1.1MB",
+     "edition": "Deseret Book (zlib; small PDF)"
+    }
+   ],
+   "queries": [
+    "Eternal Quest Hugh B. Brown"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 122,
+   "title": "Continuing the Quest",
+   "leader": "Hugh B. Brown",
+   "status": "found",
+   "md5": "4557f9bf2172ede76a59282936e61854",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book (Anna's year 1961)",
+   "alternatives": [],
+   "queries": [
+    "Continuing the Quest Hugh B. Brown"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 123,
+   "title": "The Abundant Life",
+   "leader": "Hugh B. Brown",
+   "status": "found",
+   "md5": "0ce287655ddb35c27cc8835167e9cb18",
+   "ext": "pdf",
+   "size": "15.5MB",
+   "edition": "Bookcraft, 1965 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "e821505fcd1a0be35aaa043243aadf7d",
+     "ext": "pdf",
+     "size": "15.7MB",
+     "edition": "Bookcraft, 1965 (ia, second scan)"
+    }
+   ],
+   "queries": [
+    "The Abundant Life Hugh B. Brown"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 124,
+   "title": "An Abundant Life: The Memoirs of Hugh B. Brown",
+   "leader": "Hugh B. Brown",
+   "status": "found",
+   "md5": "a3a15e37f3838bca6e0a1cd5e30650d4",
+   "ext": "pdf",
+   "size": "10.3MB",
+   "edition": "Signature Books, Salt Lake City, 1988 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "The Abundant Life Hugh B. Brown",
+    "An Abundant Life Memoirs of Hugh B. Brown"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 126,
+   "title": "Our Lord of the Gospels",
+   "leader": "J. Reuben Clark, Jr.",
+   "status": "found",
+   "md5": "da23f1b07d276da594eb1cfa2b1076dc",
+   "ext": "pdf",
+   "size": "48.5MB",
+   "edition": "Deseret Book, Salt Lake City, 1957 printing (ia scan): 'a harmony of the Gospels'",
+   "alternatives": [
+    {
+     "md5": "a3dd376a5f37e0baa01332ce4b25c2b3",
+     "ext": "pdf",
+     "size": "33.2MB",
+     "edition": "1954 (ia; author 'Unknown'): the listed first-edition year"
+    }
+   ],
+   "queries": [
+    "Our Lord of the Gospels Clark"
+   ],
+   "note": "The 1954 copy matches the listed year but has thin metadata; check which is complete."
+  },
+  {
+   "rank": 127,
+   "title": "Stand Fast by Our Constitution",
+   "leader": "J. Reuben Clark, Jr.",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Stand Fast by Our Constitution Clark",
+    "Stand Fast by Our Constitution J. Reuben Clark"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 128,
+   "title": "J. Reuben Clark: Selected Papers (3 vols)",
+   "leader": "J. Reuben Clark, Jr.",
+   "status": "ambiguous",
+   "md5": "2d3e42ae60085ec683846482b832e5f2",
+   "ext": "pdf",
+   "size": "22.7MB",
+   "edition": "'J. Reuben Clark: Selected papers on Americanism and national affairs', Provo: BYU Press (ia scan; Anna's year 1980, authors listed as Fox, Quinn)",
+   "alternatives": [
+    {
+     "md5": "61acc666ec95e22aa50ae5041959b8ab",
+     "ext": "pdf",
+     "size": "38.4MB",
+     "edition": "same title, second ia scan"
+    }
+   ],
+   "queries": [
+    "J. Reuben Clark Selected Papers Yarn",
+    "Selected Papers on Religion Education and Youth Clark",
+    "J. Reuben Clark Selected Papers International Affairs"
+   ],
+   "note": "PARTIAL and metadata suspect: only the Americanism and National Affairs volume (Yarn ed., BYU Press; Anna's 1980 date and Fox/Quinn authorship look like merged metadata from Fox's 'The Public Years'). The Religion/Education/Youth and International Affairs volumes not found. Check the title page."
+  },
+  {
+   "rank": 129,
+   "title": "Reach Up for the Light",
+   "leader": "James E. Faust",
+   "status": "found",
+   "md5": "e5660bfd4ee01103d340f29a0707a415",
+   "ext": "mobi",
+   "size": "0.5MB",
+   "edition": "2017 e-book (Deseret Book)",
+   "alternatives": [],
+   "queries": [
+    "Reach Up for the Light Faust",
+    "Reach Up for the Light James E. Faust"
+   ],
+   "note": "Only a mobi; no 1990 scan or epub."
+  },
+  {
+   "rank": 130,
+   "title": "Finding Light in a Dark World",
+   "leader": "James E. Faust",
+   "status": "found",
+   "md5": "dccb3c1594a97a08798a776183ddeb67",
+   "ext": "mobi",
+   "size": "0.5MB",
+   "edition": "2017 e-book",
+   "alternatives": [],
+   "queries": [
+    "Finding Light in a Dark World Faust",
+    "Finding Light in a Dark World James E. Faust 1995"
+   ],
+   "note": "Only a mobi; no 1995 scan or epub."
+  },
+  {
+   "rank": 131,
+   "title": "In the Strength of the Lord: The Life and Teachings of James E. Faust",
+   "leader": "James E. Faust",
+   "status": "found",
+   "md5": "1eb1f3ba65b8584715b60827a1b5f721",
+   "ext": "pdf",
+   "size": "30.5MB",
+   "edition": "Deseret Book, Salt Lake City, 1999 (ia scan; James P. Bell)",
+   "alternatives": [],
+   "queries": [
+    "In the Strength of the Lord Faust"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 135,
+   "title": "Sunday Night Talks by Radio",
+   "leader": "James E. Talmage",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Sunday Night Talks by Radio Talmage",
+    "James E. Talmage radio talks 1931"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 136,
+   "title": "However Long and Hard the Road",
+   "leader": "Jeffrey R. Holland",
+   "status": "found",
+   "md5": "62e53878dc5fbb2faa6516f95e094d8e",
+   "ext": "pdf",
+   "size": "13.6MB",
+   "edition": "Deseret Book, 1985 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "996f8609a0a723e2c5a90b8f87ee71e2",
+     "ext": "mobi",
+     "size": "0.5MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "However Long and Hard the Road Holland"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 137,
+   "title": "Trusting Jesus",
+   "leader": "Jeffrey R. Holland",
+   "status": "found",
+   "md5": "c2480c65c1a5ec26d9584f7239f7635f",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book, 2009 e-book",
+   "alternatives": [
+    {
+     "md5": "881a0d0eeefc567d851dcf192e670d00",
+     "ext": "pdf",
+     "size": "8.6MB",
+     "edition": "Deseret Book 2003 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Trusting Jesus Holland"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 138,
+   "title": "Broken Things to Mend",
+   "leader": "Jeffrey R. Holland",
+   "status": "found",
+   "md5": "974448453ff6951b9faac9dacb92641e",
+   "ext": "epub",
+   "size": "0.9MB",
+   "edition": "Deseret Book, 2008",
+   "alternatives": [
+    {
+     "md5": "7f350b5f20e452da9e524a17edc3ba0c",
+     "ext": "pdf",
+     "size": "10.0MB",
+     "edition": "2008 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Broken Things to Mend Holland"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 139,
+   "title": "For Times of Trouble: Spiritual Solace from the Psalms",
+   "leader": "Jeffrey R. Holland",
+   "status": "found",
+   "md5": "39a57dbbf2a05e720bc048d1e64b9cb1",
+   "ext": "epub",
+   "size": "1.6MB",
+   "edition": "Deseret Book, Salt Lake City, 2012",
+   "alternatives": [
+    {
+     "md5": "94e8b2c6ca338d8f7af175b096d40f46",
+     "ext": "epub",
+     "size": "1.9MB",
+     "edition": "Deseret Book 2012 (zlib)"
+    },
+    {
+     "md5": "748ac431734b992c49559b3d0d679cdb",
+     "ext": "pdf",
+     "size": "2.5MB",
+     "edition": "Deseret Book 2012 (zlib)"
+    }
+   ],
+   "queries": [
+    "For Times of Trouble Holland"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 140,
+   "title": "To My Friends: Messages of Counsel and Comfort",
+   "leader": "Jeffrey R. Holland",
+   "status": "found",
+   "md5": "73d3456d5ca94dc16bc6e609c98af974",
+   "ext": "epub",
+   "size": "4.4MB",
+   "edition": "Deseret Book (Anna's year 2017)",
+   "alternatives": [
+    {
+     "md5": "babbf2c088e8483492879ba54cb63f67",
+     "ext": "pdf",
+     "size": "12.4MB",
+     "edition": "Deseret Book 2014 (ia scan)"
+    }
+   ],
+   "queries": [
+    "To My Friends Holland"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 142,
+   "title": "Priesthood and Church Government",
+   "leader": "John A. Widtsoe",
+   "status": "found",
+   "md5": "6b049b81c26185350327c72282c09a48",
+   "ext": "pdf",
+   "size": "21.3MB",
+   "edition": "ia scan, no year/publisher in Anna's metadata",
+   "alternatives": [
+    {
+     "md5": "db24b552b2536ce10a33918ad52eccf1",
+     "ext": "mobi",
+     "size": "0.3MB",
+     "edition": "Deseret Book (no year)"
+    },
+    {
+     "md5": "b6f4668a0ac6374e85ae8dde53e36d15",
+     "ext": "mobi",
+     "size": "1.5MB",
+     "edition": "2017 e-book"
+    },
+    {
+     "md5": "81130e72a541887a28d99aef624655cc",
+     "ext": "zip",
+     "size": "0.5MB",
+     "edition": "Deseret Book 1939 (HathiTrust zip)"
+    }
+   ],
+   "queries": [
+    "Priesthood and Church Government Widtsoe"
+   ],
+   "note": "Edition of the ia scan unknown (1939 vs the 1954 revision): check the title page."
+  },
+  {
+   "rank": 143,
+   "title": "Gospel Interpretations",
+   "leader": "John A. Widtsoe",
+   "status": "found",
+   "md5": "f29b0d392914d5f7640a053170bfa4ef",
+   "ext": "pdf",
+   "size": "12.4MB",
+   "edition": "Bookcraft, 1947 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Gospel Interpretations Widtsoe"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 144,
+   "title": "Joseph Smith: Seeker after Truth, Prophet of God",
+   "leader": "John A. Widtsoe",
+   "status": "found",
+   "md5": "bee3743e6c787cdc4766133bc9e5a5ec",
+   "ext": "pdf",
+   "size": "25.8MB",
+   "edition": "Deseret News Press, 1951 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Seeker after Truth Prophet of God Widtsoe"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 145,
+   "title": "In a Sunlit Land: The Autobiography of John A. Widtsoe",
+   "leader": "John A. Widtsoe",
+   "status": "found",
+   "md5": "005f6b480533c00655b023a48be38a64",
+   "ext": "pdf",
+   "size": "18.1MB",
+   "edition": "1952 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "54b077494a2f0666f57a85d93177815a",
+     "ext": "zip",
+     "size": "0.3MB",
+     "edition": "1952 (HathiTrust zip)"
+    }
+   ],
+   "queries": [
+    "In a Sunlit Land Widtsoe"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 146,
+   "title": "Church, State, and Politics: The Diaries of John Henry Smith",
+   "leader": "John Henry Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Church State and Politics Diaries John Henry Smith",
+    "John Henry Smith diaries Jean Bickmore White"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 148,
+   "title": "The John Taylor Papers (2 vols)",
+   "leader": "John Taylor",
+   "status": "ambiguous",
+   "md5": "c48da5191dcc78295615b3b693af9628",
+   "ext": "pdf",
+   "size": "17.5MB",
+   "edition": "'The John Taylor Papers', Taylor Trust, Redwood City (Anna's year 1984; ia scan)",
+   "alternatives": [
+    {
+     "md5": "346728f7b942d4025b42be54fd4a6af5",
+     "ext": "pdf",
+     "size": "25.9MB",
+     "edition": "'The John Taylor Papers: Records of the Last Utah Pioneer', Taylor Trust (Anna's year 1954, wrong: the set is 1984-85; ia scan)"
+    }
+   ],
+   "queries": [
+    "John Taylor Papers Taylor",
+    "John Taylor Papers Records of the Last Utah Pioneer Apostle President"
+   ],
+   "note": "Two ia scans, volume numbers not in Anna's metadata. Likely vol. 1 (The Apostle, 1984) and vol. 2 (The President, 1985), one each, but unconfirmed: read each title page. Also note Samuel W. Taylor's own framing; these are papers, not a Taylor-authored book."
+  },
+  {
+   "rank": 150,
+   "title": "The Progress of Man",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "79a196c6f0526d823bab7bb173153555",
+   "ext": "pdf",
+   "size": "20.9MB",
+   "edition": "1936 (ia scan; Genealogical Society)",
+   "alternatives": [
+    {
+     "md5": "3c71932be96babfd5d52082ea0c52b75",
+     "ext": "pdf",
+     "size": "20.7MB",
+     "edition": "Deseret Book 1973 reprint (ia)"
+    },
+    {
+     "md5": "b6ba3ddc8911545262865ce06c899572",
+     "ext": "zip",
+     "size": "0.5MB",
+     "edition": "Genealogical Society 1944 (HathiTrust zip)"
+    }
+   ],
+   "queries": [
+    "The Progress of Man Joseph Fielding Smith"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 151,
+   "title": "The Signs of the Times",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "a4f53ebe8ecc8083f669473a5a444d37",
+   "ext": "pdf",
+   "size": "8.3MB",
+   "edition": "1943 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "df641fb2514ae440f1b66f0d2ed9e34c",
+     "ext": "pdf",
+     "size": "12.1MB",
+     "edition": "Deseret Book 1970 reprint (ia)"
+    },
+    {
+     "md5": "0c567a3fc3ebc3fcf4c11da356f06464",
+     "ext": "mobi",
+     "size": "0.5MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "The Signs of the Times Joseph Fielding Smith"
+   ],
+   "note": "Listed year 1942; Anna's 1943 is the nearest printing."
+  },
+  {
+   "rank": 152,
+   "title": "The Restoration of All Things",
+   "leader": "Joseph Fielding Smith",
+   "status": "ambiguous",
+   "md5": "734f58fd56edda6e2e2a921632426d3d",
+   "ext": "pdf",
+   "size": "14.9MB",
+   "edition": "'the restoration of all things', author Unknown, year '1800' (placeholder) (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "The Restoration of All Things Joseph Fielding Smith",
+    "Restoration of All Things Smith 1945"
+   ],
+   "note": "Only an unattributed ia scan with this title; several unrelated books share it. Possible JFS 1945 but unconfirmed: check the title page before using the quota."
+  },
+  {
+   "rank": 153,
+   "title": "Man: His Origin and Destiny",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "e0dff44e0990634131622dfc942470a3",
+   "ext": "pdf",
+   "size": "32.5MB",
+   "edition": "1954 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Man His Origin and Destiny Joseph Fielding Smith"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 154,
+   "title": "Take Heed to Yourselves!",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "6ab2da85be8c52efdb2f0c843301194a",
+   "ext": "pdf",
+   "size": "17.3MB",
+   "edition": "Deseret Book, Salt Lake City (Anna's year 1971; ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Take Heed to Yourselves Joseph Fielding Smith"
+   ],
+   "note": "Listed year 1966; Anna's says 1971: check the printing."
+  },
+  {
+   "rank": 155,
+   "title": "Seek Ye Earnestly",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "209013c85f066e9d062836e66071638e",
+   "ext": "pdf",
+   "size": "18.3MB",
+   "edition": "Deseret Book, Salt Lake City, 1970 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Seek Ye Earnestly Joseph Fielding Smith"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 157,
+   "title": "An Intimate Chronicle: The Journals of William Clayton",
+   "leader": "Joseph Smith",
+   "status": "found",
+   "md5": "0964f9e8a4a3173a398499619f0e578b",
+   "ext": "epub",
+   "size": "2.4MB",
+   "edition": "Signature Books (Anna's year 2016)",
+   "alternatives": [
+    {
+     "md5": "ffa07a61b14ae7a43619022a9bc0674e",
+     "ext": "pdf",
+     "size": "35.0MB",
+     "edition": "Signature Books (ia scan; year placeholder)"
+    },
+    {
+     "md5": "a0ecc9016981595eaa408b3530f97d18",
+     "ext": "mobi",
+     "size": "2.9MB",
+     "edition": "Signature Books 2016"
+    }
+   ],
+   "queries": [
+    "Intimate Chronicle Journals of William Clayton"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 158,
+   "title": "Kirtland Council Minute Book",
+   "leader": "Joseph Smith",
+   "status": "found",
+   "md5": "ad587f6e2fbb9e31ba144e62a385f051",
+   "ext": "pdf",
+   "size": "32.7MB",
+   "edition": "'Kirtland High Council Minutes', Collier's Publishing, 2002 (William S. Harwell)",
+   "alternatives": [],
+   "queries": [
+    "Kirtland Council Minute Book Collier",
+    "Kirtland Council Minute Book"
+   ],
+   "note": "Anna's title is 'Kirtland High Council Minutes' (Collier/Harwell); the item is the 1996 'Kirtland Council Minute Book'. Probably the same Collier/Harwell transcription reissued; confirm on the title page."
+  },
+  {
+   "rank": 159,
+   "title": "Joseph Smith's Quorum of the Anointed, 1842-1845: A Documentary History",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith's Quorum of the Anointed Anderson Bergera",
+    "Quorum of the Anointed 1842-1845 documentary history"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 160,
+   "title": "The Nauvoo Diaries of William Clayton, 1842-1846, Abridged",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Nauvoo Diaries of William Clayton",
+    "Nauvoo Diaries William Clayton 1842-1846 abridged"
+   ],
+   "note": "Only the 1921 'William Clayton's Journal' (hathi) and An Intimate Chronicle (rank 157)."
+  },
+  {
+   "rank": 161,
+   "title": "Joseph Smith Papers, Revelations and Translations, vol. 1: Manuscript Revelation Books",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Revelations and Translations Manuscript Revelation Books",
+    "Joseph Smith Papers Manuscript Revelation Books Jensen Woodford Harper"
+   ],
+   "note": "JSP queries return only Documents 3-8, 12, Journals 1-3, Histories 1-2, Council of Fifty (all held) plus dd73f99ff1c942ba7f8fafafd66a2111 (untitled 'The Joseph Smith Papers', Davidson/Whittaker/Ashurst-McGee, 2011 epub: a Histories volume)."
+  },
+  {
+   "rank": 162,
+   "title": "Joseph Smith Papers, Revelations and Translations, vol. 2: Published Revelations",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Revelations and Translations Published Revelations",
+    "Joseph Smith Papers Published Revelations"
+   ],
+   "note": "See rank 161."
+  },
+  {
+   "rank": 163,
+   "title": "Joseph Smith Papers, Documents, vol. 1 (July 1828-June 1831)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 1",
+    "Joseph Smith Papers Documents July 1828 June 1831"
+   ],
+   "note": "See rank 161."
+  },
+  {
+   "rank": 164,
+   "title": "Joseph Smith Papers, Documents, vol. 2 (July 1831-January 1833)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 1",
+    "Joseph Smith Papers Documents Volume 2 July 1831 January 1833"
+   ],
+   "note": "See rank 161."
+  },
+  {
+   "rank": 165,
+   "title": "LeGrand Richards Speaks",
+   "leader": "LeGrand Richards",
+   "status": "found",
+   "md5": "6935f2d49f4fdd05628e4ef2aed12342",
+   "ext": "pdf",
+   "size": "16.5MB",
+   "edition": "Deseret Book, Salt Lake City, 1972 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "LeGrand Richards Speaks"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 166,
+   "title": "Our Search for Happiness: An Invitation to Understand The Church of Jesus Christ of Latter-day Saints",
+   "leader": "M. Russell Ballard",
+   "status": "found",
+   "md5": "4df8c8ed4a92d931f187d89b0351ba62",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book (Anna's year 1993)",
+   "alternatives": [
+    {
+     "md5": "f3e7b73f104253081d2b8ed1e5200500",
+     "ext": "pdf",
+     "size": "5.9MB",
+     "edition": "Deseret Book 1993 (ia scan)"
+    },
+    {
+     "md5": "4de3e251d0ca311909a2ba604e54788d",
+     "ext": "pdf",
+     "size": "9.2MB",
+     "edition": "1995 printing (ia)"
+    },
+    {
+     "md5": "c78ad54251cd82240c2375818034924b",
+     "ext": "mobi",
+     "size": "0.5MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Our Search for Happiness Ballard"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 167,
+   "title": "Counseling with Our Councils",
+   "leader": "M. Russell Ballard",
+   "status": "found",
+   "md5": "4d7b912fd36abf7bfaaced3c791a2f26",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book, 2012 e-book (revised edition)",
+   "alternatives": [
+    {
+     "md5": "1a236ad151a83d4152d7cadb56400d47",
+     "ext": "pdf",
+     "size": "10.0MB",
+     "edition": "2003 printing (ia scan)"
+    }
+   ],
+   "queries": [
+    "Counseling with Our Councils Ballard"
+   ],
+   "note": "Listed 1997; the 2012 epub is likely the revised edition: the 2003 scan is closer to 1997."
+  },
+  {
+   "rank": 168,
+   "title": "Look to God and Live",
+   "leader": "Marion G. Romney",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Look to God and Live Romney",
+    "Look to God and Live Marion G. Romney discourses"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 169,
+   "title": "Learning for the Eternities",
+   "leader": "Marion G. Romney",
+   "status": "found",
+   "md5": "4a74e15280d73a20c92bce8b6df258d3",
+   "ext": "pdf",
+   "size": "12.0MB",
+   "edition": "Deseret Book, Salt Lake City, 1977 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Learning for the Eternities Romney"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 170,
+   "title": "Matthew Cowley Speaks",
+   "leader": "Matthew Cowley",
+   "status": "found",
+   "md5": "97e27550141e5e496ae9f767d4e001bf",
+   "ext": "pdf",
+   "size": "24.9MB",
+   "edition": "Deseret Book, Salt Lake City, 1954 (ia scan): 'discourses of Elder Matthew Cowley'",
+   "alternatives": [
+    {
+     "md5": "2c13fb934c0066387d5544f5516cc923",
+     "ext": "pdf",
+     "size": "26.2MB",
+     "edition": "Deseret Book 1954 (ia, second scan)"
+    }
+   ],
+   "queries": [
+    "Matthew Cowley Speaks"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 173,
+   "title": "Sermons and Missionary Services of Melvin Joseph Ballard",
+   "leader": "Melvin J. Ballard",
+   "status": "found",
+   "md5": "16f3244d864f7bca0bc90b8798fb5f33",
+   "ext": "pdf",
+   "size": "17.0MB",
+   "edition": "Deseret Book, 1949 (ia scan; Bryant S. Hinckley comp.)",
+   "alternatives": [],
+   "queries": [
+    "Sermons and Missionary Services of Melvin Joseph Ballard"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 174,
+   "title": "The Gospel through the Ages",
+   "leader": "Milton R. Hunter",
+   "status": "found",
+   "md5": "c032df976c6827e3b53ab82f84657273",
+   "ext": "pdf",
+   "size": "24.3MB",
+   "edition": "Stevens & Wallis, Salt Lake City, 1945 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "9151ca76d16164bc92ae3ff58c86548d",
+     "ext": "pdf",
+     "size": "19.4MB",
+     "edition": "1945 (ia, second scan)"
+    },
+    {
+     "md5": "50960f617def630270febe59d5d04ebd",
+     "ext": "pdf",
+     "size": "20.3MB",
+     "edition": "Stevens and Wallis 1945 (ia, third scan)"
+    }
+   ],
+   "queries": [
+    "Gospel through the Ages Milton R. Hunter"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 175,
+   "title": "Pioneer Camp of the Saints: The 1846 and 1847 Mormon Trail Journals of Thomas Bullock",
+   "leader": "Multiple leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Pioneer Camp of the Saints Bagley",
+    "Pioneer Camp of the Saints Mormon Trail Journals Thomas Bullock"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 176,
+   "title": "Selected Collections from the Archives of The Church of Jesus Christ of Latter-day Saints (2 DVDs)",
+   "leader": "Multiple leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Selected Collections from the Archives of the Church",
+    "Selected Collections Archives Church of Jesus Christ Turley DVD"
+   ],
+   "note": "No title match (a 2002 DVD-ROM set; not expected on Anna's)."
+  },
+  {
+   "rank": 177,
+   "title": "The Nauvoo Endowment Companies, 1845-1846: A Documentary History",
+   "leader": "Multiple leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Nauvoo Endowment Companies (tab navigation)",
+    "Nauvoo Endowment Companies documentary history Anderson Bergera"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 178,
+   "title": "In the President's Office: The Diaries of L. John Nuttall, 1879-1892",
+   "leader": "Multiple leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "In the President's Office Diaries of L. John Nuttall",
+    "L. John Nuttall diaries 1879-1892 Rogers"
+   ],
+   "note": "No title match (only a 1941 'Teacher' by a later L. John Nuttall)."
+  },
+  {
+   "rank": 179,
+   "title": "The Nauvoo City and High Council Minutes",
+   "leader": "Multiple leaders",
+   "status": "ambiguous",
+   "md5": "9d4cb8a2a54b3ff804767c1a480ec422",
+   "ext": "pdf",
+   "size": "44.9MB",
+   "edition": "'Nauvoo High Council Minutes', ed. Fred C. Collier, Collier's Publishing, 2005",
+   "alternatives": [],
+   "queries": [
+    "Nauvoo City and High Council Minutes Dinger",
+    "Nauvoo City and High Council Minutes John Dinger Signature"
+   ],
+   "note": "NOT Dinger's 2011 Signature edition (which also holds the City Council minutes): a different transcription of the High Council part only. Dinger's book not found. User decides whether Collier's serves."
+  },
+  {
+   "rank": 180,
+   "title": "At the Pulpit: 185 Years of Discourses by Latter-day Saint Women",
+   "leader": "Multiple women leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "At the Pulpit 185 Years of Discourses by Latter-day Saint Women",
+    "At the Pulpit Reeder Holbrook"
+   ],
+   "note": "Only the Spanish edition 'En el pulpito' (c0e5e7aa0a60fd766d1a84d644f21672, epub 2018): not English."
+  },
+  {
+   "rank": 181,
+   "title": "Seek Ye First the Kingdom of God",
+   "leader": "N. Eldon Tanner",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Seek Ye First the Kingdom of God Tanner",
+    "Seek Ye First the Kingdom of God N. Eldon Tanner"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 182,
+   "title": "Deposition of a Disciple",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "bc53281ed3515c217ed77ace50c73da0",
+   "ext": "epub",
+   "size": "0.1MB",
+   "edition": "Deseret Book, 2014 e-book",
+   "alternatives": [
+    {
+     "md5": "900575e4c5e6f7a719ac4dbeeed94aa3",
+     "ext": "pdf",
+     "size": "6.5MB",
+     "edition": "Deseret Book 1976 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Deposition of a Disciple Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 183,
+   "title": "Wherefore, Ye Must Press Forward",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "d41825578754e4de30dabb84a379f776",
+   "ext": "pdf",
+   "size": "10.4MB",
+   "edition": "Deseret Book, Salt Lake City, 1977 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Wherefore Ye Must Press Forward Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 184,
+   "title": "Things As They Really Are",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "0d3bc2ce2fb360f502e8a3da0c598592",
+   "ext": "epub",
+   "size": "0.8MB",
+   "edition": "Deseret Book (Anna's year 1978)",
+   "alternatives": [
+    {
+     "md5": "24072e69e2e7d1aa3a43c00a8bf6133a",
+     "ext": "pdf",
+     "size": "7.4MB",
+     "edition": "1978 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Things As They Really Are Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 185,
+   "title": "All These Things Shall Give Thee Experience",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "4c0fc55144a34297ccd635e0f61ef570",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book, 2007 e-book",
+   "alternatives": [
+    {
+     "md5": "f945a5ac090f45f495831a044da4b366",
+     "ext": "pdf",
+     "size": "5.0MB",
+     "edition": "1979 (ia scan)"
+    },
+    {
+     "md5": "7bee86e1d8a593f1a8c76a22efa23b24",
+     "ext": "pdf",
+     "size": "7.0MB",
+     "edition": "2007 (ia scan)"
+    }
+   ],
+   "queries": [
+    "All These Things Shall Give Thee Experience Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 186,
+   "title": "Notwithstanding My Weakness",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "968612b029bf0757d1fced67621c9614",
+   "ext": "epub",
+   "size": "0.9MB",
+   "edition": "Deseret Book, 2013 e-book",
+   "alternatives": [
+    {
+     "md5": "d9771d354e75bb027ad2767c4024364e",
+     "ext": "pdf",
+     "size": "7.4MB",
+     "edition": "1981 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Notwithstanding My Weakness Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 187,
+   "title": "Even As I Am",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "856a58df3fb811b3f49e4abc39efa46f",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book, 2014 e-book",
+   "alternatives": [
+    {
+     "md5": "5a1e80822174cc156de31cdf33c22620",
+     "ext": "pdf",
+     "size": "6.9MB",
+     "edition": "1982 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Even As I Am Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 188,
+   "title": "We Will Prove Them Herewith",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "34ff67ee3741d5007b8ecc18d7f65222",
+   "ext": "pdf",
+   "size": "7.9MB",
+   "edition": "1982 (ia scan; author 'Unknown' in Anna's metadata)",
+   "alternatives": [],
+   "queries": [
+    "We Will Prove Them Herewith Maxwell",
+    "We Will Prove Them Herewith Neal A. Maxwell"
+   ],
+   "note": "Title and year match Maxwell's 1982 book but Anna's has no author: confirm the title page."
+  },
+  {
+   "rank": 189,
+   "title": "Plain and Precious Things",
+   "leader": "Neal A. Maxwell",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Plain and Precious Things Maxwell",
+    "Plain and Precious Things Neal A. Maxwell 1983"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 190,
+   "title": "Meek and Lowly",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "2860dfd62a29ff15c5c507bd94a95374",
+   "ext": "pdf",
+   "size": "7.8MB",
+   "edition": "Deseret Book, Salt Lake City, 1987 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "96209665dd7aa13c1a2b214e2b21b11d",
+     "ext": "pdf",
+     "size": "7.6MB",
+     "edition": "Deseret Book 1994 printing (ia)"
+    }
+   ],
+   "queries": [
+    "Meek and Lowly Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 191,
+   "title": "Not My Will, But Thine",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "5ce5b8980cc2c1b49f0a1ed17b9c82b1",
+   "ext": "epub",
+   "size": "0.4MB",
+   "edition": "Deseret Book, 2008 e-book",
+   "alternatives": [
+    {
+     "md5": "cd63b728a5b9f6e370a16cf3b9c08ef2",
+     "ext": "pdf",
+     "size": "8.8MB",
+     "edition": "1988 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Not My Will But Thine Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 192,
+   "title": "A Wonderful Flood of Light",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "a959d687ffb107a68606d38fdc209b26",
+   "ext": "pdf",
+   "size": "7.6MB",
+   "edition": "Deseret Book, Salt Lake City, 1990 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "A Wonderful Flood of Light Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 193,
+   "title": "Men and Women of Christ",
+   "leader": "Neal A. Maxwell",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Men and Women of Christ Maxwell",
+    "Men and Women of Christ Neal A. Maxwell 1991"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 194,
+   "title": "That Ye May Believe",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "c0d9be79987d8142e1457c45e52461f5",
+   "ext": "pdf",
+   "size": "10.4MB",
+   "edition": "Bookcraft, Salt Lake City, 1992 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "That Ye May Believe Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 195,
+   "title": "Lord, Increase Our Faith",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "dc3778aa2c52ff935d7de8c889d91ca3",
+   "ext": "pdf",
+   "size": "8.1MB",
+   "edition": "Bookcraft, Salt Lake City, 1994 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Lord Increase Our Faith Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 196,
+   "title": "If Thou Endure It Well",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "870902a58697ce2d8b1d2522977489a3",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book, 2013 e-book",
+   "alternatives": [
+    {
+     "md5": "612bc75cd2a76e355ef4edccc926b7ba",
+     "ext": "mobi",
+     "size": "0.6MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "If Thou Endure It Well Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 197,
+   "title": "One More Strain of Praise",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "af9c13ec8952e2ab8d48bda0609e7606",
+   "ext": "pdf",
+   "size": "5.9MB",
+   "edition": "Bookcraft, Salt Lake City, 1999 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "One More Strain of Praise Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 198,
+   "title": "The Promise of Discipleship",
+   "leader": "Neal A. Maxwell",
+   "status": "found",
+   "md5": "390b4afa2854c9f3f6426ff58dadc3b5",
+   "ext": "pdf",
+   "size": "7.3MB",
+   "edition": "Deseret Book, Salt Lake City, 2001 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "50f73eddd159479240c69960dec3a39f",
+     "ext": "pdf",
+     "size": "6.6MB",
+     "edition": "2010 printing (ia)"
+    }
+   ],
+   "queries": [
+    "The Promise of Discipleship Maxwell"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 205,
+   "title": "Writings of Parley Parker Pratt",
+   "leader": "Parley P. Pratt",
+   "status": "found",
+   "md5": "1ae5b2ca4ed8a0aa63d62a3c749b5121",
+   "ext": "pdf",
+   "size": "22.8MB",
+   "edition": "Parker Pratt Robison, 1952 (ia scan; author 'Unknown' on Anna's)",
+   "alternatives": [],
+   "queries": [
+    "Writings of Parley Parker Pratt"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 206,
+   "title": "In the World: The Diaries of Reed Smoot",
+   "leader": "Reed Smoot",
+   "status": "found",
+   "md5": "bbae85c8d254497ce80e6fa0049b6d1e",
+   "ext": "pdf",
+   "size": "42.8MB",
+   "edition": "Signature Books, Salt Lake City, 1997 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "In the World Diaries of Reed Smoot"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 207,
+   "title": "Unto the Hills",
+   "leader": "Richard L. Evans",
+   "status": "found",
+   "md5": "3f24ca3f5de2de8b85ddc57e64b496a6",
+   "ext": "pdf",
+   "size": "7.5MB",
+   "edition": "Harper, New York, 1940 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Unto the Hills Richard L. Evans"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 208,
+   "title": "Thoughts for One Hundred Days (5 vols)",
+   "leader": "Richard L. Evans",
+   "status": "found",
+   "md5": "4629053953aa61cb134bc6e8e79660a1",
+   "ext": "pdf",
+   "size": "7.1MB",
+   "edition": "vol. I: 'Thoughts-- for one hundred days', Publishers Press, Salt Lake City, 1966 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Thoughts for One Hundred Days Richard L. Evans",
+    "Thoughts for One Hundred Days volume III IV V Evans"
+   ],
+   "note": "PARTIAL: vols I-III found (several ia scans each); vols IV and V not identified (their own titles unknown to me, so not searched by title). Many duplicate scans of vol. I: some may be mislabelled later volumes; check title pages.",
+   "volumes": [
+    {
+     "vol": "I (1966)",
+     "md5": "4629053953aa61cb134bc6e8e79660a1",
+     "ext": "pdf",
+     "size": "7.1MB",
+     "alternatives": [
+      "eec8e4782a4fade1c85cceae0f968a55",
+      "1a17020f6ad96536223cbefa83a80950",
+      "37e80c7976f25f0bea6c410a2e335940",
+      "86ca75935e8960987b8b19dec9638e25",
+      "9eb168b32376534d20e7b4afeccd14dd (1978 printing)"
+     ]
+    },
+    {
+     "vol": "II 'An Open Door' (1967)",
+     "md5": "16612eb34ce8292da75c893089eea18a",
+     "ext": "pdf",
+     "size": "10.4MB",
+     "alternatives": [
+      "19fa3c0f3383fe6010d368f99884311b",
+      "0c9ed45c81e772829d33449b67ff74bb",
+      "1cb8e8fc41c2d5165739b3e8d9bf0698"
+     ]
+    },
+    {
+     "vol": "III 'An Open Road' (1968)",
+     "md5": "ebc2eb7d9b577ac0cd1da1041fef5804",
+     "ext": "pdf",
+     "size": "8.2MB",
+     "alternatives": [
+      "6327ebb0ecf30422363ec6c249feb250 (1971 printing)"
+     ]
+    },
+    {
+     "vol": "IV",
+     "md5": null
+    },
+    {
+     "vol": "V",
+     "md5": null
+    }
+   ]
+  },
+  {
+   "rank": 209,
+   "title": "From Heart to Heart",
+   "leader": "Russell M. Nelson",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "From Heart to Heart Nelson",
+    "From Heart to Heart Russell M. Nelson autobiography 1979"
+   ],
+   "note": "No title match by Nelson."
+  },
+  {
+   "rank": 210,
+   "title": "The Power within Us",
+   "leader": "Russell M. Nelson",
+   "status": "found",
+   "md5": "2b711f57c32010cfe5b58ebca8f8cf0c",
+   "ext": "pdf",
+   "size": "6.6MB",
+   "edition": "Deseret Book, Salt Lake City, 1988 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "2ad1195dce88b61ada2618b636c121f6",
+     "ext": "mobi",
+     "size": "0.6MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "The Power within Us Nelson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 211,
+   "title": "The Gateway We Call Death",
+   "leader": "Russell M. Nelson",
+   "status": "found",
+   "md5": "0ed86dc993614429343283599b8e8191",
+   "ext": "pdf",
+   "size": "4.5MB",
+   "edition": "Deseret Book, Salt Lake City, 1995 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "3eded53d143ff66f06397cbb7b4be063",
+     "ext": "mobi",
+     "size": "0.3MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "The Gateway We Call Death Nelson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 212,
+   "title": "Perfection Pending, and Other Favorite Discourses",
+   "leader": "Russell M. Nelson",
+   "status": "found",
+   "md5": "d61631127d0c09c25fe8dfd6956c098f",
+   "ext": "pdf",
+   "size": "10.3MB",
+   "edition": "Bookcraft, Salt Lake City, 1998 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "abd2ddc7b8066b2cdcbea288e449b71d",
+     "ext": "mobi",
+     "size": "0.8MB",
+     "edition": "2017 e-book"
+    },
+    {
+     "md5": "1ede1f25f0562ddba4b76ef34d56069e",
+     "ext": "pdf",
+     "size": "0.5MB",
+     "edition": "'Perfection Pending Nelson', author Unknown, 2017: small, possibly a single talk"
+    }
+   ],
+   "queries": [
+    "Perfection Pending Nelson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 213,
+   "title": "Accomplishing the Impossible: What God Does, What We Can Do",
+   "leader": "Russell M. Nelson",
+   "status": "found",
+   "md5": "604e6f56201be2f23b6dfcacc43ae578",
+   "ext": "epub",
+   "size": "2.1MB",
+   "edition": "Deseret Book (Anna's year 2017)",
+   "alternatives": [
+    {
+     "md5": "79465861879028accade23ecad0b80cc",
+     "ext": "pdf",
+     "size": "2.6MB",
+     "edition": "Deseret Book 2015"
+    }
+   ],
+   "queries": [
+    "Accomplishing the Impossible Nelson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 214,
+   "title": "Heart of the Matter: What 100 Years of Living Have Taught Me",
+   "leader": "Russell M. Nelson",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Heart of the Matter What 100 Years of Living Have Taught Me Nelson",
+    "Heart of the Matter Russell M. Nelson 2023"
+   ],
+   "note": "Only unrelated novels with this title."
+  },
+  {
+   "rank": 215,
+   "title": "Where Is Wisdom? Addresses of Stephen L Richards",
+   "leader": "Stephen L Richards",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Where Is Wisdom Stephen L Richards",
+    "Where Is Wisdom Addresses of Stephen L Richards 1955"
+   ],
+   "note": "No title match."
+  },
+  {
+   "rank": 216,
+   "title": "Pathways to Perfection",
+   "leader": "Thomas S. Monson",
+   "status": "found",
+   "md5": "bfa70ebb8b81e8ebb6def7bf363394f6",
+   "ext": "pdf",
+   "size": "13.5MB",
+   "edition": "Deseret Book, Salt Lake City, 1973 (ia scan): 'Discourses of Thomas S. Monson'",
+   "alternatives": [
+    {
+     "md5": "50770378481a0d89dcbcb525ca26786c",
+     "ext": "mobi",
+     "size": "0.9MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Pathways to Perfection Monson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 217,
+   "title": "Be Your Best Self",
+   "leader": "Thomas S. Monson",
+   "status": "found",
+   "md5": "ad4b9ba514393babd01a2fc17aff599f",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book (Anna's year 1979)",
+   "alternatives": [
+    {
+     "md5": "5a751f061bf2861c5db91a22e1113aa5",
+     "ext": "pdf",
+     "size": "8.5MB",
+     "edition": "Deseret Book 1979 (ia scan)"
+    },
+    {
+     "md5": "92742f9bd3177b1635c58c22ce7f80b3",
+     "ext": "mobi",
+     "size": "0.7MB",
+     "edition": "2017 e-book"
+    },
+    {
+     "md5": "c534bbcca538af034d6f3d2458eb5436",
+     "ext": "epub",
+     "size": "3.7MB",
+     "edition": "zlib epub 'Be Your Best Self Monson', author 'The Church of Jesus Christ...': looks like a conversion"
+    }
+   ],
+   "queries": [
+    "Be Your Best Self Monson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 218,
+   "title": "Live the Good Life",
+   "leader": "Thomas S. Monson",
+   "status": "found",
+   "md5": "0b8501d502c91a08510bf81758b0e3e2",
+   "ext": "pdf",
+   "size": "7.5MB",
+   "edition": "Deseret Book, Salt Lake City, 1988 (ia scan)",
+   "alternatives": [
+    {
+     "md5": "e96f3c58cbf389195a706d80d71f731a",
+     "ext": "mobi",
+     "size": "0.4MB",
+     "edition": "2017 e-book"
+    }
+   ],
+   "queries": [
+    "Live the Good Life Monson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 219,
+   "title": "Inspiring Experiences That Build Faith",
+   "leader": "Thomas S. Monson",
+   "status": "found",
+   "md5": "e7472027a632c20f052adf477e1c6c85",
+   "ext": "epub",
+   "size": "1.1MB",
+   "edition": "Deseret Book (Anna's year 2017)",
+   "alternatives": [
+    {
+     "md5": "cd449ad01c092ee68728cd49a9f41457",
+     "ext": "pdf",
+     "size": "12.1MB",
+     "edition": "Deseret Book 1994 (ia scan)"
+    }
+   ],
+   "queries": [
+    "Inspiring Experiences That Build Faith Monson"
+   ],
+   "note": ""
+  },
+  {
+   "rank": 221,
+   "title": "The Journals of William E. McLellin, 1831-1836",
+   "leader": "William E. McLellin",
+   "status": "found",
+   "md5": "3c4bd057bf41fe9d31eccea8d2891dca",
+   "ext": "pdf",
+   "size": "33.5MB",
+   "edition": "BYU Studies / Signature Books, Provo, 1994 (ia scan)",
+   "alternatives": [],
+   "queries": [
+    "Journals of William E. McLellin"
+   ],
+   "note": ""
+  }
+ ]
+}

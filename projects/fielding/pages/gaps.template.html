@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaps in the Address Record</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F5F6F8; --surface:#FFFFFF; --ink:#18212C; --muted:#5A6573; --rule:#D9DEE5;
+  --accent:#1E6670;
+  --c-jd:#1E6670; --c-gc:#4F8FA0; --c-cr:#C08A2E; --c-stuy:#D9B45F; --c-byu:#7D6BA6;
+  --flag:#A8422E; --ok:#2F7A4B; --warn:#9A6B12;
+  --chip-bg:#EEF1F4; --warn-bg:#FBF4E6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#11161D; --surface:#18202A; --ink:#E6EAF0; --muted:#9AA6B4; --rule:#2B3542;
+    --accent:#6FB8C2;
+    --c-jd:#5FAFB9; --c-gc:#8BC2CF; --c-cr:#D9A54A; --c-stuy:#EBCB80; --c-byu:#A99BD1;
+    --flag:#E07B63; --ok:#6CC08C; --warn:#E0B354; --chip-bg:#222C38; --warn-bg:#2A2416;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11161D; --surface:#18202A; --ink:#E6EAF0; --muted:#9AA6B4; --rule:#2B3542;
+  --accent:#6FB8C2;
+  --c-jd:#5FAFB9; --c-gc:#8BC2CF; --c-cr:#D9A54A; --c-stuy:#EBCB80; --c-byu:#A99BD1;
+  --flag:#E07B63; --ok:#6CC08C; --warn:#E0B354; --chip-bg:#222C38; --warn-bg:#2A2416;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans",system-ui,-apple-system,sans-serif;}
+.wrap{max-width:900px;margin:0 auto;padding-inline:20px;padding-block:40px 64px;display:grid;gap:44px;}
+h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:600;text-wrap:balance;margin:0;line-height:1.15;}
+h1{font-size:2.3rem;}
+h2{font-size:1.45rem;}
+.eyebrow{font:500 12px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+header{display:grid;gap:12px;}
+header p{margin:0;color:var(--muted);max-width:68ch;}
+section{display:grid;gap:16px;}
+section > p{margin:0;max-width:68ch;}
+.summary{display:grid;gap:10px;margin:0;padding:0;list-style:none;}
+.summary li{padding-left:16px;border-left:3px solid var(--accent);max-width:70ch;}
+.summary li.alert{border-left-color:var(--warn);}
+.chartbox{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:16px;display:grid;gap:12px;}
+.scroll{overflow-x:auto;}
+svg text{font-family:"IBM Plex Mono",ui-monospace,monospace;}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.sw{width:12px;height:12px;border-radius:2px;display:inline-block;}
+.sw-hatch{background:repeating-linear-gradient(135deg,var(--c-cr) 0 2px,transparent 2px 4px);outline:1px solid var(--c-cr);outline-offset:-1px;}
+.note{font-size:13px;color:var(--muted);margin:0;}
+.caveat{background:var(--warn-bg);border:1px solid var(--rule);border-left:3px solid var(--warn);border-radius:4px;padding:10px 12px;font-size:13.5px;margin:0;max-width:none;}
+.caveat b{color:var(--warn);}
+.tablebox{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--surface);}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px;}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--rule);}
+th{font:500 12px/1.3 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--chip-bg);}
+tr:last-child td{border-bottom:none;}
+td.yr,td.num{font-family:"IBM Plex Mono",ui-monospace,monospace;white-space:nowrap;font-variant-numeric:tabular-nums;}
+td.num{text-align:right;}
+.pill{display:inline-block;font:500 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;padding:4px 7px;border-radius:999px;white-space:nowrap;border:1px solid currentColor;}
+.p-gap{color:var(--flag);} .p-part{color:var(--warn);} .p-none{color:var(--ok);}
+ol.rank{margin:0;padding-left:1.4em;display:grid;gap:12px;max-width:72ch;}
+ol.rank li::marker{font-family:"IBM Plex Mono",ui-monospace,monospace;color:var(--muted);}
+ol.rank b{font-weight:600;}
+.meta{color:var(--muted);font-size:13px;display:block;}
+a{color:var(--accent);text-underline-offset:2px;}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.corr{display:grid;gap:10px;}
+.corr div{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;}
+.corr b{color:var(--flag);font-weight:600;}
+ul.plain{margin:0;padding-left:1.2em;display:grid;gap:6px;max-width:72ch;}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em;}
+</style></head><body>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Fielding · LDS corpus · 16 November 2026</span>
+  <h1>Gaps in the Address Record</h1>
+  <p>How many leadership addresses we hold for each year, where the record is still thin, and which sources could fill the thin years. Every count was taken from the two catalogs on 16 November. The last version of this page was from 13 October, and most of what it called a gap has since been filled.</p>
+</header>
+
+<section>
+  <span class="eyebrow">In short</span>
+  <ul class="summary">
+    <li><b>The Conference Reports are in.</b> 6,432 units from 147 conferences (1880 and 1897 to 1970) are catalogued and searchable. On 13 October none was.</li>
+    <li><b>1942 to 1970 gained less than its bars suggest.</b> Beside BYU's 1,824 talks, the printed reports add 390 talks BYU lacks and 2,320 short remarks by presiding officers.</li>
+    <li><b>The years outside conference are no longer empty.</b> 1,975 BYU speeches, 110,764 periodical articles and 322 books are searchable beside the addresses.</li>
+    <li class="alert"><b>1830 to 1851 is still thin as addresses</b>: six Journal of Discourses items. The period now has its periodicals, minutes and 13 Joseph Smith Papers volumes around it, but few sermons as such.</li>
+    <li class="alert"><b>The largest source we do not hold</b> is still the Church History Department's transcriptions of George D. Watt's shorthand (CR 100 912). It needs a permission request, which is yours to make.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="eyebrow">Addresses per year</span>
+  <h2>What we hold, 1830 to 2026</h2>
+  <div class="chartbox">
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw" style="background:var(--c-jd)"></i>Journal of Discourses</span>
+      <span><i class="sw" style="background:var(--c-gc)"></i>General Conference, BYU</span>
+      <span><i class="sw" style="background:var(--c-cr)"></i>Conference Report talks</span>
+      <span><i class="sw sw-hatch"></i>Conference Report short remarks</span>
+      <span><i class="sw" style="background:var(--c-stuy)"></i>Stuy, 1886 to 1898</span>
+      <span><i class="sw" style="background:var(--c-byu)"></i>BYU speeches</span>
+    </div>
+    <div class="scroll"><svg id="chart" role="img" aria-label="Stacked bars of addresses held per year from 1830 to 2026, by source"></svg></div>
+    <p class="caveat"><b>How to read the Conference Report bars.</b> A unit is one printed item of delivered speech. Of the 6,432 units, 4,084 are talks and 2,338 are short remarks by the presiding officer; the other 10 are First Presidency statements, supplements, prayers and one presentation. The remarks are drawn hatched so they do not pass for talks. Before 1942 almost every unit is a talk (3,675 talks, 18 remarks). From 1942, BYU already holds most talks, so what the print adds is mostly remarks.</p>
+    <p class="note">Every bar is a catalogued, searchable document. 5 Journal of Discourses items and 3 Stuy items carry no year and are not drawn. Periodical articles and books are not addresses and are not drawn. 2026 has April only.</p>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Period by period</span>
+  <h2>What is held and what is still missing</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>Years</th><th>We hold</th><th>Still missing, and where it is</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="yr">1830–1851</td><td>6 Journal of Discourses items as addresses. Around them: 8,928 articles from six early periodicals (<i>Evening and Morning Star</i>, <i>Messenger and Advocate</i>, <i>Elders' Journal</i>, <i>Times and Seasons</i>, <i>Nauvoo Neighbor</i>, <i>Frontier Guardian</i>), 13 Joseph Smith Papers volumes, the <i>Far West Record</i>, the Kirtland Council Minute Book, the Nauvoo High Council minute books (Collier's edition) and Watson's reports.</td><td>Sermons as such. The Joseph Smith Papers volumes we lack are not on Anna's Archive. The General Church Minutes (CR 100 318) sit behind the Church's terms, which bar scripted access.</td><td><span class="pill p-gap">thin</span></td></tr>
+        <tr><td class="yr">1852–1885</td><td>1,413 Journal of Discourses talks, a selection. Low years: 1866 (11) and 1858 (14). Also Van Wagoner's <i>Complete Discourses of Brigham Young</i> (5 volumes), three Collier volumes on Brigham Young, and 9 speech records of the 1852 legislature.</td><td>The shorthand transcriptions, CR 100 912: sermons the Journal of Discourses never printed. The <i>Deseret News</i> on Utah Digital Newspapers is free but refuses scripts (HTTP 418), so it is for reading by hand.</td><td><span class="pill p-part">fillable</span></td></tr>
+        <tr><td class="yr">1886–1898</td><td>Stuy's 431 discourses, the <i>Millennial Star</i> to 1898 (24,688 articles in all), <i>The Contributor</i> (7,318 articles) and Watson's reports. No Conference Reports were printed from 1881 to 1896.</td><td>Nothing links a Stuy discourse to its <i>Star</i> printing yet, so a search can return both. Watson's reports are held as 8 decade files, not split by conference.</td><td><span class="pill p-part">held, unlinked</span></td></tr>
+        <tr><td class="yr">Apr 1897</td><td>Nothing</td><td>The printed series appears to start in October 1897. The Church guide lists reports "from 1880 and from 1897". Recorded as "no printed report found".</td><td><span class="pill p-none">no report printed</span></td></tr>
+        <tr><td class="yr">1880, 1897–1941</td><td>3,722 Conference Report units: 29 for 1880 and 3,693 for 1897 to 1941. One talk per conference was read against its page images.</td><td>25 units still hold a second speaker's heading, mostly at the Sunday School conferences. The open items are listed on the Progress page.</td><td><span class="pill p-none">held</span></td></tr>
+        <tr><td class="yr">1942–1970</td><td>BYU's 1,824 talks, plus 2,710 units from the printed reports: 390 talks BYU lacks and 2,320 short remarks.</td><td>Bold subheads set in title case are still in the text, in BYU's and in ours. Two closings were read across two columns.</td><td><span class="pill p-none">held</span></td></tr>
+        <tr><td class="yr">Oct 1957</td><td>Nothing</td><td>No conference was held. It was cancelled for the Asian flu epidemic.</td><td><span class="pill p-none">not a gap</span></td></tr>
+        <tr><td class="yr">1971–2026</td><td>4,050 General Conference talks. Outside conference: 1,975 BYU speeches (1,946 of them from 1973 on) and 279 in-copyright books.</td><td>The <i>Ensign</i> (1971 on) and the <i>Church News</i> are not held and have not been examined. 570 BYU speech records have no text on the site itself.</td><td><span class="pill p-part">partly filled</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Since 13 October</span>
+  <h2>What was on disk then and is searchable now</h2>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>Source</th><th>On 13 October</th><th>Now</th></tr></thead>
+      <tbody>
+        <tr><td>Conference Reports</td><td>Split, 3,665 provisional units, none catalogued</td><td>6,432 units from 147 conferences</td></tr>
+        <tr><td>Stuy, <i>Collected Discourses</i></td><td>A source list of 431 entries</td><td>431 documents</td></tr>
+        <tr><td><i>Millennial Star</i></td><td>Part fetched as raw text</td><td>24,688 documents. 1,166 are held back: 1,117 articles for poor OCR and 49 yearly indexes.</td></tr>
+        <tr><td>Early Church periodicals</td><td>1,099 issues of raw text</td><td><i>Times and Seasons</i> 1,376 articles, <i>Nauvoo Neighbor</i> 5,096, <i>Messenger and Advocate</i> 280, <i>Evening and Morning Star</i> 167, <i>Elders' Journal</i> 32</td></tr>
+        <tr><td><i>Juvenile Instructor</i></td><td>1,285 items catalogued</td><td>43,967 articles, 1866 on. Four volumes of a London Methodist magazine with nearly the same name were set aside.</td></tr>
+        <tr><td><i>Improvement Era</i></td><td>287 conference-month issues</td><td>21,045 articles</td></tr>
+        <tr><td><i>The Contributor</i></td><td>206 items of raw text</td><td>7,318 articles</td></tr>
+        <tr><td><i>Young Woman's Journal</i></td><td>9 volumes of raw text</td><td>2,458 articles. Only 9 of about 41 volumes are on archive.org.</td></tr>
+        <tr><td>BYU Speeches</td><td>2,545 records fetched</td><td>1,975 speeches with a text</td></tr>
+        <tr><td>Watson, <i>Early Church Conference Reports</i></td><td>8 pages from 2016 web captures</td><td>8 decade files, searchable. A modern transcription: a witness, never our text of record.</td></tr>
+        <tr><td>"This Abominable Slavery"</td><td>10 speech records</td><td>9 catalogued. Brigham Young's opening message exists only as a page image and is open.</td></tr>
+        <tr><td>Books</td><td>Not started</td><td>372: 85 public-domain volumes, 279 in-copyright books, and Watson's 8 files</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Ranked</span>
+  <h2>The sources that would fill the most</h2>
+  <ol class="rank">
+    <li><b>Pitman shorthand transcriptions, CR 100 912.</b> Fills 1852 to 1874 with sermons the Journal of Discourses never printed, and shows how the Journal changed the ones it did print. <span class="meta">Church History Catalog. The Church's terms forbid automated access, so it needs a permission request. <a href="https://scholarsarchive.byu.edu/byusq/vol54/iss4/6/">Dirkmaat &amp; Carruth, BYU Studies Quarterly 54:4 (2015)</a></span></li>
+    <li><b>The Joseph Smith Papers volumes we lack.</b> The strongest source for 1830 to 1844. We hold 13 volumes; the others are not on Anna's Archive. <span class="meta"><a href="https://www.josephsmithpapers.org/">josephsmithpapers.org</a>. © Church, free to read. Its terms bar scripted access.</span></li>
+    <li><b>Utah Digital Newspapers.</b> The <i>Deseret News</i> from 1850 in free OCR: sermon reports, and news of addresses in the stakes. <span class="meta"><a href="https://newspapers.lib.utah.edu/">newspapers.lib.utah.edu</a>. The site answers scripts with HTTP 418, so it is for reading by hand.</span></li>
+    <li><b>Listed books that are not on Anna's Archive.</b> 85 titles: 54 of the 179 on the first list and 31 of the 122 on the second. Library loans or publishers' sites are the other routes.</li>
+    <li><b>The <i>Ensign</i> and the <i>Church News</i>.</b> Addresses outside conference after 1970. Neither has been examined yet.</li>
+  </ol>
+  <p class="note"><a href="https://archiveviewer.org/collections/en/conference-report">ArchiveViewer.org</a> holds no text itself, but it is the fastest way to find which scan exists of a Conference Report or periodical issue.</p>
+</section>
+
+<section>
+  <span class="eyebrow">Corrections to earlier versions of this page</span>
+  <div class="corr">
+    <div><b>The <i>Juvenile Instructor</i>.</b> Four volumes filed under it were <i>The Juvenile Instructor and Companion</i>, a Methodist children's magazine printed in London. I read their title pages on 16 November and removed their 1,039 articles. The count was 45,006 and is now 43,967.</div>
+    <div><b>The <i>Frontier Guardian</i>.</b> The first 16 November version said its 1,977 articles were held back for poor OCR. That was my error. All 80 issues, from 7 February 1849 to 20 February 1852, are searchable. What was held back was a second, poorer scan of the same run. It is now set aside as a duplicate.</div>
+    <div><b>Conference Report counts.</b> The 13 October page gave 3,665 provisional units for 1897 to 1941. The catalog now holds 3,693.</div>
+    <div><b>Van Wagoner's <i>Complete Discourses of Brigham Young</i>.</b> I called it a 350-set limited edition and left it out. Its five volumes are now held and searchable. How much it overlaps the Journal of Discourses is still unmeasured.</div>
+    <div><b>"No addresses outside General Conference."</b> No longer true: 1,975 BYU speeches are catalogued.</div>
+    <div><b>Stuy.</b> The 13 October page said his 431 list entries and 275 discourse heads were not reconciled. His volumes are catalogued as 431 documents. I have not gone back to explain the 275.</div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Not verified</span>
+  <ul class="plain">
+    <li>How much Van Wagoner's edition overlaps the Journal of Discourses and CR 100 912.</li>
+    <li>The size of CR 100 912 as a count of sermons: "hundreds" in Carruth's words.</li>
+    <li>The year HathiTrust's full view of the <i>Improvement Era</i> ends.</li>
+    <li>Access tiers of the Journal History of the Church (CR 100 137).</li>
+    <li>Whether the <i>Ensign</i> or the <i>Church News</i> can be fetched under their terms.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="eyebrow">If you want to act on this</span>
+  <ul class="plain">
+    <li><b>Yours: a permission request for CR 100 912.</b> It is the one large body of addresses we cannot reach by any route I can take.</li>
+    <li><b>Yours: a route for the missing Joseph Smith Papers volumes and the 85 books not on Anna's Archive.</b></li>
+    <li><b>Mine, no decision needed:</b> link each Stuy discourse to its <i>Millennial Star</i> printing and split Watson's files by conference.</li>
+  </ul>
+</section>
+</div>
+
+<script>
+(function(){
+  var D=__D__;
+  var by={}; D.forEach(function(r){by[r[0]]=r;});
+  var Y0=1830,Y1=2026,BW=5,L=40,R=12,T=34,H=240,B=30;
+  var W=L+(Y1-Y0+1)*BW+R, MAX=225;
+  var svg=document.getElementById('chart'), NS='http://www.w3.org/2000/svg';
+  svg.setAttribute('viewBox','0 0 '+W+' '+(T+H+B)); svg.setAttribute('width',W); svg.setAttribute('height',T+H+B);
+  function el(n,a,txt,parent){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(parent||svg).appendChild(e);return e;}
+  var defs=el('defs',{});
+  var pat=el('pattern',{id:'crHatch',width:4,height:4,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},null,defs);
+  el('rect',{x:0,y:0,width:4,height:4,style:'fill:var(--c-cr);fill-opacity:.3'},null,pat);
+  el('rect',{x:0,y:0,width:2,height:4,style:'fill:var(--c-cr)'},null,pat);
+  function y(v){return T+H-(v/MAX)*H;}
+  function x(yr){return L+(yr-Y0)*BW;}
+  [0,50,100,150,200].forEach(function(v){
+    el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),style:'stroke:var(--rule);stroke-width:1'});
+    el('text',{x:L-6,y:y(v)+4,'text-anchor':'end','font-size':10,style:'fill:var(--muted)'},v);
+  });
+  for(var yr=1830;yr<=2020;yr+=10){
+    el('text',{x:x(yr)+BW/2,y:T+H+16,'text-anchor':'middle','font-size':10,style:'fill:var(--muted)'},yr);
+    el('line',{x1:x(yr)+BW/2,x2:x(yr)+BW/2,y1:T+H,y2:T+H+4,style:'stroke:var(--muted);stroke-width:1'});
+  }
+  var names=['Journal of Discourses','General Conference (BYU)','Conference Report talks','Conference Report remarks','Stuy','BYU speeches'];
+  var fills=['fill:var(--c-jd)','fill:var(--c-gc)','fill:var(--c-cr)','fill:url(#crHatch)','fill:var(--c-stuy)','fill:var(--c-byu)'];
+  for(var yr2=Y0;yr2<=Y1;yr2++){
+    var r=by[yr2]; if(!r) continue; var base=0, parts=[], tot=0;
+    var g=el('g',{});
+    for(var i=0;i<6;i++){var v=r[i+1]; if(!v) continue;
+      el('rect',{x:x(yr2)+0.5,y:y(base+v),width:BW-1,height:(v/MAX)*H,style:fills[i]},null,g);
+      base+=v; tot+=v; parts.push(names[i]+' '+v);
+    }
+    el('title',{},yr2+': '+tot+' ('+parts.join(', ')+')',g);
+  }
+  function mark(yr,label,dy,anchor){
+    var cx=x(yr)+BW/2;
+    el('line',{x1:cx,x2:cx,y1:T-6+dy,y2:T+H,style:'stroke:var(--flag);stroke-width:1;stroke-dasharray:2 3'});
+    el('text',{x:cx+(anchor==='end'?-4:4),y:T-8+dy,'text-anchor':anchor||'start','font-size':10,style:'fill:var(--flag)'},label);
+  }
+  mark(1846,'1846 no conference',0);
+  mark(1957,'Oct 1957 cancelled',0,'end');
+  el('text',{x:x(1882),y:y(70),'font-size':10,style:'fill:var(--muted)'},'no reports printed 1881 to 1896');
+})();
+</script>
+</body></html>

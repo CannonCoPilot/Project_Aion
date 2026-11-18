@@ -1,0 +1,1902 @@
+{
+ "made": "2026-11-06; extended 2026-11-16 (6 held-title files + priority 3-4: annas_md5_p3p4.json)",
+ "rule": "serial, 25 per rolling 18 h; nothing held back (the three edition questions were ruled 2026-11-16)",
+ "queue": [
+  {
+   "rank": 66,
+   "md5": "0a81b81e5a0fc3f1f85f8a75d072ded4",
+   "title": "Faith Precedes the Miracle",
+   "leader": "Spencer W. Kimball",
+   "ext": "epub",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 45,
+   "md5": "0c34994968496e2fc995c3bcb5dc26ef",
+   "title": "Church History and Modern Revelation, vol. 4",
+   "leader": "Joseph Fielding Smith",
+   "ext": "mobi",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 73,
+   "md5": "9c13718cc7f3eb2b5136b38a83e693ed",
+   "title": "Discourses of B. H. Roberts",
+   "leader": "B. H. Roberts",
+   "ext": "pdf",
+   "size": "5.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 74,
+   "md5": "72cbca3e85a064c6f027e062a1591feb",
+   "title": "Studies of the Book of Mormon",
+   "leader": "B. H. Roberts",
+   "ext": "epub",
+   "size": "14.6MB",
+   "note": "epub preferred over the 1985 first-edition scan; confirm the 2017 text matches 1985 (same Madsen edition).",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 75,
+   "md5": "a866387712a8a84fa596288b4f8692e2",
+   "title": "The Autobiography of B. H. Roberts",
+   "leader": "B. H. Roberts",
+   "ext": "pdf",
+   "size": "16.8MB",
+   "note": "Anna's title reads '(Volume 1)'; the 1990 Bergera edition is one volume, so check the file is complete.",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 77,
+   "md5": "51d1e643a33df5715fbc3a7a7a98e1f4",
+   "title": "The Holy Temple",
+   "leader": "Boyd K. Packer",
+   "ext": "epub",
+   "size": "0.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 78,
+   "md5": "9166e456329299a4b81bead18992a787",
+   "title": "That All May Be Edified",
+   "leader": "Boyd K. Packer",
+   "ext": "pdf",
+   "size": "13.1MB",
+   "note": "No epub found.",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 79,
+   "md5": "f98adb3ef69fe7cd7ad74dc4a9ea42f6",
+   "title": "Let Not Your Heart Be Troubled",
+   "leader": "Boyd K. Packer",
+   "ext": "pdf",
+   "size": "15.0MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 80,
+   "md5": "9a90f560cd0d10847f8c21f821aeea11",
+   "title": "Things of the Soul",
+   "leader": "Boyd K. Packer",
+   "ext": "pdf",
+   "size": "10.3MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 81,
+   "md5": "7b2d9ec3523e344a580484396c8f732f",
+   "title": "Unpublished Revelations of the Prophets and Presidents of the Church (2 vols)",
+   "leader": "Brigham Young",
+   "ext": "pdf",
+   "size": "50.3MB",
+   "note": "PARTIAL: vol. 1 only (Anna's: 'Vol. 1', 1993; the 1979 first printing not seen). Vol. 2 not found.",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 84,
+   "md5": "e34c0f016377b2aa1eb0d68cec916959",
+   "title": "Doctrines of the Restoration: Sermons and Writings of Bruce R. McConkie",
+   "leader": "Bruce R. McConkie",
+   "ext": "pdf",
+   "size": "22.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 88,
+   "md5": "76b88a90a58104c0fd5e8c25dbdd0cb8",
+   "title": "Pure in Heart",
+   "leader": "Dallin H. Oaks",
+   "ext": "pdf",
+   "size": "8.1MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 89,
+   "md5": "38a8dfcb465e049c534d1b785d20aee4",
+   "title": "The Lord's Way",
+   "leader": "Dallin H. Oaks",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 90,
+   "md5": "f432c88d8c0cc87d2da2c96bf9f20eca",
+   "title": "With Full Purpose of Heart",
+   "leader": "Dallin H. Oaks",
+   "ext": "pdf",
+   "size": "10.0MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 91,
+   "md5": "95ece0fc8db57ba83decc9af3adec8e9",
+   "title": "Life's Lessons Learned",
+   "leader": "Dallin H. Oaks",
+   "ext": "epub",
+   "size": "1.1MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 92,
+   "md5": "ccb0a16b7f4c97c83df066dad11dabc9",
+   "title": "Increase in Learning",
+   "leader": "David A. Bednar",
+   "ext": "epub",
+   "size": "0.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 93,
+   "md5": "745c4acb3414ac5df1ff0fe123fa0987",
+   "title": "Act in Doctrine",
+   "leader": "David A. Bednar",
+   "ext": "epub",
+   "size": "0.8MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 94,
+   "md5": "e0256282a152f693ab690b8de792ef8a",
+   "title": "Power to Become",
+   "leader": "David A. Bednar",
+   "ext": "epub",
+   "size": "1.2MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 96,
+   "md5": "e510a8c8c4c6d959e5606947167cc804",
+   "title": "Cherished Experiences from the Writings of President David O. McKay",
+   "leader": "David O. McKay",
+   "ext": "pdf",
+   "size": "8.1MB",
+   "note": "Two 1955 ia scans; the chosen one carries full title + publisher metadata.",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 98,
+   "md5": "24e75dd61afe9ce1fd9d05dd4e55efa7",
+   "title": "Treasures of Life",
+   "leader": "David O. McKay",
+   "ext": "pdf",
+   "size": "27.4MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 99,
+   "md5": "f44b4f483687721f558638d9665412e1",
+   "title": "True to the Faith",
+   "leader": "David O. McKay",
+   "ext": "pdf",
+   "size": "14.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 101,
+   "md5": "4b0c907182007b031f94262f26eb273d",
+   "title": "Steppingstones to an Abundant Life",
+   "leader": "David O. McKay",
+   "ext": "pdf",
+   "size": "18.6MB",
+   "note": "Listed under partial matches (title spelled 'Stepping stones').",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 103,
+   "md5": "83623a6dd05b1ad2fcf10a6585fbebde",
+   "title": "Cross Fire: The Eight Years with Eisenhower",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "34.5MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 105,
+   "md5": "313581c17cc8b55593c1d2c3fe016e31",
+   "title": "Title of Liberty",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "13.7MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 106,
+   "md5": "32f5d37a51aa6b405a6b246ce3d1755b",
+   "title": "An Enemy Hath Done This",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "20.3MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07"
+  },
+  {
+   "rank": 107,
+   "md5": "d4e2e387a211a3807f2ceb232c00d210",
+   "title": "This Nation Shall Endure",
+   "leader": "Ezra Taft Benson",
+   "ext": "epub",
+   "size": "1.2MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 108,
+   "md5": "8f7ee951704373fef8d05bace0bddd6a",
+   "title": "Come unto Christ",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "7.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 109,
+   "md5": "a3b03a6bcbb325026face87fa4d092f5",
+   "title": "A Witness and a Warning",
+   "leader": "Ezra Taft Benson",
+   "ext": "epub",
+   "size": "0.1MB",
+   "note": "epub is only 0.1MB: check it is the whole book.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 114,
+   "md5": "7f398c930bb75a7b5f114bd3bb344c98",
+   "title": "Be Thou an Example",
+   "leader": "Gordon B. Hinckley",
+   "ext": "pdf",
+   "size": "7.7MB",
+   "note": "PDF chosen over the epub because the epub's metadata suggests a PDF conversion of unknown quality.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 115,
+   "md5": "1c664b55c6963b92112bb799af932d3e",
+   "title": "Faith: The Essence of True Religion",
+   "leader": "Gordon B. Hinckley",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 116,
+   "md5": "668e06a610710cc4de281e6c58d191d3",
+   "title": "Way to Be! Nine Ways to Be Happy and Make Something of Your Life",
+   "leader": "Gordon B. Hinckley",
+   "ext": "pdf",
+   "size": "4.8MB",
+   "note": "PDF chosen: it is the listed 2002 edition; the epub is a later retitled printing, same text not confirmed.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 119,
+   "md5": "188e6140ed724bc978e3b9236ee9e925",
+   "title": "To Draw Closer to God",
+   "leader": "Henry B. Eyring",
+   "ext": "epub",
+   "size": "0.3MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 120,
+   "md5": "9c380c6ec0e87ea8c6dd81e7fd651903",
+   "title": "That We Might Have Joy",
+   "leader": "Howard W. Hunter",
+   "ext": "pdf",
+   "size": "8.8MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 121,
+   "md5": "9b6f69b232fcec0b859c53560b538a5c",
+   "title": "Eternal Quest",
+   "leader": "Hugh B. Brown",
+   "ext": "epub",
+   "size": "0.3MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 122,
+   "md5": "4557f9bf2172ede76a59282936e61854",
+   "title": "Continuing the Quest",
+   "leader": "Hugh B. Brown",
+   "ext": "epub",
+   "size": "0.3MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 123,
+   "md5": "0ce287655ddb35c27cc8835167e9cb18",
+   "title": "The Abundant Life",
+   "leader": "Hugh B. Brown",
+   "ext": "pdf",
+   "size": "15.5MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 124,
+   "md5": "a3a15e37f3838bca6e0a1cd5e30650d4",
+   "title": "An Abundant Life: The Memoirs of Hugh B. Brown",
+   "leader": "Hugh B. Brown",
+   "ext": "pdf",
+   "size": "10.3MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 126,
+   "md5": "da23f1b07d276da594eb1cfa2b1076dc",
+   "title": "Our Lord of the Gospels",
+   "leader": "J. Reuben Clark, Jr.",
+   "ext": "pdf",
+   "size": "48.5MB",
+   "note": "The 1954 copy matches the listed year but has thin metadata; check which is complete.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 129,
+   "md5": "e5660bfd4ee01103d340f29a0707a415",
+   "title": "Reach Up for the Light",
+   "leader": "James E. Faust",
+   "ext": "mobi",
+   "size": "0.5MB",
+   "note": "Only a mobi; no 1990 scan or epub.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 130,
+   "md5": "dccb3c1594a97a08798a776183ddeb67",
+   "title": "Finding Light in a Dark World",
+   "leader": "James E. Faust",
+   "ext": "mobi",
+   "size": "0.5MB",
+   "note": "Only a mobi; no 1995 scan or epub.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 131,
+   "md5": "1eb1f3ba65b8584715b60827a1b5f721",
+   "title": "In the Strength of the Lord: The Life and Teachings of James E. Faust",
+   "leader": "James E. Faust",
+   "ext": "pdf",
+   "size": "30.5MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 136,
+   "md5": "62e53878dc5fbb2faa6516f95e094d8e",
+   "title": "However Long and Hard the Road",
+   "leader": "Jeffrey R. Holland",
+   "ext": "pdf",
+   "size": "13.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 137,
+   "md5": "c2480c65c1a5ec26d9584f7239f7635f",
+   "title": "Trusting Jesus",
+   "leader": "Jeffrey R. Holland",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 138,
+   "md5": "974448453ff6951b9faac9dacb92641e",
+   "title": "Broken Things to Mend",
+   "leader": "Jeffrey R. Holland",
+   "ext": "epub",
+   "size": "0.9MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 139,
+   "md5": "39a57dbbf2a05e720bc048d1e64b9cb1",
+   "title": "For Times of Trouble: Spiritual Solace from the Psalms",
+   "leader": "Jeffrey R. Holland",
+   "ext": "epub",
+   "size": "1.6MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 140,
+   "md5": "73d3456d5ca94dc16bc6e609c98af974",
+   "title": "To My Friends: Messages of Counsel and Comfort",
+   "leader": "Jeffrey R. Holland",
+   "ext": "epub",
+   "size": "4.4MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 142,
+   "md5": "6b049b81c26185350327c72282c09a48",
+   "title": "Priesthood and Church Government",
+   "leader": "John A. Widtsoe",
+   "ext": "pdf",
+   "size": "21.3MB",
+   "note": "Edition of the ia scan unknown (1939 vs the 1954 revision): check the title page.",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 143,
+   "md5": "f29b0d392914d5f7640a053170bfa4ef",
+   "title": "Gospel Interpretations",
+   "leader": "John A. Widtsoe",
+   "ext": "pdf",
+   "size": "12.4MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 144,
+   "md5": "bee3743e6c787cdc4766133bc9e5a5ec",
+   "title": "Joseph Smith: Seeker after Truth, Prophet of God",
+   "leader": "John A. Widtsoe",
+   "ext": "pdf",
+   "size": "25.8MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 145,
+   "md5": "005f6b480533c00655b023a48be38a64",
+   "title": "In a Sunlit Land: The Autobiography of John A. Widtsoe",
+   "leader": "John A. Widtsoe",
+   "ext": "pdf",
+   "size": "18.1MB",
+   "note": "",
+   "done": "2026-11-07 annas-2026-11-07b"
+  },
+  {
+   "rank": 150,
+   "md5": "79a196c6f0526d823bab7bb173153555",
+   "title": "The Progress of Man",
+   "leader": "Joseph Fielding Smith",
+   "ext": "pdf",
+   "size": "20.9MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 151,
+   "md5": "a4f53ebe8ecc8083f669473a5a444d37",
+   "title": "The Signs of the Times",
+   "leader": "Joseph Fielding Smith",
+   "ext": "pdf",
+   "size": "8.3MB",
+   "note": "Listed year 1942; Anna's 1943 is the nearest printing.",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 153,
+   "md5": "e0dff44e0990634131622dfc942470a3",
+   "title": "Man: His Origin and Destiny",
+   "leader": "Joseph Fielding Smith",
+   "ext": "pdf",
+   "size": "32.5MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 154,
+   "md5": "6ab2da85be8c52efdb2f0c843301194a",
+   "title": "Take Heed to Yourselves!",
+   "leader": "Joseph Fielding Smith",
+   "ext": "pdf",
+   "size": "17.3MB",
+   "note": "Listed year 1966; Anna's says 1971: check the printing.",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 155,
+   "md5": "209013c85f066e9d062836e66071638e",
+   "title": "Seek Ye Earnestly",
+   "leader": "Joseph Fielding Smith",
+   "ext": "pdf",
+   "size": "18.3MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 157,
+   "md5": "0964f9e8a4a3173a398499619f0e578b",
+   "title": "An Intimate Chronicle: The Journals of William Clayton",
+   "leader": "Joseph Smith",
+   "ext": "epub",
+   "size": "2.4MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 158,
+   "md5": "ad587f6e2fbb9e31ba144e62a385f051",
+   "title": "Kirtland Council Minute Book",
+   "leader": "Joseph Smith",
+   "ext": "pdf",
+   "size": "32.7MB",
+   "note": "Anna's title is 'Kirtland High Council Minutes' (Collier/Harwell); the item is the 1996 'Kirtland Council Minute Book'. Probably the same Collier/Harwell transcription reissued; confirm on the title page.",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 165,
+   "md5": "6935f2d49f4fdd05628e4ef2aed12342",
+   "title": "LeGrand Richards Speaks",
+   "leader": "LeGrand Richards",
+   "ext": "pdf",
+   "size": "16.5MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 166,
+   "md5": "4df8c8ed4a92d931f187d89b0351ba62",
+   "title": "Our Search for Happiness: An Invitation to Understand The Church of Jesus Christ of Latter-day Saints",
+   "leader": "M. Russell Ballard",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 169,
+   "md5": "4a74e15280d73a20c92bce8b6df258d3",
+   "title": "Learning for the Eternities",
+   "leader": "Marion G. Romney",
+   "ext": "pdf",
+   "size": "12.0MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 170,
+   "md5": "97e27550141e5e496ae9f767d4e001bf",
+   "title": "Matthew Cowley Speaks",
+   "leader": "Matthew Cowley",
+   "ext": "pdf",
+   "size": "24.9MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 173,
+   "md5": "16f3244d864f7bca0bc90b8798fb5f33",
+   "title": "Sermons and Missionary Services of Melvin Joseph Ballard",
+   "leader": "Melvin J. Ballard",
+   "ext": "pdf",
+   "size": "17.0MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 174,
+   "md5": "c032df976c6827e3b53ab82f84657273",
+   "title": "The Gospel through the Ages",
+   "leader": "Milton R. Hunter",
+   "ext": "pdf",
+   "size": "24.3MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 182,
+   "md5": "bc53281ed3515c217ed77ace50c73da0",
+   "title": "Deposition of a Disciple",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.1MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 183,
+   "md5": "d41825578754e4de30dabb84a379f776",
+   "title": "Wherefore, Ye Must Press Forward",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "10.4MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 184,
+   "md5": "0d3bc2ce2fb360f502e8a3da0c598592",
+   "title": "Things As They Really Are",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.8MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 185,
+   "md5": "4c0fc55144a34297ccd635e0f61ef570",
+   "title": "All These Things Shall Give Thee Experience",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.3MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 186,
+   "md5": "968612b029bf0757d1fced67621c9614",
+   "title": "Notwithstanding My Weakness",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.9MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 187,
+   "md5": "856a58df3fb811b3f49e4abc39efa46f",
+   "title": "Even As I Am",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 188,
+   "md5": "34ff67ee3741d5007b8ecc18d7f65222",
+   "title": "We Will Prove Them Herewith",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "7.9MB",
+   "note": "Title and year match Maxwell's 1982 book but Anna's has no author: confirm the title page.",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 190,
+   "md5": "2860dfd62a29ff15c5c507bd94a95374",
+   "title": "Meek and Lowly",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "7.8MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 191,
+   "md5": "5ce5b8980cc2c1b49f0a1ed17b9c82b1",
+   "title": "Not My Will, But Thine",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.4MB",
+   "note": "",
+   "done": "2026-11-08 annas-2026-11-08"
+  },
+  {
+   "rank": 192,
+   "md5": "a959d687ffb107a68606d38fdc209b26",
+   "title": "A Wonderful Flood of Light",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "7.6MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 194,
+   "md5": "c0d9be79987d8142e1457c45e52461f5",
+   "title": "That Ye May Believe",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "10.4MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 195,
+   "md5": "dc3778aa2c52ff935d7de8c889d91ca3",
+   "title": "Lord, Increase Our Faith",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "8.1MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 196,
+   "md5": "870902a58697ce2d8b1d2522977489a3",
+   "title": "If Thou Endure It Well",
+   "leader": "Neal A. Maxwell",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 197,
+   "md5": "af9c13ec8952e2ab8d48bda0609e7606",
+   "title": "One More Strain of Praise",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "5.9MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 198,
+   "md5": "390b4afa2854c9f3f6426ff58dadc3b5",
+   "title": "The Promise of Discipleship",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "7.3MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 205,
+   "md5": "1ae5b2ca4ed8a0aa63d62a3c749b5121",
+   "title": "Writings of Parley Parker Pratt",
+   "leader": "Parley P. Pratt",
+   "ext": "pdf",
+   "size": "22.8MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 206,
+   "md5": "bbae85c8d254497ce80e6fa0049b6d1e",
+   "title": "In the World: The Diaries of Reed Smoot",
+   "leader": "Reed Smoot",
+   "ext": "pdf",
+   "size": "42.8MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 207,
+   "md5": "3f24ca3f5de2de8b85ddc57e64b496a6",
+   "title": "Unto the Hills",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "7.5MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 208,
+   "md5": "4629053953aa61cb134bc6e8e79660a1",
+   "title": "Thoughts for One Hundred Days (5 vols)",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "7.1MB",
+   "note": "PARTIAL: vols I-III found (several ia scans each); vols IV and V not identified (their own titles unknown to me, so not searched by title). Many duplicate scans of vol. I: some may be mislabelled later volumes; check title pages.",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 210,
+   "md5": "2b711f57c32010cfe5b58ebca8f8cf0c",
+   "title": "The Power within Us",
+   "leader": "Russell M. Nelson",
+   "ext": "pdf",
+   "size": "6.6MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 211,
+   "md5": "0ed86dc993614429343283599b8e8191",
+   "title": "The Gateway We Call Death",
+   "leader": "Russell M. Nelson",
+   "ext": "pdf",
+   "size": "4.5MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 212,
+   "md5": "d61631127d0c09c25fe8dfd6956c098f",
+   "title": "Perfection Pending, and Other Favorite Discourses",
+   "leader": "Russell M. Nelson",
+   "ext": "pdf",
+   "size": "10.3MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 213,
+   "md5": "604e6f56201be2f23b6dfcacc43ae578",
+   "title": "Accomplishing the Impossible: What God Does, What We Can Do",
+   "leader": "Russell M. Nelson",
+   "ext": "epub",
+   "size": "2.1MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 216,
+   "md5": "bfa70ebb8b81e8ebb6def7bf363394f6",
+   "title": "Pathways to Perfection",
+   "leader": "Thomas S. Monson",
+   "ext": "pdf",
+   "size": "13.5MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 217,
+   "md5": "ad4b9ba514393babd01a2fc17aff599f",
+   "title": "Be Your Best Self",
+   "leader": "Thomas S. Monson",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 218,
+   "md5": "0b8501d502c91a08510bf81758b0e3e2",
+   "title": "Live the Good Life",
+   "leader": "Thomas S. Monson",
+   "ext": "pdf",
+   "size": "7.5MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 219,
+   "md5": "e7472027a632c20f052adf477e1c6c85",
+   "title": "Inspiring Experiences That Build Faith",
+   "leader": "Thomas S. Monson",
+   "ext": "epub",
+   "size": "1.1MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 221,
+   "md5": "3c4bd057bf41fe9d31eccea8d2891dca",
+   "title": "The Journals of William E. McLellin, 1831-1836",
+   "leader": "William E. McLellin",
+   "ext": "pdf",
+   "size": "33.5MB",
+   "note": "",
+   "done": "2026-11-09 annas-2026-11-09"
+  },
+  {
+   "rank": 76,
+   "md5": "8510b303b4b6b58d4b69a3197dfa819b",
+   "title": "Teach Ye Diligently",
+   "leader": "Boyd K. Packer",
+   "ext": "epub",
+   "size": "0.3MB",
+   "note": "Deseret Book 2004 revised edition (the author's later text); the 1975 first edition scan is 9a932ff2.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 128,
+   "md5": "2d3e42ae60085ec683846482b832e5f2",
+   "title": "J. Reuben Clark: Selected Papers on Americanism and National Affairs",
+   "leader": "J. Reuben Clark, Jr.",
+   "ext": "pdf",
+   "size": "22.7MB",
+   "note": "MISLABELLED on Anna's: the file is D. Michael Quinn, 'J. Reuben Clark: The Church Years' (BYU Press 1983), a biography. Clark's Selected Papers remain not found.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 148,
+   "md5": "c48da5191dcc78295615b3b693af9628",
+   "title": "The John Taylor Papers (scan 1)",
+   "leader": "John Taylor",
+   "ext": "pdf",
+   "size": "17.5MB",
+   "note": "Volume number not in the listing: read the title page (likely vol. 1, The Apostle).",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 148,
+   "md5": "346728f7b942d4025b42be54fd4a6af5",
+   "title": "The John Taylor Papers: Records of the Last Utah Pioneer (scan 2)",
+   "leader": "John Taylor",
+   "ext": "pdf",
+   "size": "25.9MB",
+   "note": "Volume number not in the listing: read the title page (likely vol. 2, The President).",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 152,
+   "md5": "734f58fd56edda6e2e2a921632426d3d",
+   "title": "The Restoration of All Things",
+   "leader": "Joseph Fielding Smith",
+   "ext": "pdf",
+   "size": "14.9MB",
+   "note": "AMBIGUOUS: unattributed scan; other books share the title. Read the title page; exclude if not Smith's.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 167,
+   "md5": "4d7b912fd36abf7bfaaced3c791a2f26",
+   "title": "Counseling with Our Councils",
+   "leader": "M. Russell Ballard",
+   "ext": "epub",
+   "size": "0.2MB",
+   "note": "Deseret Book 2012 revised edition e-book; the 2003 printing scan is 1a236ad1.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 222,
+   "md5": "648f6ad91dbb748a1c2b35445c40678a",
+   "title": "The Candle of the Lord",
+   "leader": "Adam S. Bennion",
+   "ext": "pdf",
+   "size": "",
+   "note": "NOT Bennion's book (a 1937 book by another author): excluded in the registry.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 223,
+   "md5": "57bbd5e6a1d6850322eaaa1e7bb10ddb",
+   "title": "Constancy amid Change",
+   "leader": "Albert E. Bowen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/constancyamidcha00bowe: radio addresses over KSL (Deseret News Press)",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 225,
+   "md5": "6ff64c149b2883b735354cd14bd88da5",
+   "title": "The Refiner's Fire",
+   "leader": "Alvin R. Dyer",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/refinersfirehist00dyer, Deseret Book 1960. A 2d ed. rev. and enl. (1968) also exists: da3cf885.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 226,
+   "md5": "b6e008a2938922bfd411be761a76111d",
+   "title": "Who Am I?",
+   "leader": "Alvin R. Dyer",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/whoami0000alvi, 1966, 30.3MB",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 227,
+   "md5": "adfb91930a40b89bbdc8adc48be73403",
+   "title": "The Relationship of \"Mormonism\" and Freemasonry",
+   "leader": "Anthony W. Ivins",
+   "ext": "pdf",
+   "size": "",
+   "note": "AMBIGUOUS: ia/relationshipofmo0000unse, unattributed, 12.1MB. Exact title of Ivins's 1934 book; archive.org gives no author or year and refuses the OCR (401): read the title page after download.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 83,
+   "md5": "63fc10f8c07e5323349ccf9eb6a93558",
+   "title": "Mormon Doctrine, 1st edition (1958)",
+   "leader": "Bruce R. McConkie",
+   "ext": "pdf",
+   "size": "62.2MB",
+   "note": "User ruling 2026-11-16 (\"yes to all three\"): admitted as a SECOND edition beside the held 1966 2nd ed. doc_id takes the edition segment: work:mcconkie:mormon-doctrine:1958 (the held one keeps its id). Bookcraft 1958 (ia scan): confirm on the title page.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 113,
+   "md5": "95b2bb78a4797bbb29412eb94884d91a",
+   "title": "Truth Restored: A Short History of the Church (1979 revised edition)",
+   "leader": "Gordon B. Hinckley",
+   "ext": "pdf",
+   "size": "9.1MB",
+   "note": "User ruling 2026-11-16 (\"yes to all three\"): the 1979 revised edition (ia scan), not the 1969 printing. Confirm on the title page.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 179,
+   "md5": "9d4cb8a2a54b3ff804767c1a480ec422",
+   "title": "Nauvoo High Council Minutes (Collier, ed., 2005)",
+   "leader": "Multiple leaders",
+   "ext": "pdf",
+   "size": "44.9MB",
+   "note": "User ruling 2026-11-16 (\"yes to all three\"): Collier's transcription is taken in place of Dinger's edition (not on Anna's), labelled as Collier's and as the High Council minutes only. Minutes: no one speaker.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 233,
+   "md5": "16ed5fa01dd19ae0329023565cedaac0",
+   "title": "Our Father's Plan",
+   "leader": "Boyd K. Packer",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.1MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 234,
+   "md5": "8e73aa7f6e38a51ae328c5fac0c0e38a",
+   "title": "Memorable Stories and Parables",
+   "leader": "Boyd K. Packer",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2013, 2-in-1 e-book bundle. Bundle: check on the title page which two books it holds.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 235,
+   "md5": "08dcc334e85c37eccc42eebd60225069",
+   "title": "The Shield of Faith",
+   "leader": "Boyd K. Packer",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/shieldoffaith0000pack, Bookcraft 1998",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 242,
+   "md5": "f0b7c622f853413c01ea5d8d2209f195",
+   "title": "The Melchizedek Priesthood: Understanding the Doctrine, Living the Principles",
+   "leader": "Dale G. Renlund",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book e-book. Co-author Ruth Lybbert Renlund.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 244,
+   "md5": "d364c6376e9bb97b0e35cc22db45b20f",
+   "title": "A Light unto the World",
+   "leader": "David B. Haight",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.8MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 245,
+   "md5": "eb39f751ed25cfe20a7d4032f4b4b958",
+   "title": "Home Memories of President David O. McKay",
+   "leader": "David O. McKay",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/homememoriesofpr0000liew, 1956, 13.9MB. By Llewelyn R. McKay (his son): read how much is the President's own words.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 246,
+   "md5": "1cf03684c6d70b6206fc4e8d500e2ef1",
+   "title": "Secrets of a Happy Life",
+   "leader": "David O. McKay",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/secretsofhappyli0000na, Prentice Hall 1960, 7.9MB. Compiled by Llewelyn R. McKay.",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 247,
+   "md5": "6437be6eb6f249bcc36ca75d60e4b026",
+   "title": "Your Happily Ever After",
+   "leader": "Dieter F. Uchtdorf",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2011",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 248,
+   "md5": "efbb38dbdd5d57ddf38811fb95028185",
+   "title": "Forget Me Not",
+   "leader": "Dieter F. Uchtdorf",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book e-book",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 252,
+   "md5": "612950f6528132d2f01305de41a6b4e4",
+   "title": "Farmers at the Crossroads",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/farmersatcrossro0000bens: Greenwood Press 1982 reprint of the 1956 book",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 253,
+   "md5": "44e5adf28ec747c3ccdd2c30461d5231",
+   "title": "Freedom to Farm",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/freedomtofarm0000ezra, 1960, 10.6MB",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 254,
+   "md5": "ed28bda57d84be976ec3941a43c3b3ab",
+   "title": "The Constitution: A Heavenly Banner",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/constitutionheav0000bens: The Constitution: A Heavenly Banner, Deseret Book 1986",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 255,
+   "md5": "b0da00f9e29bce536ebb632fa64b39f7",
+   "title": "Come, Listen to a Prophet's Voice",
+   "leader": "Ezra Taft Benson",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/comelistentoprop0000bens, Deseret Book 1990",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 258,
+   "md5": "0a93cf7c2a2431e8bcb0904af2eaa0bf",
+   "title": "What of the Mormons?",
+   "leader": "Gordon B. Hinckley",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.6MB. Which printing the e-text follows is unknown: read its front matter.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 259,
+   "md5": "89db96728e9cfa645ca1efacb4200467",
+   "title": "Stand a Little Taller",
+   "leader": "Gordon B. Hinckley",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/standlittletalle0000hinc",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 260,
+   "md5": "3598bf6cfe5ffb5d3c701865be5db80f",
+   "title": "One Bright Shining Hope: Messages for Women",
+   "leader": "Gordon B. Hinckley",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/onebrightshining0000hinc",
+   "done": "2026-11-16 annas-2026-11-16"
+  },
+  {
+   "rank": 264,
+   "md5": "acd7c72feb0be261462e305c3408bccd",
+   "title": "Because He First Loved Us",
+   "leader": "Henry B. Eyring",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2002",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 265,
+   "md5": "2982d21cab6a0d1204b0c746dbab2b80",
+   "title": "Choose Higher Ground",
+   "leader": "Henry B. Eyring",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2013",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 266,
+   "md5": "07c52d9d6a8a334b62a296934fc8106c",
+   "title": "You and Your Marriage",
+   "leader": "Hugh B. Brown",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/youyourmarriage0000hugh, Bookcraft 1960, 7.7MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 267,
+   "md5": "da448534a5c8c25706e2560a3386905e",
+   "title": "Vision and Valor",
+   "leader": "Hugh B. Brown",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/visionvalor0000brow, Bookcraft 1971",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 270,
+   "md5": "ba3e86c40b1e56e409ffe6cf8f301020",
+   "title": "Stories from My Life",
+   "leader": "James E. Faust",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/storiesfrommylif0000faus, Deseret Book 2001",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 273,
+   "md5": "6548fe4bab7a9043bdf8dd02e38a57a2",
+   "title": "On Earth As It Is in Heaven",
+   "leader": "Jeffrey R. Holland",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book e-book 2013. Two authors: Jeffrey R. Holland and Patricia T. Holland.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 275,
+   "md5": "beb395a42740a27fd8fd5f6c3d695de0",
+   "title": "The Word of Wisdom: A Modern Interpretation",
+   "leader": "John A. Widtsoe",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/wordofwisdommode0000widt: The Word of Wisdom: A Modern Interpretation. Two authors: John A. and Leah D. Widtsoe.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 277,
+   "md5": "3f3477900058c4f0526b98e4cda79347",
+   "title": "The Message of the Doctrine and Covenants",
+   "leader": "John A. Widtsoe",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/messageofdoctrin0000john, Bookcraft 1969, 8.4MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 282,
+   "md5": "7d24e39dd8ea2463c60a7dfce2b7f472",
+   "title": "Finding Peace in Our Lives",
+   "leader": "Joseph B. Wirthlin",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.9MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 283,
+   "md5": "f4ed32e076bcb6aed6bb2b070b0f9c1a",
+   "title": "Life of Joseph F. Smith",
+   "leader": "Joseph F. Smith",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file). A life of Joseph F. Smith compiled by Joseph Fielding Smith.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 284,
+   "md5": "a0a1b8b39f6238d5c1c50b4245ac073f",
+   "title": "From Prophet to Son: Advice of Joseph F. Smith to His Missionary Sons",
+   "leader": "Joseph F. Smith",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/fromprophettoson0000smit: letters of Joseph F. Smith to his missionary sons",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 287,
+   "md5": "640b0ca8bc8bcd7d85d64325e9656f77",
+   "title": "Elijah the Prophet and His Mission",
+   "leader": "Joseph Fielding Smith",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.1MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 288,
+   "md5": "cf8a56f890be1ac69548c4fe1139a98e",
+   "title": "An American Prophet's Record: The Diaries and Journals of Joseph Smith",
+   "leader": "Joseph Smith",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/americanprophets0000smit: 2nd ed. (Faulring)",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 290,
+   "md5": "ec68fbce415561e408a6a3542b6fc742",
+   "title": "Encyclopedia of Joseph Smith's Teachings",
+   "leader": "Joseph Smith",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2000 (Dahl and Cannon)",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 291,
+   "md5": "f1e4ccb8c66e6183020eb341d1ad920b",
+   "title": "Joseph Smith's New Translation of the Bible: Original Manuscripts",
+   "leader": "Joseph Smith",
+   "ext": "epub",
+   "size": "",
+   "note": "AMBIGUOUS: listed only as \"Joseph Smith's translation of the Bible : the J...\" (title cut off in the listing). May be another work than the Original Manuscripts volume (Faulring, Jackson, Matthews): read the title page after download.",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 295,
+   "md5": "bafc331c46809b04263f535de3ac413f",
+   "title": "Living with Enthusiasm",
+   "leader": "L. Tom Perry",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.5MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 296,
+   "md5": "869fd39cc9fb48ff797b1502b02c7c31",
+   "title": "Israel! Do You Know?",
+   "leader": "LeGrand Richards",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/israeldoyouknow0000legr, 1954, 16.5MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 297,
+   "md5": "d5ad4560e18af0d480b14c8f4852d6c5",
+   "title": "Just to Illustrate",
+   "leader": "LeGrand Richards",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/justtoillustrate0000legr, 1961, 14.2MB",
+   "done": "2026-11-17 annas-2026-11-17"
+  },
+  {
+   "rank": 300,
+   "md5": "30a828914e460aac1518e63f4625f416",
+   "title": "When Thou Art Converted",
+   "leader": "M. Russell Ballard",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/whenthouartconve0000ball",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 301,
+   "md5": "ab9d67f5afad4962b298cb041c1487e0",
+   "title": "The Gift of Self",
+   "leader": "Marion D. Hanks",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/giftofself00hank, Bookcraft 1974",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 302,
+   "md5": "cd60813bbbcdba76f4698bb91000fe17",
+   "title": "Your Faith and You",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/yourfaithyou0000mark, Bookcraft 1953, 19.2MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 303,
+   "md5": "4bc90262ebd55910c01d3a5a7f3f58e4",
+   "title": "One Lord, One Faith",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/onelordonefaith0000mark, 1963, 11.6MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 304,
+   "md5": "5fb4be37af707c1e7bf5de9fc77edc0a",
+   "title": "As Translated Correctly",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/astranslatedcorr0000mark, Deseret Book 1966, 9.0MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 305,
+   "md5": "0758fc24d26187006f4aee777671b9bf",
+   "title": "The Way of the Master",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/wayofmaster00pete, Bookcraft 1974",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 306,
+   "md5": "b7053d5c9ce25b3606b45831c5e08a1d",
+   "title": "The Great Prologue",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/greatprologue00pete, Deseret Book 1975",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 307,
+   "md5": "b988c914beb8c92b72914c99b58e4f39",
+   "title": "Adam: Who Is He?",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/adamwhoishe00pete, Deseret Book (c)1976, 1979 printing",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 308,
+   "md5": "86bb7db44eac0f419f3273e8460f5a5b",
+   "title": "Moses: Man of Miracles",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/mosesmanofmiracl00pete, Deseret Book 1977",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 309,
+   "md5": "d401b6bdf8dc312bfe5677bf665f5e4c",
+   "title": "Abraham, Friend of God",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/abrahamfriendofg00pete, Deseret Book 1979",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 310,
+   "md5": "59db4853febf117b402794e2b6d95d75",
+   "title": "Those Gold Plates!",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/thosegoldplates00pete, Bookcraft 1979",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 311,
+   "md5": "debe31cc6d604ac1b980ef04837f0d7e",
+   "title": "Isaiah for Today",
+   "leader": "Mark E. Petersen",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/isaiahfortoday0000pete, Deseret Book 1981",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 312,
+   "md5": "cc464e7f7512b7ec38f2ff9c1d968e76",
+   "title": "Ye Are My Friends",
+   "leader": "Marvin J. Ashton",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/yearemyfriends00asht, Deseret Book 1982",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 313,
+   "md5": "2859252dd22fe08c11d68789deb4b16f",
+   "title": "What Is Your Destination?",
+   "leader": "Marvin J. Ashton",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/whatisyourdestin00asht, Deseret Book 1978",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 314,
+   "md5": "e2f47678415ba5b6bdde695fa197b120",
+   "title": "Be of Good Cheer",
+   "leader": "Marvin J. Ashton",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/beofgoodcheer0000asht, Deseret Book 1987",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 315,
+   "md5": "526c303270220ef856f1aa8664c1c01d",
+   "title": "The Measure of Our Hearts",
+   "leader": "Marvin J. Ashton",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/measureofourhear0000asht, Deseret Book 1991",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 316,
+   "md5": "5e0f8d52e8da3f4b2b6dd67517da5e9c",
+   "title": "Pearl of Great Price Commentary",
+   "leader": "Milton R. Hunter",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/pearlofgreatpric0000milt, 1948, 17.4MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 319,
+   "md5": "256995f4233e037d8d0b94c99b8b6965",
+   "title": "The Development of LDS Temple Worship, 1846-2000: A Documentary History",
+   "leader": "Multiple leaders",
+   "ext": "mobi",
+   "size": "",
+   "note": "Signature Books (Anderson, ed.). A documentary history: many speakers, no one speaker.",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 320,
+   "md5": "9029b812d02146375bb56d6bcb5ae8fd",
+   "title": "A More Excellent Way",
+   "leader": "Neal A. Maxwell",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 0.5MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 321,
+   "md5": "cfd5dcbb6e12324540d202a2ee4cb05b",
+   "title": "For the Power Is in Them",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/forpowerisinthem0000unse, Deseret Book 1970",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 323,
+   "md5": "a4f8bee5eb60edf1d9b70c5ea86c9c18",
+   "title": "But for a Small Moment",
+   "leader": "Neal A. Maxwell",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/butforsmallmomen0000maxw",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 324,
+   "md5": "45426103cf4cafced91633925d54d28a",
+   "title": "The Neal A. Maxwell Quote Book",
+   "leader": "Neal A. Maxwell",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 1.3MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 325,
+   "md5": "1b283f858612c4b581e94ab70f9e0b2f",
+   "title": "The Divine Gift of Forgiveness",
+   "leader": "Neil L. Andersen",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2019",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 330,
+   "md5": "83fb8d95e83328ece48edaa473e66141",
+   "title": "Masterful Discourses and Writings of Orson Pratt",
+   "leader": "Orson Pratt",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/masterfuldiscour0000lund (Lundwall, comp.), 38.7MB",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 335,
+   "md5": "bbdb81868e9349e711ec85bb0011ceda",
+   "title": "Finding Peace, Happiness, and Joy",
+   "leader": "Richard G. Scott",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2007",
+   "done": "2026-11-18 annas-2026-11-18"
+  },
+  {
+   "rank": 336,
+   "md5": "ff21c58ab44ead04db6fdb8ea312514b",
+   "title": "21 Principles: Divine Truths to Help You Live by the Spirit",
+   "leader": "Richard G. Scott",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/21principlesdivi0000scot"
+  },
+  {
+   "rank": 337,
+   "md5": "bf497a38ce577355f33e4d0ed845be85",
+   "title": "This Day ... and Always",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/thisdayalways0000rich, Harper 1942, 8.0MB"
+  },
+  {
+   "rank": 338,
+   "md5": "6023c0d4fb093b90af3e37a46be392fb",
+   "title": "At This Same Hour",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/atthissamehour0000rich, Harper 1949, 9.1MB"
+  },
+  {
+   "rank": 339,
+   "md5": "ea705af4446ff8c4974f4e38bc619727",
+   "title": "Tonic for Our Times",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "",
+   "note": "Harper 1952 (ia), 7.6MB"
+  },
+  {
+   "rank": 340,
+   "md5": "7d90bfb2032cb67055542ccaaa91482e",
+   "title": "From the Crossroads",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/fromcrossroads0000rich, Harper 1955, 8.5MB"
+  },
+  {
+   "rank": 341,
+   "md5": "4fa47cbece8495858418a9788a876072",
+   "title": "The Everlasting Things",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/everlastingthing0000rich, Harper 1957, 7.5MB"
+  },
+  {
+   "rank": 342,
+   "md5": "83e327d4d53dfadf84c89e743f22f861",
+   "title": "Return: Four Phases of Our Mortal Journey Home",
+   "leader": "Robert D. Hales",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2010"
+  },
+  {
+   "rank": 344,
+   "md5": "ae0af6fba87d169d0b6d26dfa8678e52",
+   "title": "Hope in Our Hearts",
+   "leader": "Russell M. Nelson",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book e-book (book 2009)"
+  },
+  {
+   "rank": 345,
+   "md5": "515a77658748142d9bd8afa06870753a",
+   "title": "One Silent Sleepless Night",
+   "leader": "Spencer W. Kimball",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/onesilentsleeple00kimb, Bookcraft 1975"
+  },
+  {
+   "rank": 346,
+   "md5": "80e3084211933db783df4fc5ca58eba7",
+   "title": "Marriage and Divorce",
+   "leader": "Spencer W. Kimball",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/marriagedivorcea00kimb: the BYU address of 7 Sept 1976"
+  },
+  {
+   "rank": 347,
+   "md5": "aa304609abd7b52297e76d373ece8351",
+   "title": "President Kimball Speaks Out",
+   "leader": "Spencer W. Kimball",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/presidentkimball0000kimb, Deseret Book 1981"
+  },
+  {
+   "rank": 348,
+   "md5": "31873eeaa7f35cf05a911502cac42fac",
+   "title": "Lengthen Your Stride: The Presidency of Spencer W. Kimball",
+   "leader": "Spencer W. Kimball",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/lengthenyourstri0000kimb. Edward L. Kimball's history of the presidency: a biography, no one speaker."
+  },
+  {
+   "rank": 349,
+   "md5": "1f7c36fb8c129f1133e3dc1088a29973",
+   "title": "The Law of the Harvest",
+   "leader": "Sterling W. Sill",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/lawofharvest0000unse, Bookcraft 1963, 20.4MB"
+  },
+  {
+   "rank": 350,
+   "md5": "593ad9297d04b708f6fe6fece37f57f2",
+   "title": "The Infinite Atonement",
+   "leader": "Tad R. Callister",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book 2000"
+  },
+  {
+   "rank": 351,
+   "md5": "eda6bf7bc2bb15bfea150f0eef30187d",
+   "title": "The Inevitable Apostasy and the Promised Restoration",
+   "leader": "Tad R. Callister",
+   "ext": "epub",
+   "size": "",
+   "note": "Deseret Book"
+  },
+  {
+   "rank": 353,
+   "md5": "b4be22a7b126d0858e5ce42b0d03d5aa",
+   "title": "The Meaning of Truth",
+   "leader": "Alvin R. Dyer",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/meaningoftruth00dyer"
+  },
+  {
+   "rank": 359,
+   "md5": "f402c1f4dbbe0a26e8a902434b55a7ad",
+   "title": "Heber J. Grant: Highlights in the Life of a Great Leader",
+   "leader": "Heber J. Grant",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/heberjgranthighl00hinc, Deseret Book 1951. Bryant S. Hinckley's biography: no one speaker."
+  },
+  {
+   "rank": 361,
+   "md5": "217d86a853f7dcc62e169cc043f0e076",
+   "title": "The Essential James E. Talmage",
+   "leader": "James E. Talmage",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/essentialjameset0000talm, Signature"
+  },
+  {
+   "rank": 363,
+   "md5": "2248bacfb81dafbf137718fc07bf5618",
+   "title": "In the Eye of the Storm",
+   "leader": "John H. Groberg",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/ineyeofstorm00grob_0, Bookcraft 1993"
+  },
+  {
+   "rank": 364,
+   "md5": "cd7e5be440a907d9fc1f4753f0fba7dd",
+   "title": "Discourses of the Prophet Joseph Smith",
+   "leader": "Joseph Smith",
+   "ext": "mobi",
+   "size": "",
+   "note": "e-book (2017 file), 1.5MB (Burton, comp.)"
+  },
+  {
+   "rank": 367,
+   "md5": "20a95dee627615802607a176be83a1d3",
+   "title": "Utah Pioneer and Apostle Marriner Wood Merrill and His Family",
+   "leader": "Marriner W. Merrill",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/marrinerwoodmerr0000melv, 1937, 29.6MB. A family history by Melvin C. Merrill: read how much is Merrill's own diary."
+  },
+  {
+   "rank": 368,
+   "md5": "d957e134e125bd9a4580632f28927223",
+   "title": "Archaeology and the Book of Mormon",
+   "leader": "Milton R. Hunter",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/archaeologybooko01hunt: vol. 1, Deseret Book, 1st ed."
+  },
+  {
+   "rank": 372,
+   "md5": "046fd5cdddd4866256cec6a578df3b23",
+   "title": "The Essential Parley P. Pratt",
+   "leader": "Parley P. Pratt",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/essentialparleyp0000prat, Signature"
+  },
+  {
+   "rank": 374,
+   "md5": "c79ce324b70c5de3af382a2476c940c6",
+   "title": "Richard Evans' Quote Book",
+   "leader": "Richard L. Evans",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/richardevansquot0000rich, 1971, 12.7MB"
+  },
+  {
+   "rank": 378,
+   "md5": "0c195e784e9f8c69fd48aabc9f604731",
+   "title": "The Upward Reach",
+   "leader": "Sterling W. Sill",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/upwardreach00sill, Bookcraft 1962"
+  },
+  {
+   "rank": 379,
+   "md5": "af371215366bd2223918a7761d4b892d",
+   "title": "The Disciple of Christ",
+   "leader": "Vaughn J. Featherstone",
+   "ext": "pdf",
+   "size": "",
+   "note": "ia/discipleofchrist0000feat, Deseret Book 1984"
+  },
+  {
+   "rank": 380,
+   "md5": "7dd51178ee309ba33c5937c60adbe196",
+   "title": "Waiting for World's End: The Diaries of Wilford Woodruff",
+   "leader": "Wilford Woodruff",
+   "ext": "zip",
+   "size": "",
+   "note": "Signature Books 1993 (Staker, ed.), a page-OCR bundle. Check the bundle is the whole book."
+  },
+  {
+   "rank": 381,
+   "md5": "561820918f225bc7eb82ae1bf4c95950",
+   "title": "Wilford Woodruff's Journal (Anne Wilde excerpt edition)",
+   "leader": "Wilford Woodruff",
+   "ext": "pdf",
+   "size": "",
+   "note": "AMBIGUOUS: ia/wilfordwoodrufft0000anne: 'Wilford Woodruff's Journal', Anne Wilde, 12.5MB. Unknown what this is (a selection or an index); not Kenney's typescript. Read the title page after download."
+  }
+ ],
+ "failed_504": {
+  "2026-11-16": [
+   "16ed5fa01dd19ae0329023565cedaac0",
+   "d364c6376e9bb97b0e35cc22db45b20f",
+   "6437be6eb6f249bcc36ca75d60e4b026"
+  ],
+  "note": "HTTP 504 from Anna's side; each cost a download slot; not marked done, retry next window"
+ }
+}

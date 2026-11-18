@@ -1,0 +1,435 @@
+{
+ "about": "Anna's Archive pulls for the Leaders' Words source map (artifact 1xqdsbdJphV2WzgrsTaADG, section 12). GO: the User, 2026-10-30 ('find and pull digital versions of any sources we do not currently have on disk'). md5s from W3's search notes (Project_Aion/.claude/scratch/lds-sources/annas-results.md, 2026-10-27). One file per work or volume: an epub where one was found (clean text; the palimpsest epub parser is tested), else the pdf; a duplicate format or edition is not pulled. On disk before this list: 0 of these md5s (checked by md5 and by title over Staging, palimpsest/imports, Downloads, Documents, Desktop). Order = the source map's priority: pre-1900 primary first. Serial, into Staging/incoming/fielding/lds/annas/<slug>/, md5 + sha256 into its manifest.jsonl. Rights: private research retrieval only; never republished.",
+ "items": [
+  {
+   "slug": "van-wagoner-complete-discourses-brigham-young",
+   "title": "The Complete Discourses of Brigham Young, vol. 1 (1832-1852)",
+   "md5": "dc8314168daa91f7bd39f715e3db759b"
+  },
+  {
+   "slug": "van-wagoner-complete-discourses-brigham-young",
+   "title": "The Complete Discourses of Brigham Young, vol. 2 (1853-1856)",
+   "md5": "eac0d71480724fda294ca0b7a5023130"
+  },
+  {
+   "slug": "van-wagoner-complete-discourses-brigham-young",
+   "title": "The Complete Discourses of Brigham Young, vol. 3 (1857-1861)",
+   "md5": "35105a0397a46ba410172f2427dadae4"
+  },
+  {
+   "slug": "van-wagoner-complete-discourses-brigham-young",
+   "title": "The Complete Discourses of Brigham Young, vol. 4 (1862-1867)",
+   "md5": "85ca7a89cc24a4078b94d45719916ef0"
+  },
+  {
+   "slug": "van-wagoner-complete-discourses-brigham-young",
+   "title": "The Complete Discourses of Brigham Young, vol. 5 (1868-1877)",
+   "md5": "ad7769df424536e89c95dbd7efa0f560"
+  },
+  {
+   "slug": "collier-teachings-brigham-young-1852-1854",
+   "title": "The Teachings of President Brigham Young, 1852-1854 (Collier, vol. 3)",
+   "md5": "072cc2c2287820c9bd75e1a80d8d0317"
+  },
+  {
+   "slug": "collier-office-journal-brigham-young-1858-1863",
+   "title": "The Office Journal of President Brigham Young, 1858-1863 (Collier)",
+   "md5": "f49ca543e53ee9ac7c51a4fe38da8701"
+  },
+  {
+   "slug": "neilson-waite-settling-the-valley",
+   "title": "Settling the Valley, Proclaiming the Gospel: The General Epistles of the Mormon First Presidency (Neilson & Waite, Oxford University Press; year unverified: filename says 2015, the source map 2017)",
+   "md5": "5c14b8450200142074ebc092a9bab694"
+  },
+  {
+   "slug": "anderson-salt-lake-school-of-the-prophets",
+   "title": "The Salt Lake School of the Prophets, 1867-1883 (Anderson, 2018)",
+   "md5": "1243e93ff9c71ec07f4d2ed613305590"
+  },
+  {
+   "slug": "watson-manuscript-history-brigham-young",
+   "title": "Manuscript History of Brigham Young, 1846-1847 (Watson)",
+   "md5": "3342992ac872245501eba796e9701c7b"
+  },
+  {
+   "slug": "watson-manuscript-history-brigham-young",
+   "title": "Manuscript History of Brigham Young, 1801-1844 (Watson)",
+   "md5": "5206ca6041872b6cef0673e1938dcfa4"
+  },
+  {
+   "slug": "jsp-council-of-fifty-minutes",
+   "title": "Joseph Smith Papers, Administrative Records: Council of Fifty Minutes, March 1844-January 1846",
+   "md5": "4f3289faed211764073c263bc94dc50c"
+  },
+  {
+   "slug": "jsp-journals",
+   "title": "Joseph Smith Papers, Journals vol. 1",
+   "md5": "6982e1978c52b7526631b2143d0c0a24"
+  },
+  {
+   "slug": "jsp-journals",
+   "title": "Joseph Smith Papers, Journals vol. 2",
+   "md5": "8cc6a4e3632cda08523974eeba7ce272"
+  },
+  {
+   "slug": "jsp-journals",
+   "title": "Joseph Smith Papers, Journals vol. 3",
+   "md5": "0c8eda8e3b7986db073d3e332eb13954"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 3",
+   "md5": "d8c8c37ec0bc4aa33dd12396b09c3ff8"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 4",
+   "md5": "8a3f08e1dd06cb0b0c616e28273f6658"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 5",
+   "md5": "a26f9d6b0b8130d345e60227977333de"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 6",
+   "md5": "ba6822bb1637549e036a6d8b498a13a8"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 7",
+   "md5": "773dd2da7040b83136db32d10b1dc57a"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 8",
+   "md5": "26556a90fecc297336b9044412c8922b"
+  },
+  {
+   "slug": "jsp-documents",
+   "title": "Joseph Smith Papers, Documents vol. 12",
+   "md5": "37790d371cce5c7e10239770cb7d3978"
+  },
+  {
+   "slug": "jsp-histories",
+   "title": "Joseph Smith Papers, Histories vol. 1",
+   "md5": "e8b6c4801375cde4918fe777e7573aa7"
+  },
+  {
+   "slug": "jsp-histories",
+   "title": "Joseph Smith Papers, Histories vol. 2",
+   "md5": "00c4091f8bd71b7166aa1205c8423aba"
+  },
+  {
+   "slug": "roberts-history-of-the-church",
+   "title": "History of the Church, Period II, vol. 7 (B. H. Roberts intro + notes; this scan = the 1960 Deseret News printing, archive.org historyofchurcho0000unse_h4i3, read on its title page 2026-10-30; NOT the 1932 first edition)",
+   "md5": "9e318d1d06b616a2d46650f0e319d552"
+  },
+  {
+   "slug": "pratt-orson",
+   "title": "Orson Pratt's Works",
+   "md5": "9780c34e1555754261fee3d3d37e8f06"
+  },
+  {
+   "slug": "pratt-orson",
+   "title": "The Orson Pratt Journals",
+   "md5": "dad40aa3ece8e12647827d17d9817ece"
+  },
+  {
+   "slug": "pratt-orson",
+   "title": "The Seer (1853-1854)",
+   "md5": "be7be964f681de376e1f479303c52aca"
+  },
+  {
+   "slug": "pratt-orson",
+   "title": "Orson Pratt: Writings of an Apostle",
+   "md5": "30e524d73e6686522c009618589c1f80"
+  },
+  {
+   "slug": "pratt-orson",
+   "title": "The Bible and Polygamy (Pratt-Newman debate, 1870)",
+   "md5": "a6de7f05bb475db8f2295988979a0ca4"
+  },
+  {
+   "slug": "jessee-letters-brigham-young-to-sons",
+   "title": "Letters of Brigham Young to His Sons (Jessee)",
+   "md5": "100759c0ca16804977f23c3f3d82de7a"
+  },
+  {
+   "slug": "grow-walker-prophet-and-reformer",
+   "title": "The Prophet and the Reformer: The Letters of Brigham Young and Thomas L. Kane",
+   "md5": "afc11a445383b15f12fba922b611ea9d"
+  },
+  {
+   "slug": "walker-diary-charles-lowell-walker",
+   "title": "The Diary of Charles Lowell Walker, vol. 1 (entries to ~1879-80; USU Press 1980, open access at digitalcommons.usu.edu/usupress_pubs/171). Vol. 2 still needed: fetch from USU (free), not the Anna's quota",
+   "md5": "a0272ed6734293cc35ec0484b80f9c87"
+  },
+  {
+   "slug": "kenney-wilford-woodruff-journal",
+   "title": "Wilford Woodruff's Journal, vol. 5 (1857-1861), Kenney typescript",
+   "md5": "f069a8122854e1ec3f90737b2cb4f677"
+  },
+  {
+   "slug": "woodruff-leaves-from-my-journal",
+   "title": "Leaves from My Journal (Woodruff)",
+   "md5": "57d2694736d82ab6a37ba04e094870ea"
+  },
+  {
+   "slug": "snow-eliza-personal-writings",
+   "title": "The Personal Writings of Eliza Roxcy Snow",
+   "md5": "47a8944ea978ae4b8319d32e97f21ab9"
+  },
+  {
+   "slug": "snow-eliza-biography-lorenzo-snow",
+   "title": "Biography and Family Record of Lorenzo Snow (1884)",
+   "md5": "347ca3491a7fb0c622c5b78ae2661e1e"
+  },
+  {
+   "slug": "chp-first-fifty-years-relief-society",
+   "title": "The First Fifty Years of Relief Society (Church Historian's Press, 2016)",
+   "md5": "5f4ea5b43dff8208d926888d6518cb0c"
+  },
+  {
+   "slug": "widtsoe-discourses-of-brigham-young",
+   "title": "Discourses of Brigham Young (Widtsoe comp., 1925)",
+   "md5": "a6e971500f52193a3467293d008b53f1"
+  },
+  {
+   "slug": "durham-discourses-wilford-woodruff",
+   "title": "The Discourses of Wilford Woodruff (Durham)",
+   "md5": "23ac5a56f7859c2fab0c802b5da2457f"
+  },
+  {
+   "slug": "durham-gospel-kingdom-john-taylor",
+   "title": "The Gospel Kingdom (John Taylor; Durham; this file = 3rd ed., 1944, per its filename)",
+   "md5": "33bd22f7538ac5d338f50eeff88afa60"
+  },
+  {
+   "slug": "newquist-gospel-truth-george-q-cannon",
+   "title": "Gospel Truth (George Q. Cannon; Newquist), vol. 1 (title page: copyright 1957, 1974 printing; vol. 2 is a separate book)",
+   "md5": "a3fdfd472bb865aa94b74209eece2c60"
+  },
+  {
+   "slug": "newquist-gospel-truth-george-q-cannon",
+   "title": "Gospel Truth (George Q. Cannon; Newquist), vol. 2",
+   "md5": "337101be46b7990e3befab63bac59835"
+  },
+  {
+   "slug": "cannon-george-q-books",
+   "title": "Life of Joseph Smith the Prophet (George Q. Cannon)",
+   "md5": "688c473d016f2b5dc35e48c2e9b0ca8a"
+  },
+  {
+   "slug": "cannon-george-q-books",
+   "title": "My First Mission (George Q. Cannon)",
+   "md5": "bbd427aa9c5e0d9961fb3cfaa674ab2b"
+  },
+  {
+   "slug": "stout-hosea-autobiography",
+   "title": "Autobiography of Hosea Stout, 1810-1844",
+   "md5": "9c7f6978451717cc8f621d103418b360"
+  },
+  {
+   "slug": "grant-heber-j-addresses",
+   "title": "Heber J. Grant, 'When great sorrows are our portion' (address)",
+   "md5": "9bb4eccc9b95642c7397579253b76c88"
+  },
+  {
+   "slug": "grant-heber-j-addresses",
+   "title": "Heber J. Grant, Address to Deseret News carriers",
+   "md5": "877884bdaa21c902dce57af5ccd75fc8"
+  },
+  {
+   "slug": "collier-brigham-young-doctrine-on-deity",
+   "title": "President Brigham Young's Doctrine on Deity (Collier; a partisan compilation: witness only)",
+   "md5": "fe1ae5c0bb47f16c3c3a52d7ecec77bf"
+  },
+  {
+   "slug": "smith-joseph-fielding-doctrines-of-salvation",
+   "title": "Doctrines of Salvation, vol. 1",
+   "md5": "1cc214e34e4af649a66e58edf4664001"
+  },
+  {
+   "slug": "smith-joseph-fielding-doctrines-of-salvation",
+   "title": "Doctrines of Salvation, vol. 2",
+   "md5": "de756f9cdded50df9f0538747c290811"
+  },
+  {
+   "slug": "smith-joseph-fielding-doctrines-of-salvation",
+   "title": "Doctrines of Salvation, vol. 3",
+   "md5": "fcca05a1e2d6ac1d7d39a145c7169876"
+  },
+  {
+   "slug": "smith-joseph-fielding-answers-to-gospel-questions",
+   "title": "Answers to Gospel Questions, vol. 1",
+   "md5": "2d26b1d6294f8a9e3921e6a7037f0f53"
+  },
+  {
+   "slug": "smith-joseph-fielding-answers-to-gospel-questions",
+   "title": "Answers to Gospel Questions, vol. 2",
+   "md5": "0ec8f304ee6acf40bb2eb597b0a7d2e4"
+  },
+  {
+   "slug": "smith-joseph-fielding-answers-to-gospel-questions",
+   "title": "Answers to Gospel Questions, vol. 3",
+   "md5": "6502157cf9b479b27739aadd6fedabf8"
+  },
+  {
+   "slug": "smith-joseph-fielding-answers-to-gospel-questions",
+   "title": "Answers to Gospel Questions, vol. 4",
+   "md5": "df7884c4d894694a42f7987aaeedccb7"
+  },
+  {
+   "slug": "walker-diary-charles-lowell-walker",
+   "title": "The Diary of Charles Lowell Walker, vol. 2 (Tenth-Twelfth Diaries, 1880-1899; printed pp. 491-929+; USU Press 1980). Identified 2026-10-31 on its Anna's page: zlib 29381672 'Larson, 2', paired with zlib 29381673 'vol 1, First Edition 1980'; confirm on the title page. USU's open-access PDF is vol 1 ONLY",
+   "md5": "81f8b2d0c480a332448ba310db566a8e"
+  },
+  {
+   "slug": "smith-joseph-fielding-answers-to-gospel-questions",
+   "title": "Answers to Gospel Questions, vol. 5",
+   "md5": "9e04700fd4e17258c90118ae1d7bd95b"
+  },
+  {
+   "slug": "smith-joseph-fielding-other",
+   "title": "The Way to Perfection",
+   "md5": "669170007512ce6026d3be0ea7d2a41e"
+  },
+  {
+   "slug": "smith-joseph-fielding-other",
+   "title": "Essentials in Church History",
+   "md5": "186b6380b9404c7446f114cf4aa1653d"
+  },
+  {
+   "slug": "grant-gospel-standards",
+   "title": "Gospel Standards (Heber J. Grant)",
+   "md5": "5def58ca69550a78ede1c545ff5cc38e"
+  },
+  {
+   "slug": "mckay-gospel-ideals",
+   "title": "Gospel Ideals (David O. McKay, 1953)",
+   "md5": "8aeaef4263fe94aee9d2b4ca5e4ea211"
+  },
+  {
+   "slug": "widtsoe-evidences-and-reconciliations",
+   "title": "Evidences and Reconciliations (Widtsoe), vol. 3",
+   "md5": "9812d4474ece6a134f057d9be63d0f84"
+  },
+  {
+   "slug": "widtsoe-evidences-and-reconciliations",
+   "title": "Evidences and Reconciliations (Widtsoe), copy 2 (volume to confirm by filename)",
+   "md5": "723d5fbd9883743a41521ef9f65a31f3"
+  },
+  {
+   "slug": "clark-j-reuben",
+   "title": "On the Way to Immortality and Eternal Life (J. Reuben Clark; radio talks)",
+   "md5": "99eb2fb0a4581d1e4170edf1dd865d0d"
+  },
+  {
+   "slug": "clark-j-reuben",
+   "title": "Behold the Lamb of God (J. Reuben Clark)",
+   "md5": "b706349fe78a95a362303cd9ac3eea4c"
+  },
+  {
+   "slug": "mcconkie-mormon-doctrine",
+   "title": "Mormon Doctrine (McConkie, 1960s edition)",
+   "md5": "0dd5dffdd261285bb9169c53e4db2cb3"
+  },
+  {
+   "slug": "kimball-spencer-w",
+   "title": "The Teachings of Spencer W. Kimball",
+   "md5": "758fff5a80931b1af2b543d751cb271b"
+  },
+  {
+   "slug": "kimball-spencer-w",
+   "title": "The Miracle of Forgiveness",
+   "md5": "cf25a1b053de86b02c22f80b6c257c24"
+  },
+  {
+   "slug": "benson-ezra-taft",
+   "title": "The Teachings of Ezra Taft Benson",
+   "md5": "9d1c77e70ba680086ecf4a3960ce1eed"
+  },
+  {
+   "slug": "benson-ezra-taft",
+   "title": "So Shall Ye Reap",
+   "md5": "d7376a6a4a626924fd626cbc645a350d"
+  },
+  {
+   "slug": "richards-legrand-marvelous-work",
+   "title": "A Marvelous Work and a Wonder (LeGrand Richards)",
+   "md5": "5f43ac978fc79c52e2b1bfce8b0a63e9"
+  },
+  {
+   "slug": "spafford-belle-a-womans-reach",
+   "title": "A Woman's Reach (Belle S. Spafford)",
+   "md5": "0b7be3c5d59c599ee37bf67a0dc80a8a"
+  },
+  {
+   "slug": "wells-emmeline-musings-and-memories",
+   "title": "Musings and Memories (Emmeline B. Wells)",
+   "md5": "e8ff4f88da87a13059f9739ceef7775b"
+  },
+  {
+   "slug": "teachings-of-the-latter-day-prophets",
+   "title": "Teachings of the Latter-day Prophets, vol. 6",
+   "md5": "82bea5ba69573b48e26759b1b3621203"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: John Taylor",
+   "md5": "86eb996dd137c8e2577a41265e27c3ef"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Brigham Young",
+   "md5": "d1d92e8f691eb3f1f8dc841dc0768b26"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: George Albert Smith",
+   "md5": "9bb1716b34d17c9039d74c3fc2fae641"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Howard W. Hunter",
+   "md5": "deb917335c929cfb748f779728add243"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Joseph Smith",
+   "md5": "38a2e1fa5b3edf418646a19aed1cb03e"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: David O. McKay",
+   "md5": "1d356703ce875901496e45bab1f1d977"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Heber J. Grant",
+   "md5": "5368a259ef36f7d33369ef292a4176a1"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Wilford Woodruff",
+   "md5": "7f0b439cd8f7621d4dc2829fc4504327"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Harold B. Lee",
+   "md5": "883796b8a7b91ec0a1ed1fd7ec840735"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: Spencer W. Kimball",
+   "md5": "c493aa20d1850e04aa345b076158476d"
+  },
+  {
+   "slug": "teachings-of-presidents-manuals",
+   "title": "Teachings of Presidents of the Church: (unlabelled in search; confirm by filename)",
+   "md5": "dc52dab4f7f7618206a1ac103f1cf918"
+  }
+ ]
+}

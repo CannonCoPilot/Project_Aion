@@ -1,0 +1,2011 @@
+{
+ "made": "2026-11-16",
+ "method": "Anna's Archive search pages read in the User's Chrome (claude-in-chrome), one query at a time: after one navigation passed the site's check, same-origin fetches of the search page from the page itself, serial with a pause; result rows parsed from the HTML-commented rows (carousel skipped). One query per title (the list's search_query). Lookup only. Selection: priority 3 and 4, rights not 'US public' in missing_leaders_books.json. Edition and year here are Anna's LISTING: confirm on the title page before cataloguing.",
+ "counts": {
+  "not found": 31,
+  "found": 89,
+  "ambiguous": 2
+ },
+ "items": [
+  {
+   "rank": 222,
+   "priority": 3,
+   "title": "The Candle of the Lord",
+   "leader": "Adam S. Bennion",
+   "year": 1958,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "The unattributed scan 648f6ad9 was downloaded 2026-11-16 and is NOT Bennion's: title page 'by the Rev. ...', first published 1937, reprinted 1970 (Books for Libraries Press). Excluded in the registry.",
+   "alternatives": [],
+   "queries": [
+    "Candle of the Lord Bennion"
+   ]
+  },
+  {
+   "rank": 223,
+   "priority": 3,
+   "title": "Constancy amid Change",
+   "leader": "Albert E. Bowen",
+   "year": 1944,
+   "status": "found",
+   "md5": "57bbd5e6a1d6850322eaaa1e7bb10ddb",
+   "ext": "pdf",
+   "edition": "ia/constancyamidcha00bowe: radio addresses over KSL (Deseret News Press)",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Constancy amid Change Bowen"
+   ]
+  },
+  {
+   "rank": 224,
+   "priority": 3,
+   "title": "The Church Welfare Plan",
+   "leader": "Albert E. Bowen",
+   "year": 1946,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Only the general welfare committee's 1952 'Welfare Plan of the Church' (a0219a61), a different work.",
+   "alternatives": [],
+   "queries": [
+    "Church Welfare Plan Bowen"
+   ]
+  },
+  {
+   "rank": 225,
+   "priority": 3,
+   "title": "The Refiner's Fire",
+   "leader": "Alvin R. Dyer",
+   "year": 1960,
+   "status": "found",
+   "md5": "6ff64c149b2883b735354cd14bd88da5",
+   "ext": "pdf",
+   "edition": "ia/refinersfirehist00dyer, Deseret Book 1960",
+   "note": "A 2d ed. rev. and enl. (1968) also exists: da3cf885.",
+   "alternatives": [],
+   "queries": [
+    "Refiner's Fire Alvin Dyer"
+   ]
+  },
+  {
+   "rank": 226,
+   "priority": 3,
+   "title": "Who Am I?",
+   "leader": "Alvin R. Dyer",
+   "year": 1966,
+   "status": "found",
+   "md5": "b6e008a2938922bfd411be761a76111d",
+   "ext": "pdf",
+   "edition": "ia/whoami0000alvi, 1966, 30.3MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Who Am I Alvin Dyer"
+   ]
+  },
+  {
+   "rank": 227,
+   "priority": 3,
+   "title": "The Relationship of \"Mormonism\" and Freemasonry",
+   "leader": "Anthony W. Ivins",
+   "year": 1934,
+   "status": "found",
+   "md5": "adfb91930a40b89bbdc8adc48be73403",
+   "ext": "pdf",
+   "edition": "ia/relationshipofmo0000unse, unattributed, 12.1MB",
+   "note": "CONFIRMED on the title page 2026-11-16: Anthony W. Ivins, Deseret News Press, copyright 1934.",
+   "alternatives": [],
+   "queries": [
+    "Mormonism and Freemasonry Ivins"
+   ]
+  },
+  {
+   "rank": 233,
+   "priority": 3,
+   "title": "Our Father's Plan",
+   "leader": "Boyd K. Packer",
+   "year": 1984,
+   "status": "found",
+   "md5": "16ed5fa01dd19ae0329023565cedaac0",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.1MB",
+   "note": "",
+   "alternatives": [
+    {
+     "md5": "7e2e6febd3a5e328d6fd7cf5e0452ee2",
+     "ext": "pdf",
+     "edition": "Deseret Book 1984 (ia), 10.2MB"
+    }
+   ],
+   "queries": [
+    "Our Father's Plan Packer"
+   ]
+  },
+  {
+   "rank": 234,
+   "priority": 3,
+   "title": "Memorable Stories and Parables",
+   "leader": "Boyd K. Packer",
+   "year": 1997,
+   "status": "found",
+   "md5": "8e73aa7f6e38a51ae328c5fac0c0e38a",
+   "ext": "epub",
+   "edition": "Deseret Book 2013, 2-in-1 e-book bundle",
+   "note": "Bundle: check on the title page which two books it holds.",
+   "alternatives": [
+    {
+     "md5": "3d9c03606a112ea703e0c8fd5e9baf27",
+     "ext": "pdf",
+     "edition": "Bookcraft 1997 (ia)"
+    }
+   ],
+   "queries": [
+    "Memorable Stories and Parables Packer"
+   ]
+  },
+  {
+   "rank": 235,
+   "priority": 3,
+   "title": "The Shield of Faith",
+   "leader": "Boyd K. Packer",
+   "year": 1998,
+   "status": "found",
+   "md5": "08dcc334e85c37eccc42eebd60225069",
+   "ext": "pdf",
+   "edition": "ia/shieldoffaith0000pack, Bookcraft 1998",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Shield of Faith Packer"
+   ]
+  },
+  {
+   "rank": 236,
+   "priority": 3,
+   "title": "Brigham Young Addresses, 1836-1877 (6 vols)",
+   "leader": "Brigham Young",
+   "year": 1979,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Results are Watson's Manuscript History volumes (held).",
+   "alternatives": [],
+   "queries": [
+    "Brigham Young Addresses Watson"
+   ]
+  },
+  {
+   "rank": 237,
+   "priority": 3,
+   "title": "Diary of Brigham Young, 1857",
+   "leader": "Brigham Young",
+   "year": 1980,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Diary of Brigham Young 1857 Cooley"
+   ]
+  },
+  {
+   "rank": 238,
+   "priority": 3,
+   "title": "Collier: The Teachings of President Brigham Young, vols. 1-2 (if published)",
+   "leader": "Brigham Young",
+   "year": null,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Only vol. 3 (1852-1854) is on Anna's, and it is held.",
+   "alternatives": [],
+   "queries": [
+    "Teachings of President Brigham Young Collier"
+   ]
+  },
+  {
+   "rank": 239,
+   "priority": 3,
+   "title": "Fundamentals of Religion",
+   "leader": "Charles A. Callis",
+   "year": 1945,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Fundamentals of Religion Callis"
+   ]
+  },
+  {
+   "rank": 240,
+   "priority": 3,
+   "title": "Reminiscences of Charles W. Nibley, 1849-1931",
+   "leader": "Charles W. Nibley",
+   "year": 1934,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Reminiscences Charles W. Nibley"
+   ]
+  },
+  {
+   "rank": 242,
+   "priority": 3,
+   "title": "The Melchizedek Priesthood: Understanding the Doctrine, Living the Principles",
+   "leader": "Dale G. Renlund",
+   "year": 2018,
+   "status": "found",
+   "md5": "f0b7c622f853413c01ea5d8d2209f195",
+   "ext": "epub",
+   "edition": "Deseret Book e-book",
+   "note": "Co-author Ruth Lybbert Renlund.",
+   "alternatives": [],
+   "queries": [
+    "Melchizedek Priesthood Renlund"
+   ]
+  },
+  {
+   "rank": 243,
+   "priority": 3,
+   "title": "His Holy Name",
+   "leader": "Dallin H. Oaks",
+   "year": 1998,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "His Holy Name Oaks"
+   ]
+  },
+  {
+   "rank": 244,
+   "priority": 3,
+   "title": "A Light unto the World",
+   "leader": "David B. Haight",
+   "year": 1997,
+   "status": "found",
+   "md5": "d364c6376e9bb97b0e35cc22db45b20f",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.8MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Light unto the World Haight"
+   ]
+  },
+  {
+   "rank": 245,
+   "priority": 3,
+   "title": "Home Memories of President David O. McKay",
+   "leader": "David O. McKay",
+   "year": 1956,
+   "status": "found",
+   "md5": "eb39f751ed25cfe20a7d4032f4b4b958",
+   "ext": "pdf",
+   "edition": "ia/homememoriesofpr0000liew, 1956, 13.9MB",
+   "note": "By Llewelyn R. McKay (his son): read how much is the President's own words.",
+   "alternatives": [],
+   "queries": [
+    "Home Memories of President David O. McKay McKay"
+   ]
+  },
+  {
+   "rank": 246,
+   "priority": 3,
+   "title": "Secrets of a Happy Life",
+   "leader": "David O. McKay",
+   "year": 1960,
+   "status": "found",
+   "md5": "1cf03684c6d70b6206fc4e8d500e2ef1",
+   "ext": "pdf",
+   "edition": "ia/secretsofhappyli0000na, Prentice Hall 1960, 7.9MB",
+   "note": "Compiled by Llewelyn R. McKay.",
+   "alternatives": [],
+   "queries": [
+    "Secrets of a Happy Life McKay"
+   ]
+  },
+  {
+   "rank": 247,
+   "priority": 3,
+   "title": "Your Happily Ever After",
+   "leader": "Dieter F. Uchtdorf",
+   "year": 2010,
+   "status": "found",
+   "md5": "6437be6eb6f249bcc36ca75d60e4b026",
+   "ext": "epub",
+   "edition": "Deseret Book 2011",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Your Happily Ever After Uchtdorf"
+   ]
+  },
+  {
+   "rank": 248,
+   "priority": 3,
+   "title": "Forget Me Not",
+   "leader": "Dieter F. Uchtdorf",
+   "year": 2014,
+   "status": "found",
+   "md5": "efbb38dbdd5d57ddf38811fb95028185",
+   "ext": "epub",
+   "edition": "Deseret Book e-book",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Forget Me Not Uchtdorf"
+   ]
+  },
+  {
+   "rank": 250,
+   "priority": 3,
+   "title": "The Diaries of Emmeline B. Wells (Church Historian's Press, online)",
+   "leader": "Emmeline B. Wells",
+   "year": null,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Diaries of Emmeline B. Wells"
+   ]
+  },
+  {
+   "rank": 252,
+   "priority": 3,
+   "title": "Farmers at the Crossroads",
+   "leader": "Ezra Taft Benson",
+   "year": 1956,
+   "status": "found",
+   "md5": "612950f6528132d2f01305de41a6b4e4",
+   "ext": "pdf",
+   "edition": "ia/farmersatcrossro0000bens: Greenwood Press 1982 reprint of the 1956 book",
+   "note": "",
+   "alternatives": [
+    {
+     "md5": "aefac562bc2ef220c4d833f4c4ccb3c4",
+     "ext": "zip",
+     "edition": "Devin-Adair 1956 (page-OCR bundle)"
+    }
+   ],
+   "queries": [
+    "Farmers at the Crossroads Benson"
+   ]
+  },
+  {
+   "rank": 253,
+   "priority": 3,
+   "title": "Freedom to Farm",
+   "leader": "Ezra Taft Benson",
+   "year": 1960,
+   "status": "found",
+   "md5": "44e5adf28ec747c3ccdd2c30461d5231",
+   "ext": "pdf",
+   "edition": "ia/freedomtofarm0000ezra, 1960, 10.6MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Freedom to Farm Benson"
+   ]
+  },
+  {
+   "rank": 254,
+   "priority": 3,
+   "title": "The Constitution: A Heavenly Banner",
+   "leader": "Ezra Taft Benson",
+   "year": 1986,
+   "status": "found",
+   "md5": "ed28bda57d84be976ec3941a43c3b3ab",
+   "ext": "pdf",
+   "edition": "ia/constitutionheav0000bens: The Constitution: A Heavenly Banner, Deseret Book 1986",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Constitution Benson"
+   ]
+  },
+  {
+   "rank": 255,
+   "priority": 3,
+   "title": "Come, Listen to a Prophet's Voice",
+   "leader": "Ezra Taft Benson",
+   "year": 1990,
+   "status": "found",
+   "md5": "b0da00f9e29bce536ebb632fa64b39f7",
+   "ext": "pdf",
+   "edition": "ia/comelistentoprop0000bens, Deseret Book 1990",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Come, Listen to a Prophet's Voice Benson"
+   ]
+  },
+  {
+   "rank": 258,
+   "priority": 3,
+   "title": "What of the Mormons?",
+   "leader": "Gordon B. Hinckley",
+   "year": 1947,
+   "status": "found",
+   "md5": "0a93cf7c2a2431e8bcb0904af2eaa0bf",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.6MB",
+   "note": "Which printing the e-text follows is unknown: read its front matter.",
+   "alternatives": [
+    {
+     "md5": "5d99168c5e7918dbcf482375c123c4d6",
+     "ext": "pdf",
+     "edition": "1947 (ia), 13.1MB"
+    }
+   ],
+   "queries": [
+    "What of the Mormons? Hinckley"
+   ]
+  },
+  {
+   "rank": 259,
+   "priority": 3,
+   "title": "Stand a Little Taller",
+   "leader": "Gordon B. Hinckley",
+   "year": 2001,
+   "status": "found",
+   "md5": "89db96728e9cfa645ca1efacb4200467",
+   "ext": "pdf",
+   "edition": "ia/standlittletalle0000hinc",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Stand a Little Taller Hinckley"
+   ]
+  },
+  {
+   "rank": 260,
+   "priority": 3,
+   "title": "One Bright Shining Hope: Messages for Women",
+   "leader": "Gordon B. Hinckley",
+   "year": 2006,
+   "status": "found",
+   "md5": "3598bf6cfe5ffb5d3c701865be5db80f",
+   "ext": "pdf",
+   "edition": "ia/onebrightshining0000hinc",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "One Bright Shining Hope Hinckley"
+   ]
+  },
+  {
+   "rank": 261,
+   "priority": 3,
+   "title": "Youth and the Church",
+   "leader": "Harold B. Lee",
+   "year": 1945,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Held already under its later title: 'Decisions for Successful Living (formerly Youth and the Church)'. One edition per work.",
+   "alternatives": [],
+   "queries": [
+    "Youth and the Church Harold B. Lee"
+   ]
+  },
+  {
+   "rank": 263,
+   "priority": 3,
+   "title": "Heber J. Grant pamphlets and single addresses (sweep)",
+   "leader": "Heber J. Grant",
+   "year": null,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "The list item names no one work. Anna's has three separate pre-1930 address pamphlets (877884bd, a43019f6, b927db06); not queued.",
+   "alternatives": [],
+   "queries": [
+    "Heber J. Grant address"
+   ]
+  },
+  {
+   "rank": 264,
+   "priority": 3,
+   "title": "Because He First Loved Us",
+   "leader": "Henry B. Eyring",
+   "year": 2002,
+   "status": "found",
+   "md5": "acd7c72feb0be261462e305c3408bccd",
+   "ext": "epub",
+   "edition": "Deseret Book 2002",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Because He First Loved Us Eyring"
+   ]
+  },
+  {
+   "rank": 265,
+   "priority": 3,
+   "title": "Choose Higher Ground",
+   "leader": "Henry B. Eyring",
+   "year": 2013,
+   "status": "found",
+   "md5": "2982d21cab6a0d1204b0c746dbab2b80",
+   "ext": "epub",
+   "edition": "Deseret Book 2013",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Choose Higher Ground Eyring"
+   ]
+  },
+  {
+   "rank": 266,
+   "priority": 3,
+   "title": "You and Your Marriage",
+   "leader": "Hugh B. Brown",
+   "year": 1960,
+   "status": "found",
+   "md5": "07c52d9d6a8a334b62a296934fc8106c",
+   "ext": "pdf",
+   "edition": "ia/youyourmarriage0000hugh, Bookcraft 1960, 7.7MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "You and Your Marriage Hugh B. Brown"
+   ]
+  },
+  {
+   "rank": 267,
+   "priority": 3,
+   "title": "Vision and Valor",
+   "leader": "Hugh B. Brown",
+   "year": 1971,
+   "status": "found",
+   "md5": "da448534a5c8c25706e2560a3386905e",
+   "ext": "pdf",
+   "edition": "ia/visionvalor0000brow, Bookcraft 1971",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Vision and Valor Hugh B. Brown"
+   ]
+  },
+  {
+   "rank": 268,
+   "priority": 3,
+   "title": "The Charted Course of the Church in Education",
+   "leader": "J. Reuben Clark, Jr.",
+   "year": 1938,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Charted Course of the Church in Education Clark"
+   ]
+  },
+  {
+   "rank": 269,
+   "priority": 3,
+   "title": "Wist Ye Not That I Must Be about My Father's Business?",
+   "leader": "J. Reuben Clark, Jr.",
+   "year": 1983,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Wist Ye Not Father's Business Clark"
+   ]
+  },
+  {
+   "rank": 270,
+   "priority": 3,
+   "title": "Stories from My Life",
+   "leader": "James E. Faust",
+   "year": 2001,
+   "status": "found",
+   "md5": "ba3e86c40b1e56e409ffe6cf8f301020",
+   "ext": "pdf",
+   "edition": "ia/storiesfrommylif0000faus, Deseret Book 2001",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Stories from My Life Faust"
+   ]
+  },
+  {
+   "rank": 273,
+   "priority": 3,
+   "title": "On Earth As It Is in Heaven",
+   "leader": "Jeffrey R. Holland",
+   "year": 1989,
+   "status": "found",
+   "md5": "6548fe4bab7a9043bdf8dd02e38a57a2",
+   "ext": "epub",
+   "edition": "Deseret Book e-book 2013",
+   "note": "Two authors: Jeffrey R. Holland and Patricia T. Holland.",
+   "alternatives": [],
+   "queries": [
+    "On Earth As It Is in Heaven Holland"
+   ]
+  },
+  {
+   "rank": 275,
+   "priority": 3,
+   "title": "The Word of Wisdom: A Modern Interpretation",
+   "leader": "John A. Widtsoe",
+   "year": 1937,
+   "status": "found",
+   "md5": "beb395a42740a27fd8fd5f6c3d695de0",
+   "ext": "pdf",
+   "edition": "ia/wordofwisdommode0000widt: The Word of Wisdom: A Modern Interpretation",
+   "note": "Two authors: John A. and Leah D. Widtsoe.",
+   "alternatives": [],
+   "queries": [
+    "The Word of Wisdom Widtsoe"
+   ]
+  },
+  {
+   "rank": 276,
+   "priority": 3,
+   "title": "Man and the Dragon",
+   "leader": "John A. Widtsoe",
+   "year": 1945,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Man and the Dragon Widtsoe"
+   ]
+  },
+  {
+   "rank": 277,
+   "priority": 3,
+   "title": "The Message of the Doctrine and Covenants",
+   "leader": "John A. Widtsoe",
+   "year": 1969,
+   "status": "found",
+   "md5": "3f3477900058c4f0526b98e4cda79347",
+   "ext": "pdf",
+   "edition": "ia/messageofdoctrin0000john, Bookcraft 1969, 8.4MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Message of the Doctrine and Covenants Widtsoe"
+   ]
+  },
+  {
+   "rank": 282,
+   "priority": 3,
+   "title": "Finding Peace in Our Lives",
+   "leader": "Joseph B. Wirthlin",
+   "year": 1995,
+   "status": "found",
+   "md5": "7d24e39dd8ea2463c60a7dfce2b7f472",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.9MB",
+   "note": "",
+   "alternatives": [
+    {
+     "md5": "db91d77a40474656fa86ce1ea24a9b01",
+     "ext": "pdf",
+     "edition": "Deseret Book 1995 (ia)"
+    }
+   ],
+   "queries": [
+    "Finding Peace in Our Lives Wirthlin"
+   ]
+  },
+  {
+   "rank": 283,
+   "priority": 3,
+   "title": "Life of Joseph F. Smith",
+   "leader": "Joseph F. Smith",
+   "year": 1938,
+   "status": "found",
+   "md5": "f4ed32e076bcb6aed6bb2b070b0f9c1a",
+   "ext": "mobi",
+   "edition": "e-book (2017 file)",
+   "note": "A life of Joseph F. Smith compiled by Joseph Fielding Smith.",
+   "alternatives": [
+    {
+     "md5": "68de915b3c3418881cf6853888fabff1",
+     "ext": "pdf",
+     "edition": "Deseret News Press 1938 (ia), 30.6MB"
+    }
+   ],
+   "queries": [
+    "Life of Joseph F. Smith"
+   ]
+  },
+  {
+   "rank": 284,
+   "priority": 3,
+   "title": "From Prophet to Son: Advice of Joseph F. Smith to His Missionary Sons",
+   "leader": "Joseph F. Smith",
+   "year": 1981,
+   "status": "found",
+   "md5": "a0a1b8b39f6238d5c1c50b4245ac073f",
+   "ext": "pdf",
+   "edition": "ia/fromprophettoson0000smit: letters of Joseph F. Smith to his missionary sons",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "From Prophet to Son Joseph F. Smith"
+   ]
+  },
+  {
+   "rank": 287,
+   "priority": 3,
+   "title": "Elijah the Prophet and His Mission",
+   "leader": "Joseph Fielding Smith",
+   "year": 1957,
+   "status": "found",
+   "md5": "640b0ca8bc8bcd7d85d64325e9656f77",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.1MB",
+   "note": "",
+   "alternatives": [
+    {
+     "md5": "a5d4a687e9ac52d1460f841f23eff8e1",
+     "ext": "pdf",
+     "edition": "1957 (ia), 5.3MB"
+    }
+   ],
+   "queries": [
+    "Elijah the Prophet and His Mission Joseph Fielding Smith"
+   ]
+  },
+  {
+   "rank": 288,
+   "priority": 3,
+   "title": "An American Prophet's Record: The Diaries and Journals of Joseph Smith",
+   "leader": "Joseph Smith",
+   "year": 1987,
+   "status": "found",
+   "md5": "cf8a56f890be1ac69548c4fe1139a98e",
+   "ext": "pdf",
+   "edition": "ia/americanprophets0000smit: 2nd ed. (Faulring)",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "American Prophet's Record Faulring"
+   ]
+  },
+  {
+   "rank": 289,
+   "priority": 3,
+   "title": "The Papers of Joseph Smith, vols. 1-2",
+   "leader": "Joseph Smith",
+   "year": 1989,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Results are Joseph Smith Papers volumes, not Jessee's 1989-92 Papers of Joseph Smith.",
+   "alternatives": [],
+   "queries": [
+    "Papers of Joseph Smith Jessee"
+   ]
+  },
+  {
+   "rank": 290,
+   "priority": 3,
+   "title": "Encyclopedia of Joseph Smith's Teachings",
+   "leader": "Joseph Smith",
+   "year": 1997,
+   "status": "found",
+   "md5": "ec68fbce415561e408a6a3542b6fc742",
+   "ext": "epub",
+   "edition": "Deseret Book 2000 (Dahl and Cannon)",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Encyclopedia of Joseph Smith's Teachings Dahl"
+   ]
+  },
+  {
+   "rank": 291,
+   "priority": 3,
+   "title": "Joseph Smith's New Translation of the Bible: Original Manuscripts",
+   "leader": "Joseph Smith",
+   "year": 2004,
+   "status": "ambiguous",
+   "md5": "f1e4ccb8c66e6183020eb341d1ad920b",
+   "ext": "epub",
+   "edition": "listed only as \"Joseph Smith's translation of the Bible : the J...\" (title cut off in the listing)",
+   "note": "May be another work than the Original Manuscripts volume (Faulring, Jackson, Matthews): read the title page after download.",
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith New Translation Bible Original Manuscripts"
+   ]
+  },
+  {
+   "rank": 292,
+   "priority": 3,
+   "title": "Joseph Smith Papers, Revelations and Translations, vol. 3: Printer's Manuscript of the Book of Mormon (2 parts)",
+   "leader": "Joseph Smith",
+   "year": 2015,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Revelations and Translations Printer's Manuscript of the Book of Mormon (2 parts)"
+   ]
+  },
+  {
+   "rank": 293,
+   "priority": 3,
+   "title": "Joseph Smith Papers, Revelations and Translations, vol. 4: Book of Abraham and Related Manuscripts",
+   "leader": "Joseph Smith",
+   "year": 2018,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Revelations and Translations Book of Abraham and Related Manuscripts"
+   ]
+  },
+  {
+   "rank": 294,
+   "priority": 3,
+   "title": "Joseph Smith Papers, Revelations and Translations, vol. 5: Original Manuscript of the Book of Mormon",
+   "leader": "Joseph Smith",
+   "year": 2021,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Revelations and Translations Original Manuscript of the Book of Mormon"
+   ]
+  },
+  {
+   "rank": 295,
+   "priority": 3,
+   "title": "Living with Enthusiasm",
+   "leader": "L. Tom Perry",
+   "year": 1996,
+   "status": "found",
+   "md5": "bafc331c46809b04263f535de3ac413f",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.5MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Living with Enthusiasm Perry"
+   ]
+  },
+  {
+   "rank": 296,
+   "priority": 3,
+   "title": "Israel! Do You Know?",
+   "leader": "LeGrand Richards",
+   "year": 1954,
+   "status": "found",
+   "md5": "869fd39cc9fb48ff797b1502b02c7c31",
+   "ext": "pdf",
+   "edition": "ia/israeldoyouknow0000legr, 1954, 16.5MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Israel Do You Know Richards"
+   ]
+  },
+  {
+   "rank": 297,
+   "priority": 3,
+   "title": "Just to Illustrate",
+   "leader": "LeGrand Richards",
+   "year": 1961,
+   "status": "found",
+   "md5": "d5ad4560e18af0d480b14c8f4852d6c5",
+   "ext": "pdf",
+   "edition": "ia/justtoillustrate0000legr, 1961, 14.2MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Just to Illustrate Richards"
+   ]
+  },
+  {
+   "rank": 300,
+   "priority": 3,
+   "title": "When Thou Art Converted",
+   "leader": "M. Russell Ballard",
+   "year": 2001,
+   "status": "found",
+   "md5": "30a828914e460aac1518e63f4625f416",
+   "ext": "pdf",
+   "edition": "ia/whenthouartconve0000ball",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "When Thou Art Converted Ballard"
+   ]
+  },
+  {
+   "rank": 301,
+   "priority": 3,
+   "title": "The Gift of Self",
+   "leader": "Marion D. Hanks",
+   "year": 1974,
+   "status": "found",
+   "md5": "ab9d67f5afad4962b298cb041c1487e0",
+   "ext": "pdf",
+   "edition": "ia/giftofself00hank, Bookcraft 1974",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Gift of Self Hanks"
+   ]
+  },
+  {
+   "rank": 302,
+   "priority": 3,
+   "title": "Your Faith and You",
+   "leader": "Mark E. Petersen",
+   "year": 1953,
+   "status": "found",
+   "md5": "cd60813bbbcdba76f4698bb91000fe17",
+   "ext": "pdf",
+   "edition": "ia/yourfaithyou0000mark, Bookcraft 1953, 19.2MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Your Faith and You Petersen"
+   ]
+  },
+  {
+   "rank": 303,
+   "priority": 3,
+   "title": "One Lord, One Faith",
+   "leader": "Mark E. Petersen",
+   "year": 1962,
+   "status": "found",
+   "md5": "4bc90262ebd55910c01d3a5a7f3f58e4",
+   "ext": "pdf",
+   "edition": "ia/onelordonefaith0000mark, 1963, 11.6MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "One Lord, One Faith Petersen"
+   ]
+  },
+  {
+   "rank": 304,
+   "priority": 3,
+   "title": "As Translated Correctly",
+   "leader": "Mark E. Petersen",
+   "year": 1966,
+   "status": "found",
+   "md5": "5fb4be37af707c1e7bf5de9fc77edc0a",
+   "ext": "pdf",
+   "edition": "ia/astranslatedcorr0000mark, Deseret Book 1966, 9.0MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "As Translated Correctly Petersen"
+   ]
+  },
+  {
+   "rank": 305,
+   "priority": 3,
+   "title": "The Way of the Master",
+   "leader": "Mark E. Petersen",
+   "year": 1974,
+   "status": "found",
+   "md5": "0758fc24d26187006f4aee777671b9bf",
+   "ext": "pdf",
+   "edition": "ia/wayofmaster00pete, Bookcraft 1974",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Way of the Master Petersen"
+   ]
+  },
+  {
+   "rank": 306,
+   "priority": 3,
+   "title": "The Great Prologue",
+   "leader": "Mark E. Petersen",
+   "year": 1975,
+   "status": "found",
+   "md5": "b7053d5c9ce25b3606b45831c5e08a1d",
+   "ext": "pdf",
+   "edition": "ia/greatprologue00pete, Deseret Book 1975",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Great Prologue Petersen"
+   ]
+  },
+  {
+   "rank": 307,
+   "priority": 3,
+   "title": "Adam: Who Is He?",
+   "leader": "Mark E. Petersen",
+   "year": 1976,
+   "status": "found",
+   "md5": "b988c914beb8c92b72914c99b58e4f39",
+   "ext": "pdf",
+   "edition": "ia/adamwhoishe00pete, Deseret Book (c)1976, 1979 printing",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Adam: Who Is He? Petersen"
+   ]
+  },
+  {
+   "rank": 308,
+   "priority": 3,
+   "title": "Moses: Man of Miracles",
+   "leader": "Mark E. Petersen",
+   "year": 1977,
+   "status": "found",
+   "md5": "86bb7db44eac0f419f3273e8460f5a5b",
+   "ext": "pdf",
+   "edition": "ia/mosesmanofmiracl00pete, Deseret Book 1977",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Moses: Man of Miracles Petersen"
+   ]
+  },
+  {
+   "rank": 309,
+   "priority": 3,
+   "title": "Abraham, Friend of God",
+   "leader": "Mark E. Petersen",
+   "year": 1979,
+   "status": "found",
+   "md5": "d401b6bdf8dc312bfe5677bf665f5e4c",
+   "ext": "pdf",
+   "edition": "ia/abrahamfriendofg00pete, Deseret Book 1979",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Abraham, Friend of God Petersen"
+   ]
+  },
+  {
+   "rank": 310,
+   "priority": 3,
+   "title": "Those Gold Plates!",
+   "leader": "Mark E. Petersen",
+   "year": 1979,
+   "status": "found",
+   "md5": "59db4853febf117b402794e2b6d95d75",
+   "ext": "pdf",
+   "edition": "ia/thosegoldplates00pete, Bookcraft 1979",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Those Gold Plates! Petersen"
+   ]
+  },
+  {
+   "rank": 311,
+   "priority": 3,
+   "title": "Isaiah for Today",
+   "leader": "Mark E. Petersen",
+   "year": 1981,
+   "status": "found",
+   "md5": "debe31cc6d604ac1b980ef04837f0d7e",
+   "ext": "pdf",
+   "edition": "ia/isaiahfortoday0000pete, Deseret Book 1981",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Isaiah for Today Petersen"
+   ]
+  },
+  {
+   "rank": 312,
+   "priority": 3,
+   "title": "Ye Are My Friends",
+   "leader": "Marvin J. Ashton",
+   "year": 1972,
+   "status": "found",
+   "md5": "cc464e7f7512b7ec38f2ff9c1d968e76",
+   "ext": "pdf",
+   "edition": "ia/yearemyfriends00asht, Deseret Book 1982",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Ye Are My Friends Ashton"
+   ]
+  },
+  {
+   "rank": 313,
+   "priority": 3,
+   "title": "What Is Your Destination?",
+   "leader": "Marvin J. Ashton",
+   "year": 1978,
+   "status": "found",
+   "md5": "2859252dd22fe08c11d68789deb4b16f",
+   "ext": "pdf",
+   "edition": "ia/whatisyourdestin00asht, Deseret Book 1978",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "What Is Your Destination? Ashton"
+   ]
+  },
+  {
+   "rank": 314,
+   "priority": 3,
+   "title": "Be of Good Cheer",
+   "leader": "Marvin J. Ashton",
+   "year": 1987,
+   "status": "found",
+   "md5": "e2f47678415ba5b6bdde695fa197b120",
+   "ext": "pdf",
+   "edition": "ia/beofgoodcheer0000asht, Deseret Book 1987",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Be of Good Cheer Ashton"
+   ]
+  },
+  {
+   "rank": 315,
+   "priority": 3,
+   "title": "The Measure of Our Hearts",
+   "leader": "Marvin J. Ashton",
+   "year": 1991,
+   "status": "found",
+   "md5": "526c303270220ef856f1aa8664c1c01d",
+   "ext": "pdf",
+   "edition": "ia/measureofourhear0000asht, Deseret Book 1991",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Measure of Our Hearts Ashton"
+   ]
+  },
+  {
+   "rank": 316,
+   "priority": 3,
+   "title": "Pearl of Great Price Commentary",
+   "leader": "Milton R. Hunter",
+   "year": 1948,
+   "status": "found",
+   "md5": "5e0f8d52e8da3f4b2b6dd67517da5e9c",
+   "ext": "pdf",
+   "edition": "ia/pearlofgreatpric0000milt, 1948, 17.4MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Pearl of Great Price Commentary Hunter"
+   ]
+  },
+  {
+   "rank": 317,
+   "priority": 3,
+   "title": "On the Mormon Frontier: The Diary of Hosea Stout, 1844-1861 (2 vols)",
+   "leader": "Multiple leaders",
+   "year": 1964,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "On the Mormon Frontier Hosea Stout"
+   ]
+  },
+  {
+   "rank": 318,
+   "priority": 3,
+   "title": "Teachings of the Latter-day Prophets (multi-volume set)",
+   "leader": "Multiple leaders",
+   "year": 1998,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Only vol. 6 of the series (82bea5ba), a reprint of Gospel Doctrine, which is public domain and listed separately.",
+   "alternatives": [],
+   "queries": [
+    "Teachings of the Latter-day Prophets"
+   ]
+  },
+  {
+   "rank": 319,
+   "priority": 3,
+   "title": "The Development of LDS Temple Worship, 1846-2000: A Documentary History",
+   "leader": "Multiple leaders",
+   "year": 2011,
+   "status": "found",
+   "md5": "256995f4233e037d8d0b94c99b8b6965",
+   "ext": "mobi",
+   "edition": "Signature Books (Anderson, ed.)",
+   "note": "A documentary history: many speakers, no one speaker.",
+   "alternatives": [],
+   "queries": [
+    "Development of LDS Temple Worship Anderson"
+   ]
+  },
+  {
+   "rank": 320,
+   "priority": 3,
+   "title": "A More Excellent Way",
+   "leader": "Neal A. Maxwell",
+   "year": 1967,
+   "status": "found",
+   "md5": "9029b812d02146375bb56d6bcb5ae8fd",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 0.5MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "A More Excellent Way Maxwell"
+   ]
+  },
+  {
+   "rank": 321,
+   "priority": 3,
+   "title": "For the Power Is in Them",
+   "leader": "Neal A. Maxwell",
+   "year": 1970,
+   "status": "found",
+   "md5": "cfd5dcbb6e12324540d202a2ee4cb05b",
+   "ext": "pdf",
+   "edition": "ia/forpowerisinthem0000unse, Deseret Book 1970",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "For the Power Is in Them Maxwell"
+   ]
+  },
+  {
+   "rank": 322,
+   "priority": 3,
+   "title": "Sermons Not Spoken",
+   "leader": "Neal A. Maxwell",
+   "year": 1985,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Sermons Not Spoken Maxwell"
+   ]
+  },
+  {
+   "rank": 323,
+   "priority": 3,
+   "title": "But for a Small Moment",
+   "leader": "Neal A. Maxwell",
+   "year": 1986,
+   "status": "found",
+   "md5": "a4f8bee5eb60edf1d9b70c5ea86c9c18",
+   "ext": "pdf",
+   "edition": "ia/butforsmallmomen0000maxw",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "But for a Small Moment Maxwell"
+   ]
+  },
+  {
+   "rank": 324,
+   "priority": 3,
+   "title": "The Neal A. Maxwell Quote Book",
+   "leader": "Neal A. Maxwell",
+   "year": 1997,
+   "status": "found",
+   "md5": "45426103cf4cafced91633925d54d28a",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 1.3MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Neal A. Maxwell Quote Book Maxwell"
+   ]
+  },
+  {
+   "rank": 325,
+   "priority": 3,
+   "title": "The Divine Gift of Forgiveness",
+   "leader": "Neil L. Andersen",
+   "year": 2019,
+   "status": "found",
+   "md5": "1b283f858612c4b581e94ab70f9e0b2f",
+   "ext": "epub",
+   "edition": "Deseret Book 2019",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Divine Gift of Forgiveness Andersen"
+   ]
+  },
+  {
+   "rank": 330,
+   "priority": 3,
+   "title": "Masterful Discourses and Writings of Orson Pratt",
+   "leader": "Orson Pratt",
+   "year": 1946,
+   "status": "found",
+   "md5": "83fb8d95e83328ece48edaa473e66141",
+   "ext": "pdf",
+   "edition": "ia/masterfuldiscour0000lund (Lundwall, comp.), 38.7MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Masterful Discourses Orson Pratt Lundwall"
+   ]
+  },
+  {
+   "rank": 335,
+   "priority": 3,
+   "title": "Finding Peace, Happiness, and Joy",
+   "leader": "Richard G. Scott",
+   "year": 2007,
+   "status": "found",
+   "md5": "bbdb81868e9349e711ec85bb0011ceda",
+   "ext": "epub",
+   "edition": "Deseret Book 2007",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Finding Peace Happiness and Joy Scott"
+   ]
+  },
+  {
+   "rank": 336,
+   "priority": 3,
+   "title": "21 Principles: Divine Truths to Help You Live by the Spirit",
+   "leader": "Richard G. Scott",
+   "year": 2013,
+   "status": "found",
+   "md5": "ff21c58ab44ead04db6fdb8ea312514b",
+   "ext": "pdf",
+   "edition": "ia/21principlesdivi0000scot",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "21 Principles Scott"
+   ]
+  },
+  {
+   "rank": 337,
+   "priority": 3,
+   "title": "This Day ... and Always",
+   "leader": "Richard L. Evans",
+   "year": 1942,
+   "status": "found",
+   "md5": "bf497a38ce577355f33e4d0ed845be85",
+   "ext": "pdf",
+   "edition": "ia/thisdayalways0000rich, Harper 1942, 8.0MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "This Day ... and Always Richard L. Evans"
+   ]
+  },
+  {
+   "rank": 338,
+   "priority": 3,
+   "title": "At This Same Hour",
+   "leader": "Richard L. Evans",
+   "year": 1949,
+   "status": "found",
+   "md5": "6023c0d4fb093b90af3e37a46be392fb",
+   "ext": "pdf",
+   "edition": "ia/atthissamehour0000rich, Harper 1949, 9.1MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "At This Same Hour Richard L. Evans"
+   ]
+  },
+  {
+   "rank": 339,
+   "priority": 3,
+   "title": "Tonic for Our Times",
+   "leader": "Richard L. Evans",
+   "year": 1952,
+   "status": "found",
+   "md5": "ea705af4446ff8c4974f4e38bc619727",
+   "ext": "pdf",
+   "edition": "Harper 1952 (ia), 7.6MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Tonic for Our Times Richard L. Evans"
+   ]
+  },
+  {
+   "rank": 340,
+   "priority": 3,
+   "title": "From the Crossroads",
+   "leader": "Richard L. Evans",
+   "year": 1955,
+   "status": "found",
+   "md5": "7d90bfb2032cb67055542ccaaa91482e",
+   "ext": "pdf",
+   "edition": "ia/fromcrossroads0000rich, Harper 1955, 8.5MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "From the Crossroads Richard L. Evans"
+   ]
+  },
+  {
+   "rank": 341,
+   "priority": 3,
+   "title": "The Everlasting Things",
+   "leader": "Richard L. Evans",
+   "year": 1957,
+   "status": "found",
+   "md5": "4fa47cbece8495858418a9788a876072",
+   "ext": "pdf",
+   "edition": "ia/everlastingthing0000rich, Harper 1957, 7.5MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Everlasting Things Richard L. Evans"
+   ]
+  },
+  {
+   "rank": 342,
+   "priority": 3,
+   "title": "Return: Four Phases of Our Mortal Journey Home",
+   "leader": "Robert D. Hales",
+   "year": 2010,
+   "status": "found",
+   "md5": "83e327d4d53dfadf84c89e743f22f861",
+   "ext": "epub",
+   "edition": "Deseret Book 2010",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Return Four Phases Hales"
+   ]
+  },
+  {
+   "rank": 343,
+   "priority": 3,
+   "title": "Prisoner for Polygamy: The Memoirs and Letters of Rudger Clawson",
+   "leader": "Rudger Clawson",
+   "year": 1993,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Prisoner for Polygamy Clawson"
+   ]
+  },
+  {
+   "rank": 344,
+   "priority": 3,
+   "title": "Hope in Our Hearts",
+   "leader": "Russell M. Nelson",
+   "year": 2009,
+   "status": "found",
+   "md5": "ae0af6fba87d169d0b6d26dfa8678e52",
+   "ext": "epub",
+   "edition": "Deseret Book e-book (book 2009)",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Hope in Our Hearts Nelson"
+   ]
+  },
+  {
+   "rank": 345,
+   "priority": 3,
+   "title": "One Silent Sleepless Night",
+   "leader": "Spencer W. Kimball",
+   "year": 1975,
+   "status": "found",
+   "md5": "515a77658748142d9bd8afa06870753a",
+   "ext": "pdf",
+   "edition": "ia/onesilentsleeple00kimb, Bookcraft 1975",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "One Silent Sleepless Night Kimball"
+   ]
+  },
+  {
+   "rank": 346,
+   "priority": 3,
+   "title": "Marriage and Divorce",
+   "leader": "Spencer W. Kimball",
+   "year": 1976,
+   "status": "found",
+   "md5": "80e3084211933db783df4fc5ca58eba7",
+   "ext": "pdf",
+   "edition": "ia/marriagedivorcea00kimb: the BYU address of 7 Sept 1976",
+   "note": "",
+   "alternatives": [
+    {
+     "md5": "081c9bd01d7ce4c9ad582146423a675d",
+     "ext": "pdf",
+     "edition": "'Marriage' (ia/marriage00kimb), which includes it"
+    }
+   ],
+   "queries": [
+    "Marriage and Divorce Kimball"
+   ]
+  },
+  {
+   "rank": 347,
+   "priority": 3,
+   "title": "President Kimball Speaks Out",
+   "leader": "Spencer W. Kimball",
+   "year": 1981,
+   "status": "found",
+   "md5": "aa304609abd7b52297e76d373ece8351",
+   "ext": "pdf",
+   "edition": "ia/presidentkimball0000kimb, Deseret Book 1981",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "President Kimball Speaks Out Kimball"
+   ]
+  },
+  {
+   "rank": 348,
+   "priority": 3,
+   "title": "Lengthen Your Stride: The Presidency of Spencer W. Kimball",
+   "leader": "Spencer W. Kimball",
+   "year": 2005,
+   "status": "found",
+   "md5": "31873eeaa7f35cf05a911502cac42fac",
+   "ext": "pdf",
+   "edition": "ia/lengthenyourstri0000kimb",
+   "note": "Edward L. Kimball's history of the presidency: a biography, no one speaker.",
+   "alternatives": [],
+   "queries": [
+    "Lengthen Your Stride Kimball"
+   ]
+  },
+  {
+   "rank": 349,
+   "priority": 3,
+   "title": "The Law of the Harvest",
+   "leader": "Sterling W. Sill",
+   "year": 1963,
+   "status": "found",
+   "md5": "1f7c36fb8c129f1133e3dc1088a29973",
+   "ext": "pdf",
+   "edition": "ia/lawofharvest0000unse, Bookcraft 1963, 20.4MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Law of the Harvest Sill"
+   ]
+  },
+  {
+   "rank": 350,
+   "priority": 3,
+   "title": "The Infinite Atonement",
+   "leader": "Tad R. Callister",
+   "year": 2000,
+   "status": "found",
+   "md5": "593ad9297d04b708f6fe6fece37f57f2",
+   "ext": "epub",
+   "edition": "Deseret Book 2000",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Infinite Atonement Callister"
+   ]
+  },
+  {
+   "rank": 351,
+   "priority": 3,
+   "title": "The Inevitable Apostasy and the Promised Restoration",
+   "leader": "Tad R. Callister",
+   "year": 2006,
+   "status": "found",
+   "md5": "eda6bf7bc2bb15bfea150f0eef30187d",
+   "ext": "epub",
+   "edition": "Deseret Book",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Inevitable Apostasy Callister"
+   ]
+  },
+  {
+   "rank": 352,
+   "priority": 3,
+   "title": "In Search of Treasure",
+   "leader": "Thomas S. Monson",
+   "year": 2003,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "In Search of Treasure Monson"
+   ]
+  },
+  {
+   "rank": 353,
+   "priority": 4,
+   "title": "The Meaning of Truth",
+   "leader": "Alvin R. Dyer",
+   "year": 1961,
+   "status": "found",
+   "md5": "b4be22a7b126d0858e5ce42b0d03d5aa",
+   "ext": "pdf",
+   "edition": "ia/meaningoftruth00dyer",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Meaning of Truth Alvin Dyer"
+   ]
+  },
+  {
+   "rank": 354,
+   "priority": 4,
+   "title": "The Essential B. H. Roberts",
+   "leader": "B. H. Roberts",
+   "year": 1999,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Essential B. H. Roberts Roberts"
+   ]
+  },
+  {
+   "rank": 355,
+   "priority": 4,
+   "title": "The Essential Brigham Young",
+   "leader": "Brigham Young",
+   "year": 1992,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Essential Brigham Young"
+   ]
+  },
+  {
+   "rank": 356,
+   "priority": 4,
+   "title": "Collier: President Brigham Young's Doctrine on Deity, vol. 2 (if published)",
+   "leader": "Brigham Young",
+   "year": null,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Only vol. 1 (held) is on Anna's.",
+   "alternatives": [],
+   "queries": [
+    "Brigham Young Doctrine on Deity Collier volume 2"
+   ]
+  },
+  {
+   "rank": 357,
+   "priority": 4,
+   "title": "Statements on Communism and the Constitution of the United States",
+   "leader": "David O. McKay",
+   "year": 1964,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Statements on Communism and the Constitution of the United States McKay"
+   ]
+  },
+  {
+   "rank": 359,
+   "priority": 4,
+   "title": "Heber J. Grant: Highlights in the Life of a Great Leader",
+   "leader": "Heber J. Grant",
+   "year": 1951,
+   "status": "found",
+   "md5": "f402c1f4dbbe0a26e8a902434b55a7ad",
+   "ext": "pdf",
+   "edition": "ia/heberjgranthighl00hinc, Deseret Book 1951",
+   "note": "Bryant S. Hinckley's biography: no one speaker.",
+   "alternatives": [],
+   "queries": [
+    "Heber J. Grant Highlights Hinckley"
+   ]
+  },
+  {
+   "rank": 361,
+   "priority": 4,
+   "title": "The Essential James E. Talmage",
+   "leader": "James E. Talmage",
+   "year": 1997,
+   "status": "found",
+   "md5": "217d86a853f7dcc62e169cc043f0e076",
+   "ext": "pdf",
+   "edition": "ia/essentialjameset0000talm, Signature",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "The Essential James E. Talmage Talmage"
+   ]
+  },
+  {
+   "rank": 363,
+   "priority": 4,
+   "title": "In the Eye of the Storm",
+   "leader": "John H. Groberg",
+   "year": 1993,
+   "status": "found",
+   "md5": "2248bacfb81dafbf137718fc07bf5618",
+   "ext": "pdf",
+   "edition": "ia/ineyeofstorm00grob_0, Bookcraft 1993",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "In the Eye of the Storm Groberg"
+   ]
+  },
+  {
+   "rank": 364,
+   "priority": 4,
+   "title": "Discourses of the Prophet Joseph Smith",
+   "leader": "Joseph Smith",
+   "year": 1956,
+   "status": "found",
+   "md5": "cd7e5be440a907d9fc1f4753f0fba7dd",
+   "ext": "mobi",
+   "edition": "e-book (2017 file), 1.5MB (Burton, comp.)",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Discourses of the Prophet Joseph Smith Burton"
+   ]
+  },
+  {
+   "rank": 367,
+   "priority": 4,
+   "title": "Utah Pioneer and Apostle Marriner Wood Merrill and His Family",
+   "leader": "Marriner W. Merrill",
+   "year": 1937,
+   "status": "found",
+   "md5": "20a95dee627615802607a176be83a1d3",
+   "ext": "pdf",
+   "edition": "ia/marrinerwoodmerr0000melv, 1937, 29.6MB",
+   "note": "A family history by Melvin C. Merrill: read how much is Merrill's own diary.",
+   "alternatives": [],
+   "queries": [
+    "Marriner Wood Merrill and His Family"
+   ]
+  },
+  {
+   "rank": 368,
+   "priority": 4,
+   "title": "Archaeology and the Book of Mormon",
+   "leader": "Milton R. Hunter",
+   "year": 1956,
+   "status": "found",
+   "md5": "d957e134e125bd9a4580632f28927223",
+   "ext": "pdf",
+   "edition": "ia/archaeologybooko01hunt: vol. 1, Deseret Book, 1st ed.",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Archaeology and the Book of Mormon Hunter"
+   ]
+  },
+  {
+   "rank": 372,
+   "priority": 4,
+   "title": "The Essential Parley P. Pratt",
+   "leader": "Parley P. Pratt",
+   "year": 1990,
+   "status": "found",
+   "md5": "046fd5cdddd4866256cec6a578df3b23",
+   "ext": "pdf",
+   "edition": "ia/essentialparleyp0000prat, Signature",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Essential Parley P. Pratt"
+   ]
+  },
+  {
+   "rank": 373,
+   "priority": 4,
+   "title": "You Too Can Teach (and other books)",
+   "leader": "Paul H. Dunn",
+   "year": 1962,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "The list item names no one book. Anna's has several Dunn titles (Dimensions of Life, Win If You Will, I Challenge You, Meaningful Living); not queued.",
+   "alternatives": [],
+   "queries": [
+    "Paul H. Dunn"
+   ]
+  },
+  {
+   "rank": 374,
+   "priority": 4,
+   "title": "Richard Evans' Quote Book",
+   "leader": "Richard L. Evans",
+   "year": 1971,
+   "status": "found",
+   "md5": "c79ce324b70c5de3af382a2476c940c6",
+   "ext": "pdf",
+   "edition": "ia/richardevansquot0000rich, 1971, 12.7MB",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Richard Evans' Quote Book Richard L. Evans"
+   ]
+  },
+  {
+   "rank": 375,
+   "priority": 4,
+   "title": "Here Is Brigham: Brigham Young, the Years to 1844",
+   "leader": "S. Dilworth Young",
+   "year": 1964,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Here Is Brigham Young"
+   ]
+  },
+  {
+   "rank": 378,
+   "priority": 4,
+   "title": "The Upward Reach",
+   "leader": "Sterling W. Sill",
+   "year": 1962,
+   "status": "found",
+   "md5": "0c195e784e9f8c69fd48aabc9f604731",
+   "ext": "pdf",
+   "edition": "ia/upwardreach00sill, Bookcraft 1962",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Upward Reach Sill"
+   ]
+  },
+  {
+   "rank": 379,
+   "priority": 4,
+   "title": "The Disciple of Christ",
+   "leader": "Vaughn J. Featherstone",
+   "year": 1984,
+   "status": "found",
+   "md5": "af371215366bd2223918a7761d4b892d",
+   "ext": "pdf",
+   "edition": "ia/discipleofchrist0000feat, Deseret Book 1984",
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "Disciple of Christ Featherstone"
+   ]
+  },
+  {
+   "rank": 380,
+   "priority": 4,
+   "title": "Waiting for World's End: The Diaries of Wilford Woodruff",
+   "leader": "Wilford Woodruff",
+   "year": 1993,
+   "status": "found",
+   "md5": "7dd51178ee309ba33c5937c60adbe196",
+   "ext": "zip",
+   "edition": "Signature Books 1993 (Staker, ed.), a page-OCR bundle",
+   "note": "Check the bundle is the whole book.",
+   "alternatives": [],
+   "queries": [
+    "Waiting for World's End Woodruff"
+   ]
+  },
+  {
+   "rank": 381,
+   "priority": 4,
+   "title": "Wilford Woodruff's Journal (Anne Wilde excerpt edition)",
+   "leader": "Wilford Woodruff",
+   "year": null,
+   "status": "ambiguous",
+   "md5": "561820918f225bc7eb82ae1bf4c95950",
+   "ext": "pdf",
+   "edition": "ia/wilfordwoodrufft0000anne: 'Wilford Woodruff's Journal', Anne Wilde, 12.5MB",
+   "note": "Unknown what this is (a selection or an index); not Kenney's typescript. Read the title page after download.",
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Wilde"
+   ]
+  },
+  {
+   "rank": 382,
+   "priority": 4,
+   "title": "The William E. McLellin Papers, 1854-1880",
+   "leader": "William E. McLellin",
+   "year": 2007,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "Result is the Journals volume (held), not the 1854-1880 Papers.",
+   "alternatives": [],
+   "queries": [
+    "William E. McLellin Papers"
+   ]
+  },
+  {
+   "rank": 383,
+   "priority": 4,
+   "title": "William Law: Biographical Essay, Nauvoo Diary, Correspondence, Interview",
+   "leader": "William Law",
+   "year": 1994,
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "edition": null,
+   "note": "",
+   "alternatives": [],
+   "queries": [
+    "William Law Nauvoo Diary Cook"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1018 @@
+{
+ "made": "2026-11-06T07:47Z",
+ "method": "Anna's Archive search pages (annas-archive.gl/search?q=...&check=1) read in the User's Chrome via claude-in-chrome, one query at a time, after the anti-bot reload; results parsed from the HTML-commented result rows (carousel rows skipped). Lookup only: nothing downloaded. Selection: priority 1 and rights not 'US public' from missing_leaders_books.json; prior md5 lists checked first.",
+ "items": [
+  {
+   "rank": 8,
+   "title": "Joseph Smith Papers, Documents, vol. 9 (December 1841-April 1842)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 9",
+    "Joseph Smith Papers Documents December 1841 April 1842"
+   ],
+   "note": "Every JSP query returns only Documents vols 3-8 and 12 (already held), Journals 1-3, Histories 1-2, Administrative Records; this volume absent (2026-11-06)."
+  },
+  {
+   "rank": 9,
+   "title": "Joseph Smith Papers, Documents, vol. 10 (May-August 1842)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 10",
+    "Joseph Smith Papers May August 1842"
+   ],
+   "note": "Every JSP query returns only Documents vols 3-8 and 12 (already held), Journals 1-3, Histories 1-2, Administrative Records; this volume absent (2026-11-06)."
+  },
+  {
+   "rank": 10,
+   "title": "Joseph Smith Papers, Documents, vol. 11 (September 1842-February 1843)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 11",
+    "Joseph Smith Papers September 1842 February 1843"
+   ],
+   "note": "Every JSP query returns only Documents vols 3-8 and 12 (already held), Journals 1-3, Histories 1-2, Administrative Records; this volume absent (2026-11-06)."
+  },
+  {
+   "rank": 11,
+   "title": "Joseph Smith Papers, Documents, vol. 13 (August-December 1843)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 13",
+    "Joseph Smith Papers August December 1843"
+   ],
+   "note": "Every JSP query returns only Documents vols 3-8 and 12 (already held), Journals 1-3, Histories 1-2, Administrative Records; this volume absent (2026-11-06)."
+  },
+  {
+   "rank": 12,
+   "title": "Joseph Smith Papers, Documents, vol. 14 (January-15 May 1844)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 14",
+    "Joseph Smith Papers January May 1844"
+   ],
+   "note": "Every JSP query returns only Documents vols 3-8 and 12 (already held), Journals 1-3, Histories 1-2, Administrative Records; this volume absent (2026-11-06)."
+  },
+  {
+   "rank": 13,
+   "title": "Joseph Smith Papers, Documents, vol. 15 (16 May-28 June 1844)",
+   "leader": "Joseph Smith",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Joseph Smith Papers Documents Volume 15",
+    "Joseph Smith Papers May June 1844"
+   ],
+   "note": "Every JSP query returns only Documents vols 3-8 and 12 (already held), Journals 1-3, Histories 1-2, Administrative Records; this volume absent (2026-11-06)."
+  },
+  {
+   "rank": 14,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 1 (1833-1840)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 15,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 2 (1841-1845)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 16,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 3 (1846-1850)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 17,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 4 (1851-1856)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 18,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 6 (1862-1870)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 19,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 7 (1871-1880)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 20,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 8 (1881-1888)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 21,
+   "title": "Wilford Woodruff's Journal, 1833-1898, Typescript, vol. 9 (1889-1898)",
+   "leader": "Wilford Woodruff",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Wilford Woodruff's Journal Kenney",
+    "Wilford Woodruff journal typescript 1833-1898"
+   ],
+   "note": "Only the 1984 typescript PDF f069a8122854e1ec3f90737b2cb4f677 (31.4MB) appears, and it is vol. 5 (already held); otherwise Leaves from My Journal, Anne Wilde excerpts, biographies. This volume absent (2026-11-06)."
+  },
+  {
+   "rank": 22,
+   "title": "Minutes of the Apostles of the Church of Jesus Christ of Latter-day Saints, 1835-1893",
+   "leader": "Multiple leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Minutes of the Apostles 1835-1893",
+    "Minutes of the Apostles of the Church of Jesus Christ of Latter-day Saints"
+   ],
+   "note": "No result titled Minutes of the Apostles (filtered on 'minutes': only Far West Record). Agrees with the 2026-10-27 search."
+  },
+  {
+   "rank": 23,
+   "title": "The Teachings of Lorenzo Snow",
+   "leader": "Lorenzo Snow",
+   "status": "found",
+   "md5": "35f9969790c846838b56937f5fac7f52",
+   "ext": "pdf",
+   "size": "8.7MB",
+   "edition": "Salt Lake City, Utah : Bookcraft, 1984",
+   "alternatives": [
+    {
+     "md5": "a98252b7700b01f8c20dc3321549261f",
+     "ext": "pdf",
+     "size": "20.3MB",
+     "edition": "year shown as 1800 (placeholder); title 'The Teachings of Lorenzo Snow. Fifth president of The Church of Jesus Christ of Latter-day Saints. Edited by C[lyde J. Williams]'"
+    }
+   ],
+   "queries": [
+    "Teachings of Lorenzo Snow Williams"
+   ],
+   "note": "Both are the Williams compilation, PDF (likely scans; text layer not checked). Chose the one with a stated Bookcraft 1984 imprint."
+  },
+  {
+   "rank": 24,
+   "title": "Teachings of Presidents of the Church: Lorenzo Snow",
+   "leader": "Lorenzo Snow",
+   "status": "found",
+   "md5": "00e73dd8da90cccb2bae286321168b46",
+   "ext": "pdf",
+   "size": "17.6MB",
+   "edition": "no publisher shown, 2012 (Internet Archive scan teachingsofpresi0000unse_j1z2, tesseract OCR)",
+   "alternatives": [],
+   "queries": [
+    "Teachings of Presidents of the Church Lorenzo Snow",
+    "Lorenzo Snow teachings presidents 2012"
+   ],
+   "note": "Anna's labels it only 'Teachings of Presidents of the Church'; identified as the Lorenzo Snow volume from the archive.org cover thumbnail of item teachingsofpresi0000unse_j1z2 (cover reads LORENZO SNOW). Skipped Trina Boice's 'Ready Resource' study aid."
+  },
+  {
+   "rank": 25,
+   "title": "Sharing the Gospel with Others",
+   "leader": "George Albert Smith",
+   "status": "found",
+   "md5": "10bf0c91734d01a6d22e117ece487a2b",
+   "ext": "pdf",
+   "size": "12.9MB",
+   "edition": "1948 (Internet Archive scan sharinggospelwit0000pres)",
+   "alternatives": [
+    {
+     "md5": "6abce46d2060f8fbfecad8e00e0389e8",
+     "ext": "mobi",
+     "size": "0.6MB",
+     "edition": "2017 (e-text reprint, 'Sharing Gospel with Others')"
+    },
+    {
+     "md5": "03672ef3260b35f1c2cd3bf9e527252d",
+     "ext": "pdf",
+     "size": "11.6MB",
+     "edition": "no year (Better World Books scan bwb_KT-709-296)"
+    }
+   ],
+   "queries": [
+    "Sharing the Gospel with Others George Albert Smith"
+   ],
+   "note": "Chose the 1948 first-edition scan (IA scans carry an OCR text layer); the 2017 mobi is an e-text whose source edition is unstated."
+  },
+  {
+   "rank": 26,
+   "title": "The Teachings of George Albert Smith",
+   "leader": "George Albert Smith",
+   "status": "found",
+   "md5": "6da4fa3f12853fb3495aa41e2fe1fa4c",
+   "ext": "pdf",
+   "size": "15.3MB",
+   "edition": "Salt Lake City, Utah : Bookcraft, first printing, First Edition, 1996",
+   "alternatives": [],
+   "queries": [
+    "Teachings of George Albert Smith McIntosh"
+   ],
+   "note": "Title: The teachings of George Albert Smith : eighth president of the Church of Jesus Christ of Latter-day Saints. Only copy."
+  },
+  {
+   "rank": 30,
+   "title": "Candid Insights of a Mormon Apostle: The Diaries of Abraham H. Cannon, 1889-1895",
+   "leader": "Abraham H. Cannon",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Candid Insights of a Mormon Apostle",
+    "Abraham H. Cannon diaries 1889-1895"
+   ],
+   "note": "No match (nearest: Lyman's Amasa Mason Lyman biography, a different book). Agrees with 2026-10-27."
+  },
+  {
+   "rank": 31,
+   "title": "Discourses of President Gordon B. Hinckley, vol. 1: 1995-1999",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "d9a279a0b226cf12336734eca8b7f56b",
+   "ext": "pdf",
+   "size": "21.1MB",
+   "edition": "Salt Lake City, Utah : Deseret Book, 2005 (Internet Archive scan discoursesofpres0000hinc)",
+   "alternatives": [],
+   "queries": [
+    "Discourses of President Gordon B. Hinckley"
+   ],
+   "note": "Volume confirmed from the archive.org cover thumbnail of discoursesofpres0000hinc (VOLUME 1: 1995-1999). Confirm on the title page after download."
+  },
+  {
+   "rank": 32,
+   "title": "Discourses of President Gordon B. Hinckley, vol. 2: 2000-2004",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "fdcb8e89fa5e5cff2471e986f3c884f2",
+   "ext": "pdf",
+   "size": "21.2MB",
+   "edition": "Salt Lake City, Utah : Deseret Book, 2005 (Internet Archive scan discoursesofpres0002hinc)",
+   "alternatives": [],
+   "queries": [
+    "Discourses of President Gordon B. Hinckley",
+    "Discourses of President Gordon B. Hinckley Volume 2 2000-2004"
+   ],
+   "note": "MISLABELLED on Anna's as 'Volume 1, 1995-1999'. archive.org metadata for discoursesofpres0002hinc says volume 2 and its cover thumbnail reads VOLUME 2: 2000-2004. Confirm on the title page after download."
+  },
+  {
+   "rank": 33,
+   "title": "Teachings of Gordon B. Hinckley",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "aa38588787e28ed942e58966f5c27548",
+   "ext": "epub",
+   "size": "0.8MB",
+   "edition": "Deseret Book Company, 1996",
+   "alternatives": [
+    {
+     "md5": "78beae13afa45490a5b0f2f23194e4cc",
+     "ext": "pdf",
+     "size": "59.1MB",
+     "edition": "Deseret Book Company, 1997 (IA scan teachingsofgordo00hinc)"
+    }
+   ],
+   "queries": [
+    "Discourses of President Gordon B. Hinckley"
+   ],
+   "note": "Surfaced by the Discourses query; title 'Teachings of Gordon B. Hinckley', author Gordon Bitner Hinckley. Epub preferred; its 1996 date vs the listed 1997 is Anna's metadata."
+  },
+  {
+   "rank": 34,
+   "title": "Teachings of Presidents of the Church: Gordon B. Hinckley",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "43f5be93b2921161b7c3981778e11cb5",
+   "ext": "pdf",
+   "size": "21.6MB",
+   "edition": "2016 (Internet Archive scan teachingofpresid0000gord)",
+   "alternatives": [],
+   "queries": [
+    "Discourses of President Gordon B. Hinckley"
+   ],
+   "note": "Title on Anna's: 'Teaching of presidents of the church', author Gordon B. Hinckley, 2016. Matches the 2016 manual by year and author; no born-digital copy seen."
+  },
+  {
+   "rank": 36,
+   "title": "The Personal Writings of Joseph Smith (rev. ed.)",
+   "leader": "Joseph Smith",
+   "status": "found",
+   "md5": "025cd92bda7864b0dc6b65a9f70a1084",
+   "ext": "pdf",
+   "size": "36.4MB",
+   "edition": "Salt Lake City, Utah : Deseret Book, 1984 (Internet Archive scan personalwritings0000smit)",
+   "alternatives": [],
+   "queries": [
+    "Personal Writings of Joseph Smith Jessee",
+    "The Personal Writings of Joseph Smith revised edition"
+   ],
+   "note": "FIRST edition (1984) only; the 2002 revised edition (Deseret Book / BYU Press) was not seen in either query. Same work, earlier edition."
+  },
+  {
+   "rank": 37,
+   "title": "Far West Record: Minutes of the Church of Jesus Christ of Latter-day Saints, 1830-1844",
+   "leader": "Joseph Smith",
+   "status": "found",
+   "md5": "e0e50d26431be11d0921543bd4e92d40",
+   "ext": "pdf",
+   "size": "16.8MB",
+   "edition": "Salt Lake City, Utah : Deseret Book Co., 1983 (Internet Archive scan farwestrecordmin0000unse)",
+   "alternatives": [],
+   "queries": [
+    "Far West Record Cannon Cook"
+   ],
+   "note": "Far West record : minutes of the Church of Jesus Christ of Latter-day Saints, 1830-1844, ed. Cannon & Cook. Only copy."
+  },
+  {
+   "rank": 38,
+   "title": "Journal of George Q. Cannon, 1849-1901 (Church Historian's Press online)",
+   "leader": "George Q. Cannon",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Journal of George Q. Cannon",
+    "Journals of George Q. Cannon To California in 49"
+   ],
+   "note": "Only his other books (Life of Joseph Smith, My First Mission, Life of Nephi, pamphlets). As expected: the CHP journal is an online edition, not a book on Anna's."
+  },
+  {
+   "rank": 39,
+   "title": "The Teachings of Harold B. Lee",
+   "leader": "Harold B. Lee",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "The Teachings of Harold B. Lee Williams",
+    "Teachings of Harold B. Lee eleventh president"
+   ],
+   "note": "Only the TPC Harold B. Lee manual (2000, already held) and his other books. The 1996 Bookcraft Williams compilation is absent."
+  },
+  {
+   "rank": 40,
+   "title": "Stand Ye in Holy Places",
+   "leader": "Harold B. Lee",
+   "status": "found",
+   "md5": "2b520378b12c8840d44af32e7ef405ae",
+   "ext": "pdf",
+   "size": "19.7MB",
+   "edition": "Salt Lake City, Deseret Book Co., 1974 (Internet Archive scan standyeinholypla0000leeh)",
+   "alternatives": [
+    {
+     "md5": "75663855eaea571dd89990d3a975e269",
+     "ext": "mobi",
+     "size": "1.3MB",
+     "edition": "2017 e-text, 'Stand Ye in Holy Places (Lee)'"
+    }
+   ],
+   "queries": [
+    "The Teachings of Harold B. Lee Williams",
+    "Teachings of Harold B. Lee eleventh president"
+   ],
+   "note": "Title: Stand ye in holy places : selected sermons and writings of President Harold B. Lee. No epub seen."
+  },
+  {
+   "rank": 41,
+   "title": "The Teachings of Howard W. Hunter",
+   "leader": "Howard W. Hunter",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Teachings of Howard W. Hunter Williams",
+    "The Teachings of Howard W. Hunter fourteenth president"
+   ],
+   "note": "Only the TPC Howard W. Hunter manual (held), a Spanish edition, a biography and a childhood diary. The 1997 Bookcraft Williams compilation is absent."
+  },
+  {
+   "rank": 42,
+   "title": "Teachings of Thomas S. Monson",
+   "leader": "Thomas S. Monson",
+   "status": "found",
+   "md5": "a87052d7fd4d1d81c6d24fbd9f6b5379",
+   "ext": "epub",
+   "size": "0.4MB",
+   "edition": "Deseret Book Company, Salt Lake City, 2011",
+   "alternatives": [
+    {
+     "md5": "51ae2367a7b23120bb4aa11096ba8a32",
+     "ext": "pdf",
+     "size": "1.4MB",
+     "edition": "Deseret Book Company, 2011 (small PDF, e-text conversion)"
+    },
+    {
+     "md5": "f470d7b7fc1aeb63316a51252b1bd1cb",
+     "ext": "pdf",
+     "size": "15.2MB",
+     "edition": "Salt Lake City, Utah : Deseret Book Company, 2011 (IA scan teachingsofthoma0000mons)"
+    }
+   ],
+   "queries": [
+    "Teachings of Thomas S. Monson"
+   ],
+   "note": "Also an IA scan deb6074ad22e28a6a712a5f2cfb4c5b6 (17.7MB, teachingsofthoma0000mons_p5a8). Epub preferred."
+  },
+  {
+   "rank": 43,
+   "title": "Teachings of Presidents of the Church: Thomas S. Monson",
+   "leader": "Thomas S. Monson",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Teachings of Thomas S. Monson",
+    "Teachings of Presidents of the Church Thomas S. Monson"
+   ],
+   "note": "No 2020 TPC Monson manual seen. One unlabelled TPC scan exists (fdfeb855d3bf32281e4a5362a0fc9921, PDF 16.8MB, Better World Books bwb_T2-FMU-150, no year); its president could not be identified from search metadata."
+  },
+  {
+   "rank": 44,
+   "title": "Teachings of Russell M. Nelson",
+   "leader": "Russell M. Nelson",
+   "status": "found",
+   "md5": "d75d8a66f3015f8bf16677ddbcc6549c",
+   "ext": "epub",
+   "size": "1.0MB",
+   "edition": "Deseret Book Company, Salt Lake City, Utah, 2018",
+   "alternatives": [],
+   "queries": [
+    "Teachings of Russell M. Nelson"
+   ],
+   "note": "Only English copy (a Portuguese 'Ensinamentos de Russell M. Nelson' PDF also exists)."
+  },
+  {
+   "rank": 45,
+   "title": "Church History and Modern Revelation (2 vols; orig. 4 parts 1946-49)",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "7b207f3674b9916a250620b2d7d8c745",
+   "ext": "mobi",
+   "size": "1.3MB",
+   "edition": "2017 e-text, 'Church History and Modern Revelation v2'",
+   "alternatives": [
+    {
+     "md5": "0c34994968496e2fc995c3bcb5dc26ef",
+     "ext": "mobi",
+     "size": "1.2MB",
+     "edition": "2017 e-text, 'Church History and Modern Revelation v4'"
+    }
+   ],
+   "queries": [
+    "Church History and Modern Revelation Joseph Fielding Smith",
+    "Church History and Modern Revelation"
+   ],
+   "note": "PARTIAL SET: only parts/volumes 2 and 4 of the original four (labelled v2, v4; both are needed, so the 'alternative' is the second volume, not a substitute). Parts 1 and 3 and the 1953 two-volume edition were not found. Which printing the 2017 e-texts follow is unstated.",
+   "partial": true
+  },
+  {
+   "rank": 46,
+   "title": "Teachings of Presidents of the Church: Joseph Fielding Smith",
+   "leader": "Joseph Fielding Smith",
+   "status": "found",
+   "md5": "7220171b8bfa57fa4ff8efaefd7ec397",
+   "ext": "pdf",
+   "size": "22.2MB",
+   "edition": "no publisher shown, 2013 (Internet Archive scan teachingsofpresi0000unse_m6x2, tesseract OCR)",
+   "alternatives": [
+    {
+     "md5": "fe777f6242b8e51a9908effbd1debc31",
+     "ext": "pdf",
+     "size": "26.1MB",
+     "edition": "2013 (IA scan teachingsofpresi0000unse_l5a3)"
+    },
+    {
+     "md5": "e7708f6e7eaf6c949e79cc58cdbf761d",
+     "ext": "pdf",
+     "size": "20.2MB",
+     "edition": "2013 (IA scan teachingsofpresi0000unse_o9s5)"
+    }
+   ],
+   "queries": [
+    "Teachings of Presidents of the Church Lorenzo Snow",
+    "Teachings of Presidents of the Church Joseph Fielding Smith"
+   ],
+   "note": "Anna's labels all three only 'Teachings of Presidents of the Church', 2013. Each identified as the Joseph Fielding Smith manual from its archive.org cover thumbnail (cover reads JOSEPH FIELDING SMITH). Three scans of one book; no born-digital copy seen. Choice among them arbitrary."
+  },
+  {
+   "rank": 47,
+   "title": "Teachings of Presidents of the Church: Ezra Taft Benson",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "c56d7af73c31d8a7e562e96deb13490f",
+   "ext": "pdf",
+   "size": "18.6MB",
+   "edition": "no publisher shown, 2014 (Internet Archive scan teachingsofpresi0000unse_w5t1, tesseract OCR)",
+   "alternatives": [],
+   "queries": [
+    "Teachings of Presidents of the Church Lorenzo Snow",
+    "Teachings of Presidents of the Church Ezra Taft Benson"
+   ],
+   "note": "Anna's labels it only 'teachings of presidents of the church', 2014. Identified as the Ezra Taft Benson manual from the archive.org cover thumbnail of teachingsofpresi0000unse_w5t1 (cover reads EZRA TAFT BENSON). Not to be confused with 'The Teachings of Ezra Taft Benson' (1988, already held)."
+  },
+  {
+   "rank": 48,
+   "title": "A Ministry of Meetings: The Apostolic Diaries of Rudger Clawson",
+   "leader": "Rudger Clawson",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "A Ministry of Meetings Rudger Clawson",
+    "Apostolic Diaries of Rudger Clawson"
+   ],
+   "note": "Only Hatch's biography 'The making of a Mormon apostle' (1990) and 1880s-1911 pamphlets. Larson's 1993 Signature edition absent."
+  },
+  {
+   "rank": 49,
+   "title": "Doctrinal New Testament Commentary (3 vols)",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "d6ffb7c2a745562fe64589ddeec63d4e",
+   "ext": "epub",
+   "size": "8.1MB",
+   "edition": "Deseret Book Company, 2013 ('Doctrinal New Testament commentary : 3-in-1 ebook bundle collection')",
+   "alternatives": [
+    {
+     "md5": "8e227502aa948929d86acad58a08b2c0",
+     "ext": "mobi",
+     "size": "2.5MB",
+     "edition": "2017 e-text, v1"
+    },
+    {
+     "md5": "8d024acc45dabfcbb9c30a60778e8b82",
+     "ext": "mobi",
+     "size": "1.6MB",
+     "edition": "2017 e-text, v2"
+    },
+    {
+     "md5": "8481d7efa936a9a4728268091e285edc",
+     "ext": "mobi",
+     "size": "2.0MB",
+     "edition": "2017 e-text, v3"
+    },
+    {
+     "md5": "83fb1f26fbd14496faec819aacfe8583",
+     "ext": "epub",
+     "size": "1.9MB",
+     "edition": "Deseret Book Company, 2012 (one volume, which not shown)"
+    },
+    {
+     "md5": "50286ca29755b6188afbe135c04bfa41",
+     "ext": "pdf",
+     "size": "81.9MB",
+     "edition": "Bookcraft, 1976, Volume I The Gospels (IA scan)"
+    },
+    {
+     "md5": "092ef3cd85dc7c0eb7ba0db9b9569e5d",
+     "ext": "pdf",
+     "size": "53.5MB",
+     "edition": "Bookcraft, 1974, 'Set of 3 Vols.' (IA scan doctrinalnewtest0000unse; likely one volume)"
+    }
+   ],
+   "queries": [
+    "Doctrinal New Testament Commentary McConkie"
+   ],
+   "note": "One md5 covers all 3 volumes: the publisher's 3-in-1 epub bundle. Per-volume fallback: the three 2017 mobi e-texts."
+  },
+  {
+   "rank": 50,
+   "title": "The Mortal Messiah (4 vols)",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "9a75a22838d82e4cb4a3b5cf3bb7d044",
+   "ext": "epub",
+   "size": "2.8MB",
+   "edition": "Deseret Book Company, 2013 ('The Messiah series : volumes 1-6')",
+   "alternatives": [
+    {
+     "md5": "3ec53cb1897e89a14171b2fbb03c2fb0",
+     "ext": "epub",
+     "size": "2.9MB",
+     "edition": "Deseret Book Company, 2012 ('The Messiah Series')"
+    },
+    {
+     "md5": "7829996b16a0f790a2e87618ce822454",
+     "ext": "pdf",
+     "size": "28.5MB",
+     "edition": "Deseret Book Co., 1979, Mortal Messiah Book I (IA scan mortalmessiahfro01mcco)"
+    },
+    {
+     "md5": "c095d176d4314d35b0e180204a723048",
+     "ext": "pdf",
+     "size": "23.3MB",
+     "edition": "Deseret Book Company, 1980, Book 2 (IA scan)"
+    },
+    {
+     "md5": "ee0fd9546e4d547cfa16e7d9fff3b836",
+     "ext": "pdf",
+     "size": "25.6MB",
+     "edition": "Deseret Book Company, 1980, Book 3 (IA scan mortalmessiahfro0003bruc)"
+    }
+   ],
+   "queries": [
+    "The Mortal Messiah McConkie"
+   ],
+   "note": "The 6-volume Messiah Series epub holds all four Mortal Messiah books (series vols 2-5) plus Promised and Millennial Messiah: one md5 covers items 50, 55, 56. Per-volume PDF fallback lacks Book 4. Confirm the bundle's contents (6 books) after download."
+  },
+  {
+   "rank": 51,
+   "title": "Mine Errand from the Lord: Selections from the Sermons and Writings of Boyd K. Packer",
+   "leader": "Boyd K. Packer",
+   "status": "found",
+   "md5": "805b7da0f82c8c3125248cb8db6944b6",
+   "ext": "epub",
+   "size": "1.2MB",
+   "edition": "Deseret Book Company, 2013",
+   "alternatives": [
+    {
+     "md5": "1af7d01cbf50cd998d325df18a182641",
+     "ext": "pdf",
+     "size": "32.7MB",
+     "edition": "Salt Lake City, Utah : Deseret Book, 2008 (first edition; scan)"
+    }
+   ],
+   "queries": [
+    "Mine Errand from the Lord Packer"
+   ],
+   "note": "Title: Mine errand from the Lord : selections from the sermons and writings of Boyd K. Packer. Epub (2013 e-edition) preferred; the 2008 first-edition PDF is the alternative."
+  },
+  {
+   "rank": 52,
+   "title": "Christ and the New Covenant: The Messianic Message of the Book of Mormon",
+   "leader": "Jeffrey R. Holland",
+   "status": "found",
+   "md5": "fc0beabd67a1e064cfea08ec96848d56",
+   "ext": "pdf",
+   "size": "20.3MB",
+   "edition": "Deseret Book Company, 1997",
+   "alternatives": [
+    {
+     "md5": "ec73f6665d67fad1dcc02935edf60df6",
+     "ext": "mobi",
+     "size": "1.5MB",
+     "edition": "Shadow Mountain, 2017"
+    }
+   ],
+   "queries": [
+    "Christ and the New Covenant Holland"
+   ],
+   "note": "No epub. 1997 first edition PDF (text layer not checked) chosen over the 2017 mobi. One HTTP 502 on this query; retried after 30 s, fine."
+  },
+  {
+   "rank": 54,
+   "title": "The Truth, The Way, The Life: An Elementary Treatise on Theology",
+   "leader": "B. H. Roberts",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "The Truth, The Way, The Life Roberts",
+    "B. H. Roberts elementary treatise on theology"
+   ],
+   "note": "No match on Anna's. The source map notes a free 1996 PDF at Book of Mormon Central (outside Anna's)."
+  },
+  {
+   "rank": 55,
+   "title": "The Promised Messiah: The First Coming of Christ",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "9a75a22838d82e4cb4a3b5cf3bb7d044",
+   "ext": "epub",
+   "size": "2.8MB",
+   "edition": "Deseret Book Company, 2013 ('The Messiah series : volumes 1-6'; The Promised Messiah is vol. 1)",
+   "alternatives": [
+    {
+     "md5": "a82df52e07f70206237c872710a0def1",
+     "ext": "pdf",
+     "size": "35.8MB",
+     "edition": "Deseret Book Company, year shown 1800 (IA scan promisedmessiahf0000bruc)"
+    }
+   ],
+   "queries": [
+    "The Mortal Messiah McConkie"
+   ],
+   "note": "Same bundle md5 as items 50 and 56. Standalone fallback: the IA scan."
+  },
+  {
+   "rank": 56,
+   "title": "The Millennial Messiah: The Second Coming of the Son of Man",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "9a75a22838d82e4cb4a3b5cf3bb7d044",
+   "ext": "epub",
+   "size": "2.8MB",
+   "edition": "Deseret Book Company, 2013 ('The Messiah series : volumes 1-6'; The Millennial Messiah is vol. 6)",
+   "alternatives": [
+    {
+     "md5": "14c01e1cf68fecc266b5314be22849b4",
+     "ext": "pdf",
+     "size": "40.0MB",
+     "edition": "Salt Lake City, Utah : Deseret Book, 1982 (IA scan millennialmessia0000mcco)"
+    }
+   ],
+   "queries": [
+    "The Mortal Messiah McConkie"
+   ],
+   "note": "Same bundle md5 as items 50 and 55. Standalone fallback: the 1982 first-edition IA scan."
+  },
+  {
+   "rank": 57,
+   "title": "A New Witness for the Articles of Faith",
+   "leader": "Bruce R. McConkie",
+   "status": "found",
+   "md5": "5f398d53845e1d6e099feff90b39dad9",
+   "ext": "mobi",
+   "size": "3.1MB",
+   "edition": "2017 e-text, 'New Witness for the Articles of Faith'",
+   "alternatives": [
+    {
+     "md5": "dfdbb7a2f2d11eab35d9b9e9fd5b42b4",
+     "ext": "mobi",
+     "size": "3.1MB",
+     "edition": "2017 e-text, title misspelt 'Articules'"
+    }
+   ],
+   "queries": [
+    "A New Witness for the Articles of Faith McConkie"
+   ],
+   "note": "Only mobi copies; no epub or PDF of the 1985 Deseret Book edition. Source edition of the e-text unstated."
+  },
+  {
+   "rank": 58,
+   "title": "God, Family, Country: Our Three Great Loyalties",
+   "leader": "Ezra Taft Benson",
+   "status": "found",
+   "md5": "859f2e2c753a7c9c1f59b10ce95bd1c8",
+   "ext": "pdf",
+   "size": "28.2MB",
+   "edition": "Salt Lake City : Deseret Book Co., 1974 (Internet Archive scan godfamilycountry00bens)",
+   "alternatives": [
+    {
+     "md5": "320f8e51831fe42737bcaee15059c19f",
+     "ext": "pdf",
+     "size": "19.4MB",
+     "edition": "Deseret Book Company, 1974 (isbn_0877475415)"
+    }
+   ],
+   "queries": [
+    "Teachings of Presidents of the Church Ezra Taft Benson",
+    "God, Family, Country Benson"
+   ],
+   "note": "Both are the 1974 Deseret Book edition. No epub."
+  },
+  {
+   "rank": 59,
+   "title": "The Journals of George Q. Cannon: To California in '49",
+   "leader": "George Q. Cannon",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "Journals of George Q. Cannon To California in 49",
+    "To California in '49 Landon Cannon"
+   ],
+   "note": "No match for the Landon 1999 Deseret Book volume."
+  },
+  {
+   "rank": 60,
+   "title": "Standing for Something",
+   "leader": "Gordon B. Hinckley",
+   "status": "found",
+   "md5": "923856eb3a74fd256bd1272b72eec108",
+   "ext": "epub",
+   "size": "2.2MB",
+   "edition": "Crown Publishing Group; Three Rivers Press (paperback reprint of the 2000 Times Books edition)",
+   "alternatives": [
+    {
+     "md5": "0503dcc8e23ed012cb7f3f72fe8d9faa",
+     "ext": "pdf",
+     "size": "9.4MB",
+     "edition": "[Rockland, MA] : Compass Press, 2000 (IA scan standingforsomet0000hinc; likely large print)"
+    }
+   ],
+   "queries": [
+    "Discourses of President Gordon B. Hinckley"
+   ],
+   "note": "Surfaced by the Hinckley Discourses query. Epub is the Three Rivers reprint, same text as Times Books 2000."
+  },
+  {
+   "rank": 61,
+   "title": "Decisions for Successful Living",
+   "leader": "Harold B. Lee",
+   "status": "found",
+   "md5": "5c20318af887c248e7ffdf5aa7327739",
+   "ext": "epub",
+   "size": "0.2MB",
+   "edition": "Deseret Book Company, 1973",
+   "alternatives": [],
+   "queries": [
+    "Teachings of Harold B. Lee eleventh president"
+   ],
+   "note": "Surfaced by the Lee query; title 'Decisions for Successful Living'. Small epub (0.2MB): check it is the full text."
+  },
+  {
+   "rank": 62,
+   "title": "Ye Are the Light of the World",
+   "leader": "Harold B. Lee",
+   "status": "found",
+   "md5": "ab94bc8ff8ba6b6ff1a2859a12d75dc6",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book Company, Salt Lake City, Utah, 1974",
+   "alternatives": [
+    {
+     "md5": "c0a20a2a408d8f14ac38cc293c1bc73e",
+     "ext": "pdf",
+     "size": "0.9MB",
+     "edition": "Deseret Book Company, 1974 (small PDF, probably e-text conversion)"
+    }
+   ],
+   "queries": [
+    "The Teachings of Harold B. Lee Williams",
+    "Teachings of Harold B. Lee eleventh president"
+   ],
+   "note": "Title: Ye are the light of the world : selected sermons and writings of President Harold B. Lee."
+  },
+  {
+   "rank": 63,
+   "title": "Historical General Conferences transcriptions, 1830-1970 (all 40 conferences 1880-1899)",
+   "leader": "Multiple leaders",
+   "status": "not found",
+   "md5": null,
+   "ext": null,
+   "size": null,
+   "edition": null,
+   "alternatives": [],
+   "queries": [
+    "historical general conferences 1880-1899",
+    "general conference Latter-day Saints transcriptions 1880"
+   ],
+   "note": "As expected (a free web source, not a book). Aside: Anna's does hold 'The year of jubilee : A full report of the proceedings of the ... annual conference' (1880, ZIP, several copies), i.e. the 1880 Conference Report, which is sealed CR evaluation material and was NOT opened or recorded here."
+  },
+  {
+   "rank": 66,
+   "title": "Faith Precedes the Miracle",
+   "leader": "Spencer W. Kimball",
+   "status": "found",
+   "md5": "0a81b81e5a0fc3f1f85f8a75d072ded4",
+   "ext": "epub",
+   "size": "0.3MB",
+   "edition": "Deseret Book Company, 1978",
+   "alternatives": [
+    {
+     "md5": "bc8972fd8efba214eacf53cb7ddf03e2",
+     "ext": "pdf",
+     "size": "14.0MB",
+     "edition": "Salt Lake City, Deseret Book, 1972 (first edition)"
+    },
+    {
+     "md5": "58a09d44cfc0c87c1d89e5c3559a20b6",
+     "ext": "mobi",
+     "size": "1.3MB",
+     "edition": "2017 e-text"
+    }
+   ],
+   "queries": [
+    "Faith Precedes the Miracle Kimball"
+   ],
+   "note": "Small epub (0.3MB): check it is the full text; the 1972 first-edition PDF is the fallback. Further PDF copies: 9973603c48ed88eb69e41a2171c46e13 (1979), 19400a862135d31971e884751573ea3a (1993), 19a73bade0e2086f1134e0ef07c90eb2 (no year)."
+  }
+ ]
+}
