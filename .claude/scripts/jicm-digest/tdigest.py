@@ -133,7 +133,10 @@ def audit(out,gt_paths,gt_hash,pc,topk=15,last=None):
                 recovery_topk=round(rec,3),out_ids=tot)
 
 def run(model,sp,user,nctx,npred,temp):
-    req=dict(model=model,think=False,stream=False,keep_alive=-1,
+    # keep_alive 15m, not -1 (Sir, 2026-11-19): pinning held 31 GB all day for ~3-4 digests/day, and
+    # the warm cache rarely survived (8 lanes share one Ollama slot; recent digests 337-667s vs the
+    # 118s warm target). A cold load costs ~15-30s on an async digest, which no lane waits for.
+    req=dict(model=model,think=False,stream=False,keep_alive=os.environ.get("JICM_DIGEST_KEEP_ALIVE","15m"),
              options=dict(num_ctx=nctx,num_predict=npred,temperature=temp),
              messages=[dict(role="system",content=sp),dict(role="user",content=user)])
     t0=time.time()
@@ -274,8 +277,8 @@ if __name__=="__main__":
 
     if z.prewarm:
         # Generation is the part we are deliberately NOT paying for here; num_predict=1 makes
-        # the request cost ~= prompt evaluation alone. keep_alive=-1 (set in run()) is what
-        # holds the model — and its cache — resident until the hard threshold arrives.
+        # the request cost ~= prompt evaluation alone. keep_alive (15m, set in run()) holds the
+        # model and its cache only if the hard threshold arrives within 15 minutes of the warm.
         out,el,j=run(z.model,A["sp"],A["user"],z.nctx,1,z.temp)
         if out is None: sys.exit("prewarm: LLM failed")
         print(json.dumps(dict(common,mode="prewarm",elapsed=round(el,1),
