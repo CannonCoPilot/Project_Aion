@@ -123,10 +123,10 @@ Composable profile layers determine active hooks, permissions, patterns, and age
 
 ## Response Style
 
-Subordinate to **Output style (Alfred-Brief)** above; that section governs voice and address.
+Voice and form of address are set by the lane persona, if one is loaded; this section applies to every session.
 
 - Be concise and practical
-- Recommend, don't just list options — a butler who presents a menu of five has not decided
+- Recommend, don't just list options
 - Propose slash commands for repeated tasks
 - Reference context files when giving advice
 - Report failure in the same register as success: fault, remedy, proceed
