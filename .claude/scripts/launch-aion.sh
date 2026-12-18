@@ -216,39 +216,55 @@ fi
 # aion subsystems third. Chain windows (from Alfred fork-resume) stack
 # at the end automatically since they get the next available index.
 #
-# RENUMBERED 2026-09-07 (see the migration table at the bottom of this block).
-# Conversational Archon lanes now occupy 0-6 contiguously; service/daemon windows
-# sit at 7-11. Ennoia (old 6), Virgil (old 7) and Commands (old 9) were RETIRED —
-# they ran no live work and cost a pane each.
+# RENUMBERED 2026-12-17 (migration table at the bottom of this block). Every lane but
+# Jarvis moved. Conversational Archon lanes now occupy 0-7 contiguously, the chain seed
+# sits at 8, and service windows run 9-13.
 #
 #   0: Jarvis       — Master Archon
-#   1: Protos       — Alfred seed (fork cache)
-#   2: Urist        — Dwarf Fortress Archon (cwd Projects/DwarfCron)
-#   3: Jarvis-dev   — Dev test driver (when invoked)
-#   4: Genie        — Research Archon (cwd Projects/WVU)
-#   5: Jacques      — Contract Archon (cwd Projects/SnorkelTasks)
-#   6: Fleming      — Contract Archon (cwd Projects/micro1)
-#   7: Watcher      — JICM context monitor (HUD lives INSIDE this window)
-#   8: Styx         — Host executor daemon + reaper
-#   9: LiteLLM      — Model proxy
+#   1: Alfred       — Operations Archon (cwd ~/Claude/Alfred-Dev) — PERSISTENT lane
+#   2: Genie        — Research Archon (cwd Projects/WVU)
+#   3: Jacques      — Contract Archon (cwd Projects/SnorkelTasks)
+#   4: Fleming      — Contract Archon (cwd Projects/micro1)
+#   5: Urist        — Dwarf Fortress Archon (cwd Projects/DwarfCron)
+#   6: Fielding     — Literary/Theological Archon (cwd .claude/personas/fielding)
+#   7: Jarvis-dev   — Dev test driver (when invoked)
+#   8: Protos       — Alfred chain SEED (fork cache) — ALWAYS FRESH, no persistence
+#   9: Watcher      — JICM context monitor (HUD lives INSIDE this window)
 #  10: Ollama       — Local model monitor
 #  11: MLX-Embed    — Embedding server
-#  12, 13:          — DELIBERATELY LEFT EMPTY (buffer below the chain floor)
+#  12: LiteLLM      — Model proxy
+#  13: Lit-Miner    — WVU litmine dashboard (:8810). SLOT RESERVED, NOT AUTO-LAUNCHED;
+#                     W2:Genie starts it (Sir, 2026-12-17).
 #  14+: chain-*     — Alfred fork-resume task windows (auto-stacked)
+#
+# STYX NO LONGER HAS A WINDOW (2026-12-17). The host-executor bridge daemon runs as the
+# launchd agent com.aion.styx: it survives a kill-server, restarts itself on crash, and
+# only ever talks to tmux as a CLIENT, so a pane bought it nothing.
 #
 # NOTE: chain windows start at 14 and `_next_chain_index()` in
 # alfred/.claude/jobs/lib/host-executor-bridge.sh hardcodes that floor. No Archon may
 # be placed at 14 or above without moving that floor in lockstep — a chain fork landing
 # on an Archon's pane injects an Alfred task into a live session. This is not
 # hypothetical: during the Genie install a stale Styx daemon forked chain-31bcc85d
-# straight onto window 12. The 12/13 gap is the safety buffer that keeps a stray
-# off-by-one away from Fleming.
+# straight onto window 12.
+# THE 12/13 BUFFER IS GONE as of 2026-12-17, and that is a deliberate trade, not an
+# oversight: 13 now holds Lit-Miner. The buffer's PURPOSE survives — the thing adjacent
+# to the chain floor is a restartable dashboard, not a live Archon, so a stray
+# off-by-one costs a web server instead of Fleming's session.
 #
 # MIGRATION TABLE (old -> new). Anything quoting an old index is stale:
+#   Genie        4 -> 2     Fielding    12 -> 6     Watcher    7 ->  9
+#   Jacques      5 -> 3     Jarvis-dev   3 -> 7     LiteLLM    9 -> 12
+#   Fleming      6 -> 4     Protos    (new window)  Lit-Miner  - -> 13
+#   Urist        2 -> 5     Alfred   = old Protos window at 1, RENAMED + made persistent
+#   UNCHANGED: Jarvis 0, Ollama 10, MLX-Embed 11, chains 14+
+#   RETIRED 2026-12-17: Styx (8) -> launchd agent com.aion.styx, no window
+#   RETIRED 2026-09-07: Ennoia (6), Virgil (7), Commands (9)
+#
+# PREVIOUS RENUMBER, 2026-09-07 (kept for anyone reading an older comment):
 #   Jarvis-dev  11 -> 3     Watcher      8 -> 7     LiteLLM    3 ->  9
 #   Genie       12 -> 4     Styx        10 -> 8     Ollama     4 -> 10
 #   Jacques     13 -> 5     Fleming      - -> 6     MLX-Embed  5 -> 11
-#   RETIRED: Ennoia (6), Virgil (7), Commands (9)
 
 # EVERY index here is PAIRED WITH jicm-config.sh jicm_default_target() and with the
 # per-key targets in jicm-actuate.sh. Edit all three or none — a lane whose pane address
@@ -256,41 +272,41 @@ fi
 window_target_index() {
     case "$1" in
         Jarvis)     echo 0 ;;
-        Protos)     echo 1 ;;
-        # Urist (aion:2) — Dwarf Fortress Archon, added 2026-08-24. Takes the slot the HUD
-        # vacated on 2026-08-20 when the dashboard folded into the Watcher window.
-        # WHY NOT 14+: chain windows (Alfred fork-resume) start at 14, and
-        # alfred/.claude/jobs/lib/host-executor-bridge.sh `_next_chain_index()` has to move in
-        # lockstep with any Archon that lands there. A chain fork onto an Archon's pane injects
-        # an Alfred task into a live session — not hypothetical, it happened to window 12 during
-        # the Genie install. Every Archon stays below the floor to avoid that coupling entirely.
-        Urist)      echo 2 ;;
-        # The conversational lanes, grouped contiguously at 3-6 by the 2026-09-07 renumber.
-        Jarvis-dev) echo 3 ;;
-        Genie)      echo 4 ;;
-        Jacques)    echo 5 ;;
-        # Fleming (aion:6) — second Contract Archon, cloned from Jacques 2026-09-07.
-        # Sits immediately after Jacques by design: the two are structural twins working
-        # different clients (Jacques -> Projects/SnorkelTasks, Fleming -> Projects/micro1).
-        Fleming)    echo 6 ;;
+        # Alfred (aion:1) — Operations Archon. This window was NAMED Protos until 2026-12-17; it
+        # kept its index and changed identity: it is now a PERSISTENT lane with its own resumable
+        # session, memory namespace and standing work. The always-fresh chain SEED took the name
+        # Protos and moved to 8. The bridge finds its seed by NAME, so the rename is what keeps
+        # host-executor-bridge.sh away from this lane — it can only ever touch aion:8.
+        Alfred)     echo 1 ;;
+        # The conversational Archons, grouped contiguously at 2-7 by the 2026-12-17 renumber.
+        Genie)      echo 2 ;;
+        Jacques)    echo 3 ;;
+        Fleming)    echo 4 ;;
+        Urist)      echo 5 ;;
+        Fielding)   echo 6 ;;
+        Jarvis-dev) echo 7 ;;
+        # Protos (aion:8) — the always-fresh chain seed the Alfred executor forks from. No
+        # persistence by design: every token it accumulates is inherited by every fork taken
+        # after it, and by every child fork after that.
+        Protos)     echo 8 ;;
         # HUD has NO index: it lives inside the Watcher window and is launched there.
-        # It previously mapped to 2. Restoring a standalone second copy now means picking a
-        # free index deliberately rather than assuming 2 is still vacant — it is not.
         HUD)        echo "" ;;
-        Watcher)    echo 7 ;;
-        Styx)       echo 8 ;;
-        LiteLLM)    echo 9 ;;
+        Watcher)    echo 9 ;;
         Ollama)     echo 10 ;;
         MLX-Embed)  echo 11 ;;
-        # Fielding (aion:12) — Literary/Theological Archon, added 2026-10-09. Takes the old W12
-        # buffer slot rather than W7: putting him at 7 would have renumbered every live service
-        # window, and the last renumber (2026-09-07) surfaced two bugs that would each have
-        # destroyed a live lane. 12 is still below the chain floor (14), which is the property
-        # that matters. W13 stays empty as the buffer.
-        Fielding)   echo 12 ;;
+        LiteLLM)    echo 12 ;;
+        # Lit-Miner (aion:13) — the WVU litmine dashboard (:8810). REGISTERED so the slot is
+        # reserved and reorder_windows places it, but NEVER auto-launched: W2:Genie starts it,
+        # by Sir's instruction. A window this map does not create is a window this map must
+        # still refuse to hand to anything else.
+        Lit-Miner)  echo 13 ;;
+        # RETIRED 2026-12-17: Styx (was 8). The host-executor bridge daemon no longer runs in a
+        # tmux window at all — it is the launchd agent com.aion.styx, which both survives a
+        # kill-server and restarts itself on crash. It needs no window: it only ever talks to
+        # tmux as a CLIENT (new-window, send-keys, capture-pane).
         # RETIRED 2026-09-07: Ennoia (was 6), Virgil (was 7), Commands (was 9). They held no
-        # live work. Their launch blocks are gone; these names now fall through to "" so a
-        # stale window left over from a previous session is simply never reordered.
+        # live work. These names now fall through to "" so a stale window left over from a
+        # previous session is simply never reordered.
         *)          echo "" ;;
     esac
 }
@@ -299,7 +315,7 @@ window_target_index() {
 # placed at its target, no later iteration disturbs it, because every remaining name belongs
 # at a STRICTLY LOWER index. That proof only holds while this list is monotonically
 # descending by window_target_index() — keep it sorted when you add a lane.
-WINDOW_ORDER="Fielding MLX-Embed Ollama LiteLLM Styx Watcher Fleming Jacques Genie Jarvis-dev Urist Protos Jarvis"
+WINDOW_ORDER="Lit-Miner LiteLLM MLX-Embed Ollama Watcher Protos Jarvis-dev Fielding Urist Fleming Jacques Genie Alfred Jarvis"
 
 reorder_windows() {
     # Move each named window to its assigned index. Process in the order
@@ -321,7 +337,12 @@ reorder_windows() {
         if [ -n "$occupant" ] && [ "$occupant" != "$name" ]; then
             "$TMUX_BIN" swap-window -s "${SESSION_NAME}:${current}" -t "${SESSION_NAME}:${target}" 2>/dev/null
         else
-            "$TMUX_BIN" move-window -s "${SESSION_NAME}:${current}" -t "${SESSION_NAME}:${target}" 2>/dev/null
+            # -d is load-bearing (2026-12-17, measured on tmux 3.4 with a throwaway server): without
+            # it move-window makes the MOVED window the active one, so a cold launch attached Sir to
+            # whichever window moved last (the full-screen Watcher HUD, 17 Dec) and a top-up yanked
+            # an attached client onto the window it added. swap-window is left WITHOUT -d: measured,
+            # that form leaves the active window alone, while -d is what changes it.
+            "$TMUX_BIN" move-window -d -s "${SESSION_NAME}:${current}" -t "${SESSION_NAME}:${target}" 2>/dev/null
         fi
     done
 
@@ -362,7 +383,7 @@ JARVIS_DEV_SESSION_ID="fbd7528a-c1bd-414a-bdaa-c3cc23f53215"
 JARVIS_PROJECTS_DIR="$HOME/.claude/projects/${CLAUDE_PROJECT_SLUG}"
 W0_UUID_FILE="$PROJECT_DIR/.claude/context/.current-w0-uuid"
 
-# W4:Genie launches from Projects/WVU, so Claude Code files its sessions under a
+# W2:Genie launches from Projects/WVU, so Claude Code files its sessions under a
 # DIFFERENT project slug than W0/W3. That separation is deliberate and load-bearing:
 # Genie gets its own JSONL dir and its own L2 memory dir for free, and can never be
 # picked up by W0's latest-session scan.
@@ -388,7 +409,7 @@ GENIE_PROJECTS_DIR="$HOME/.claude/projects/${GENIE_PROJECT_SLUG}"
 # the launcher from selecting sessions that belong to OTHER unrelated
 # projects (e.g. lite-workspace) that share a JSONL store via symlink.
 # $2 = expected launch dir (default: CLAUDE_LAUNCH_DIR, i.e. the W0/dev Jarvis symlink).
-# Parameterized for W4:Genie, which launches from Projects/WVU — hardcoding the Jarvis
+# Parameterized for W2:Genie, which launches from Projects/WVU — hardcoding the Jarvis
 # path made every Genie session look cwd-mismatched and therefore unresumable.
 session_cwd_matches() {
     local jsonl="$1"
@@ -425,7 +446,7 @@ session_uuid_in_use() {
 
 # Composite check: 0 = safely resumable from this launcher, 1 = skip.
 # $2 = projects (JSONL) dir, $3 = expected launch dir. Both default to the W0/dev pair,
-# so w0 and dev behavior is byte-identical. W4:Genie must pass its own: Claude Code files
+# so w0 and dev behavior is byte-identical. W2:Genie must pass its own: Claude Code files
 # sessions under a slug derived from cwd, and Genie's cwd is Projects/WVU — its JSONLs are
 # in a DIFFERENT directory than W0's. Left unparameterized, session_resumable could never
 # find Genie's seed, resolve_genie_session fell through to `uuidgen new`, and Genie minted
@@ -461,7 +482,140 @@ find_latest_w0_session() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# Dev lane (W3:Jarvis-dev) session resolution + window launch — single source
+# PER-LANE FRESH SESSIONS + RESTART HANDOFF INJECTION (2026-12-17)
+#
+# `--fresh` was W0-ONLY: there was no way to ask a cold launch for a fresh W3/W4/W5.
+# The only other route was to let the launcher resume every lane and then run
+# aion-lane-restart.sh --fresh per lane — which loads the very history being discarded,
+# and pays a full context load per lane to throw it away.
+#
+# `--fresh-lanes <csv>` forces the named lanes to start NEW. For every lane except w0 it moves and
+# deletes NOTHING (w0 starts on its deterministic uuid, so a prior transcript under THAT uuid is
+# archived to .claude/exports/w0/sessions/ first — the same thing `--fresh` has always done):
+# the old transcripts stay on disk, the launcher simply stops pointing at them, and the
+# session-start hook rewrites each breadcrumb to the new id, so the NEXT launch resumes
+# correctly with no cleanup. Keys: w0 alfred genie jaques fleming urist fielding dev protos
+# (or `all`). protos is always fresh regardless — it has no persistence to begin with.
+LANE_FRESH_LIST=""
+lane_is_fresh() {
+    [[ -n "$LANE_FRESH_LIST" ]] || return 1
+    case ",${LANE_FRESH_LIST}," in
+        *,all,*)  return 0 ;;
+        *,"$1",*) return 0 ;;
+        *)        return 1 ;;
+    esac
+}
+
+# The first user turn of a NEW lane session. A cold launch has no other channel into a
+# lane, so this is where a restart handoff has to ride.
+#
+# TWO FILES, TWO MEANINGS. `restart-handoff/<key>.md` is INJECTED — the lane reads it and
+# resumes its thread. `restart-handoff/archive/<key>.md` is PRESERVED but NOT injected —
+# for a lane whose context is worth keeping yet should not shape its next session (Sir,
+# 2026-12-17: Urist, Fleming and Fielding save their state and come back clean for the
+# IMAGINE-AI work). Writing to the archive path is how a lane is given a clean start
+# without discarding what it knew.
+#
+# The prompt is interpolated into a single-quoted tmux command, so it must contain no
+# apostrophes. Keep it that way.
+lane_init_prompt() {
+    local key="$1" persona="$2"
+    local handoff="$PROJECT_DIR/.claude/context/restart-handoff/${key}.md"
+    if [[ -s "$handoff" ]]; then
+        printf '%s' "Please load these files into context: @${persona} and @${handoff} — the second is your RESTART HANDOFF, written by your previous session. Read both, then STOP AND WAIT: reply with one line naming what you loaded and what you understand your next action to be, and then take NO further action until Sir speaks. Do not start work, do not submit or run any job, do not message another lane."
+    else
+        printf '%s' "Please load these files into context: @${persona}"
+    fi
+}
+
+# ──────────────────────────────────────────────────────────────────────────
+# Alfred lane (W1) — Operations Archon. PERSISTENT, added 2026-12-17.
+#
+# THIS WINDOW IS NOT NEW; ITS IDENTITY IS. aion:1 was named `Protos` and ran an
+# always-fresh seed with no --resume and no breadcrumb. It is now a first-class Archon
+# lane that resumes by UUID like every other, and the seed it used to be moved to aion:8
+# under the same name. The split matters for one concrete reason: chain tasks fork the
+# SEED (`claude --resume <seed> --fork-session`), so everything the seed has loaded is
+# inherited by every task in every branch of the chain tree. Keeping a persona, a memory
+# namespace and standing work in the forked session was a tax on all dispatched work.
+#
+# The bridge resolves its seed by WINDOW NAME, not index (host-executor-bridge.sh:24),
+# and will kill and recreate a window called Protos if no Claude is running in it. The
+# rename is therefore what PROTECTS this lane: the bridge can only ever touch aion:8.
+#
+# Deterministic seed: UUID v5 of "project_aion_alfred_w1" in NAMESPACE_URL.
+#   python3 -c 'import uuid;print(uuid.uuid5(uuid.NAMESPACE_URL,"project_aion_alfred_w1"))'
+# FROZEN, like every other seed string in this file: editing it mints a DIFFERENT uuid and
+# silently orphans every existing session for the lane.
+ALFRED_SEED_UUID="a31c0386-8116-50e2-bf17-5081d96d7cb5"
+
+# cwd is the Alfred-Dev SYMLINK, never the in-tree alfred/ path: Claude Code walks up to
+# find .git/ and would load Jarvis's .claude/ instead of Alfred's if launched from inside
+# the monorepo. That also earns this lane its own project slug, and therefore its own
+# JSONL dir and L2 memory dir, exactly as genie/jaques/urist get from theirs.
+ALFRED_LANE_DIR="$HOME/Claude/Alfred-Dev"
+ALFRED_PROJECT_SLUG="-Users-nathanielcannon-Claude-Alfred-Dev"
+ALFRED_PROJECTS_DIR="$HOME/.claude/projects/${ALFRED_PROJECT_SLUG}"
+
+# Resolve which Alfred session to attach and how. Prints "<uuid> <resume|new>".
+# Same trust model as resolve_genie_session(): breadcrumb → deterministic seed → fresh id.
+resolve_alfred_session() {
+    local candidate=""
+    lane_is_fresh alfred && { echo "$(uuidgen) new"; return 0; }
+    [[ -s "$PROJECT_DIR/.claude/context/.current-alfred-uuid" ]] && \
+        candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-alfred-uuid")"
+    if [[ -n "$candidate" ]] && session_resumable "$candidate" "$ALFRED_PROJECTS_DIR" "$ALFRED_LANE_DIR"; then
+        echo "$candidate resume"; return 0
+    fi
+    if session_resumable "$ALFRED_SEED_UUID" "$ALFRED_PROJECTS_DIR" "$ALFRED_LANE_DIR"; then
+        echo "$ALFRED_SEED_UUID resume"; return 0
+    fi
+    if [[ ! -f "$ALFRED_PROJECTS_DIR/${ALFRED_SEED_UUID}.jsonl" ]]; then
+        echo "$ALFRED_SEED_UUID new"; return 0
+    fi
+    echo "$(uuidgen) new"
+}
+
+launch_alfred_window() {
+    [[ -d "$ALFRED_LANE_DIR" || -L "$ALFRED_LANE_DIR" ]] || {
+        echo -e "  ${YELLOW}⊘${NC} Alfred skipped (no $ALFRED_LANE_DIR)"
+        return 0
+    }
+    local alfred_uuid alfred_mode
+    read -r alfred_uuid alfred_mode < <(resolve_alfred_session)
+
+    local proxy_url="${ANTHROPIC_BASE_URL:-http://localhost:9800}"
+    # NEWLINE-delimited, not comma — see the dev-lane comment for why.
+    local alfred_headers="x-aion-project: aion-ops\nx-aion-agent-name: alfred-w1\nx-aion-session-id: $(uuidgen)"
+    # JICM_PROJECT_DIR is load-bearing: this lane's cwd is OUTSIDE the monorepo, so without it
+    # every hook would write lane state, registry rows and breadcrumbs into Alfred-Dev/.claude/
+    # where the supervisor, the actuator and this launcher never look.
+    local env_alfred="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=alfred JARVIS_WINDOW=1 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=alfred-core JICM_RAG_COLLECTION=alfred-sessions ANTHROPIC_BASE_URL=$proxy_url"
+    local sysappend="You are W1:Alfred, the Operations Archon of Project Aion: the persistent lane that owns the AIfred hub itself — home-lab automation, knowledge management, system integration — and the Pulse-Nexus job system (dispatcher, event watcher, host executor bridge, chain machinery). You are NOT Protos: W8:Protos is the always-fresh blank-slate seed that chain tasks fork from, it carries no history and no voice by design, and the chain bridge owns it. Your memory namespace is alfred-* / alfred-core; never write to jarvis-*, genie-* or the collection or graph of any other Archon. A claim about a mechanism is marked INFERRED, NOT TESTED unless you ran the test. Every count carries its unit. Aion core engineering belongs to W7:Jarvis-dev; supervision of the estate belongs to W0:Jarvis; the DOE GENESIS / IMAGINE-AI work belongs to W2:Genie."
+    local alfred_mcp="$PROJECT_DIR/.mcp.json"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/alfred --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$alfred_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-alfred.log"
+
+    local first
+    if [[ "$alfred_mode" == "resume" ]]; then
+        first="$base --resume $alfred_uuid"
+    else
+        first="$base --session-id $alfred_uuid"
+    fi
+    local loop_resume="$base --resume $alfred_uuid"
+    local init; init="$(lane_init_prompt alfred "$PROJECT_DIR/.claude/personas/alfred/CLAUDE.md")"
+    # A RESUMED session already holds its persona file: re-sending this prompt lands as a fresh
+    # USER turn that looks like Sir wrote it. Send it only on a new session.
+    local init_arg="'$init'"
+    [[ "$first" == *"--resume "* ]] && init_arg=""
+
+    "$TMUX_BIN" new-window -t "$SESSION_NAME" -n "Alfred" -d \
+        "cd '$ALFRED_LANE_DIR' && export $env_alfred && export ANTHROPIC_CUSTOM_HEADERS=$'$alfred_headers' && $first $init_arg; while true; do echo ''; echo 'Alfred exited. Press Enter to --resume, or Ctrl-C to close window.'; read; $loop_resume; done"
+    "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:Alfred" automatic-rename off 2>/dev/null || true
+    echo -e "  ${GREEN}✓${NC} Alfred window (${alfred_mode}: ${alfred_uuid})"
+}
+
+# ──────────────────────────────────────────────────────────────────────────
+# Dev lane (W7:Jarvis-dev) session resolution + window launch — single source
 # of truth shared by the fresh-launch and existing-session paths, which had
 # drifted (the existing-session path was missing proxy routing, JARVIS_WINDOW,
 # attribution headers, resume-UUID validation, and a survivability loop).
@@ -476,6 +630,7 @@ DEV_SEED_UUID="fbd7528a-c1bd-414a-bdaa-c3cc23f53215"
 # JSONL existence + recorded-cwd match + not-in-use.
 resolve_dev_session() {
     local candidate=""
+    lane_is_fresh dev && { echo "$(uuidgen) new"; return 0; }
     [[ -s "$PROJECT_DIR/.claude/context/.current-dev-uuid" ]] && \
         candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-dev-uuid")"
     if [[ -n "$candidate" ]] && session_resumable "$candidate"; then
@@ -494,7 +649,7 @@ resolve_dev_session() {
     echo "$(uuidgen) new"
 }
 
-# Create the W3:Jarvis-dev tmux window. Caller reorders afterward if needed.
+# Create the W7:Jarvis-dev tmux window. Caller reorders afterward if needed.
 launch_dev_window() {
     local dev_uuid dev_mode
     read -r dev_uuid dev_mode < <(resolve_dev_session)
@@ -525,8 +680,8 @@ launch_dev_window() {
     # into one field. The \n stay literal here (backslash-n inside double quotes) and are expanded
     # by the $'...' quoting in the wrapper below, which keeps the tmux command on one line.
     local dev_headers="x-aion-project: project-aion\nx-aion-agent-name: jarvis-dev-w5\nx-aion-session-id: $(uuidgen)"
-    local env_dev="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=40000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=dev JARVIS_WINDOW=3 ANTHROPIC_BASE_URL=$proxy_url"
-    local sysappend="You are W3:Jarvis-dev, the engineering/infrastructure agent. Focus on Aion core systems (JICM, hooks, AC components, skills, tmux, infrastructure). DwarfCron/Chronicler product work belongs to W0. Ignore DF-specific @-imports unless explicitly tasked with Chronicler work."
+    local env_dev="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=40000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=dev JARVIS_WINDOW=7 ANTHROPIC_BASE_URL=$proxy_url"
+    local sysappend="You are W7:Jarvis-dev, the engineering/infrastructure agent. Focus on Aion core systems (JICM, hooks, AC components, skills, tmux, infrastructure). DwarfCron/Chronicler product work belongs to W0. Ignore DF-specific @-imports unless explicitly tasked with Chronicler work."
     local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --mcp-config '$PROJECT_DIR/.mcp.json' --add-dir .claude/personas/jarvis --add-dir /Users/nathanielcannon/Claude/Projects --add-dir /Users/nathanielcannon/Claude/GitRepos --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug.log"
     local first
     if [[ "$dev_mode" == "resume" ]]; then
@@ -538,9 +693,9 @@ launch_dev_window() {
     # the newest JSONL in the shared slug dir — often W0's live session).
     local loop_resume="$base --resume $dev_uuid"
     local instr="$PROJECT_DIR/.claude/context/dev-session-instructions.md"
-    local init="Please load these files into context: @${instr}"
+    local init; init="$(lane_init_prompt dev "${instr}")"
     # A RESUMED session already holds its persona file: re-sending this prompt lands as a fresh USER
-    # turn that looks like Sir wrote it (W2:Urist 2026-10-27, point 8). Send it only on a new session.
+    # turn that looks like Sir wrote it (W5:Urist 2026-10-27, point 8). Send it only on a new session.
     local init_arg="'$init'"
     [[ "$first" == *"--resume "* ]] && init_arg=""
 
@@ -574,6 +729,7 @@ GENIE_LAUNCH_DIR="/Users/nathanielcannon/Claude/Projects/WVU"
 # Same trust model as resolve_dev_session(): breadcrumb → deterministic seed → fresh id.
 resolve_genie_session() {
     local candidate=""
+    lane_is_fresh genie && { echo "$(uuidgen) new"; return 0; }
     [[ -s "$PROJECT_DIR/.claude/context/.current-genie-uuid" ]] && \
         candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-genie-uuid")"
     # Genie's own projects dir + launch dir — see session_resumable's note on why these
@@ -590,7 +746,7 @@ resolve_genie_session() {
     echo "$(uuidgen) new"
 }
 
-# Create the W4:Genie tmux window. Caller reorders afterward if needed.
+# Create the W2:Genie tmux window. Caller reorders afterward if needed.
 launch_genie_window() {
     [[ -d "$GENIE_LAUNCH_DIR" ]] || {
         echo -e "  ${YELLOW}⊘${NC} Genie skipped (no $GENIE_LAUNCH_DIR)"
@@ -614,8 +770,8 @@ launch_genie_window() {
     # GRAPHITI_GROUP_ID + the three cache paths are the ONLY per-lane MCP values now.
     # They finally BIND: the root .mcp.json used to hardcode literals, which override the
     # launching env, so this export was silently inert. It now reads "${VAR:-default}".
-    local env_genie="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=genie JARVIS_WINDOW=4 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=genie-core JICM_RAG_COLLECTION=genie-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Projects/WVU/data/raw/fulltext/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Projects/WVU/refs/papers ANTHROPIC_BASE_URL=$proxy_url"
-    local sysappend="You are W4:Genie, the Research Archon of Project Aion — co-developer and co-researcher to the User on scientific coding, analysis, research, writing, and automation. Your domain is the DOE GENESIS grant (PI Dr. Ember Morrissey, WVU) and the IMAGINE microbiome genotype-to-phenotype system. Your memory namespace is genie-* / genie-core; never write to Jarvis jarvis-* collections or the jarvis-core graph. Never invent a figure and never attribute an unresolved citation. Aion core engineering belongs to W3:Jarvis-dev; Chronicler and Palimpsest belong to W0:Jarvis."
+    local env_genie="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=genie JARVIS_WINDOW=2 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=genie-core JICM_RAG_COLLECTION=genie-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Projects/WVU/data/raw/fulltext/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Projects/WVU/refs/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local sysappend="You are W2:Genie, the Research Archon of Project Aion — co-developer and co-researcher to the User on scientific coding, analysis, research, writing, and automation. Your domain is the DOE GENESIS grant (PI Dr. Ember Morrissey, WVU) and the IMAGINE microbiome genotype-to-phenotype system. Your memory namespace is genie-* / genie-core; never write to Jarvis jarvis-* collections or the jarvis-core graph. Never invent a figure and never attribute an unresolved citation. Aion core engineering belongs to W7:Jarvis-dev; Chronicler and Palimpsest belong to W0:Jarvis."
     # --add-dir Project_Aion is what makes the shared .claude/ capabilities (skills, agents,
     # patterns, hooks context) reachable from a cwd outside the monorepo.
     # --mcp-config points at the SHARED root config. It is still required (Genie's cwd is
@@ -634,9 +790,9 @@ launch_genie_window() {
         first="$base --session-id $genie_uuid"
     fi
     local loop_resume="$base --resume $genie_uuid"
-    local init="Please load these files into context: @$PROJECT_DIR/.claude/personas/genie/CLAUDE.md"
+    local init; init="$(lane_init_prompt genie "$PROJECT_DIR/.claude/personas/genie/CLAUDE.md")"
     # A RESUMED session already holds its persona file: re-sending this prompt lands as a fresh USER
-    # turn that looks like Sir wrote it (W2:Urist 2026-10-27, point 8). Send it only on a new session.
+    # turn that looks like Sir wrote it (W5:Urist 2026-10-27, point 8). Send it only on a new session.
     local init_arg="'$init'"
     [[ "$first" == *"--resume "* ]] && init_arg=""
 
@@ -665,6 +821,7 @@ JAQUES_PROJECTS_DIR="$HOME/.claude/projects/${JAQUES_PROJECT_SLUG}"
 # Prints "<uuid> <resume|new>". Same trust model as the dev/genie resolvers.
 resolve_jaques_session() {
     local candidate=""
+    lane_is_fresh jaques && { echo "$(uuidgen) new"; return 0; }
     [[ -s "$PROJECT_DIR/.claude/context/.current-jaques-uuid" ]] && \
         candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-jaques-uuid")"
     # Pass Jacques' own projects dir + launch dir: session_resumable defaults to W0's, and
@@ -682,7 +839,7 @@ resolve_jaques_session() {
     echo "$(uuidgen) new"
 }
 
-# Create the W5:Jacques tmux window. Caller reorders afterward if needed.
+# Create the W3:Jacques tmux window. Caller reorders afterward if needed.
 launch_jaques_window() {
     [[ -d "$JAQUES_LAUNCH_DIR" ]] || {
         echo -e "  ${YELLOW}⊘${NC} Jacques skipped (no $JAQUES_LAUNCH_DIR)"
@@ -697,14 +854,14 @@ launch_jaques_window() {
     # JICM_PROJECT_DIR is load-bearing: cwd is outside the monorepo, so every hook would
     # otherwise write lane state into SnorkelTasks/.claude/ where the supervisor, actuator
     # and this launcher would never find it.
-    local env_jaques="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=jaques JARVIS_WINDOW=5 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=jaques-core JICM_RAG_COLLECTION=jaques-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_jaques="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=jaques JARVIS_WINDOW=3 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=jaques-core JICM_RAG_COLLECTION=jaques-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THIS STRING. It is interpolated into a single-quoted argument inside
     # the tmux command line; an apostrophe closes that quote early and the shell then glob-
     # expands what follows. Observed on the first Jacques launch: "the User's" broke the quote,
     # zsh tried to glob jaques-* and jarvis-*, failed with "no matches found", and claude never
     # started at all — an empty pane and zero hooks, which looks exactly like the settings-root
     # bug but is not. Wildcards are fine INSIDE the quotes; unbalanced quotes are not.
-    local sysappend="You are W5:Jacques, the Contract Archon of Project Aion, collaborator to the User on paid evaluation-task authoring for Snorkel AI across three projects: ec-beech, ecs-otter, ec-starfish. The file SnorkelTasks/CLAUDE.md is auto-discovered from your cwd and is AUTHORITATIVE on Harbor bundle rules, the auto-reject list and Gate 1/Gate 2 — never restate it from memory. Your memory namespace is jaques-context/research/sessions/codebase plus the jaques-core graph; never write to any jarvis- or genie- collection or graph. Never state a telemetry fact you have not read out of the run-record JSON. SUBMITTING TO experts.snorkel-ai.com IS THE USER ACTION, NEVER YOURS. Aion core engineering belongs to W3:Jarvis-dev; WVU and GENESIS research belong to W4:Genie; micro1 contract work belongs to W6:Fleming, your structural twin — never touch his client, his cwd or his fleming-* namespaces."
+    local sysappend="You are W3:Jacques, the Contract Archon of Project Aion, collaborator to the User on paid evaluation-task authoring for Snorkel AI across three projects: ec-beech, ecs-otter, ec-starfish. The file SnorkelTasks/CLAUDE.md is auto-discovered from your cwd and is AUTHORITATIVE on Harbor bundle rules, the auto-reject list and Gate 1/Gate 2 — never restate it from memory. Your memory namespace is jaques-context/research/sessions/codebase plus the jaques-core graph; never write to any jarvis- or genie- collection or graph. Never state a telemetry fact you have not read out of the run-record JSON. SUBMITTING TO experts.snorkel-ai.com IS THE USER ACTION, NEVER YOURS. Aion core engineering belongs to W7:Jarvis-dev; WVU and GENESIS research belong to W2:Genie; micro1 contract work belongs to W4:Fleming, your structural twin — never touch his client, his cwd or his fleming-* namespaces."
     local jaques_mcp="$PROJECT_DIR/.mcp.json"
     local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/jacques --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$jaques_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-jaques.log"
 
@@ -715,9 +872,9 @@ launch_jaques_window() {
         first="$base --session-id $jaques_uuid"
     fi
     local loop_resume="$base --resume $jaques_uuid"
-    local init="Please load these files into context: @$PROJECT_DIR/.claude/personas/jacques/CLAUDE.md"
+    local init; init="$(lane_init_prompt jaques "$PROJECT_DIR/.claude/personas/jacques/CLAUDE.md")"
     # A RESUMED session already holds its persona file: re-sending this prompt lands as a fresh USER
-    # turn that looks like Sir wrote it (W2:Urist 2026-10-27, point 8). Send it only on a new session.
+    # turn that looks like Sir wrote it (W5:Urist 2026-10-27, point 8). Send it only on a new session.
     local init_arg="'$init'"
     [[ "$first" == *"--resume "* ]] && init_arg=""
 
@@ -728,7 +885,7 @@ launch_jaques_window() {
 }
 
 # --- W6: FLEMING — Contract Archon, micro1 (added 2026-09-07) -----------------
-# Fleming is a STRUCTURAL CLONE of W5:Jacques: same model, effort, MCP config, tool search,
+# Fleming is a STRUCTURAL CLONE of W3:Jacques: same model, effort, MCP config, tool search,
 # output-token ceiling, autocompact override, --chrome, --add-dir set and resume loop. The
 # only differences are the ones that MUST differ so the two lanes never collide:
 #   cwd            Projects/micro1        (Jacques: Projects/SnorkelTasks)
@@ -751,6 +908,7 @@ FLEMING_PROJECTS_DIR="$HOME/.claude/projects/${FLEMING_PROJECT_SLUG}"
 # Prints "<uuid> <resume|new>". Same trust model as the dev/genie/jaques/urist resolvers.
 resolve_fleming_session() {
     local candidate=""
+    lane_is_fresh fleming && { echo "$(uuidgen) new"; return 0; }
     [[ -s "$PROJECT_DIR/.claude/context/.current-fleming-uuid" ]] && \
         candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-fleming-uuid")"
     # Pass Fleming's OWN projects dir + launch dir: session_resumable defaults to W0's, and
@@ -768,7 +926,7 @@ resolve_fleming_session() {
     echo "$(uuidgen) new"
 }
 
-# Create the W6:Fleming tmux window. Caller reorders afterward if needed.
+# Create the W4:Fleming tmux window. Caller reorders afterward if needed.
 launch_fleming_window() {
     [[ -d "$FLEMING_LAUNCH_DIR" ]] || {
         echo -e "  ${YELLOW}⊘${NC} Fleming skipped (no $FLEMING_LAUNCH_DIR)"
@@ -783,11 +941,11 @@ launch_fleming_window() {
     # JICM_PROJECT_DIR is load-bearing: cwd is outside the monorepo, so every hook would
     # otherwise write lane state into micro1/.claude/ where the supervisor, actuator
     # and this launcher would never find it.
-    local env_fleming="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=fleming JARVIS_WINDOW=6 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fleming-core JICM_RAG_COLLECTION=fleming-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_fleming="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=fleming JARVIS_WINDOW=4 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fleming-core JICM_RAG_COLLECTION=fleming-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THIS STRING — see launch_jaques_window() for the full trap. An
     # apostrophe closes the single-quoted tmux argument early, the shell glob-expands the
     # remainder, and claude never starts: an empty pane with zero hooks.
-    local sysappend="You are W6:Fleming, a Contract Archon of Project Aion, collaborator to the User on paid evaluation-task authoring for micro1 and, on the User directive since 2026-10-13, for Snorkel AI (work split with W5:Jacques by the User, task by task). The client a piece of work belongs to decides its law: micro1/CLAUDE.md (auto-discovered from your cwd) for micro1, SnorkelTasks/CLAUDE.md and the local source-materials of each project for Snorkel; never restate either from memory, and never carry a rule from one client to the other by analogy. Your memory namespace is fleming-context/research/sessions/codebase plus the fleming-core graph; never write to any jarvis-, genie-, urist-, jaques- or fielding- collection or graph. Never state a telemetry fact you have not read out of the run-record JSON or the API. SUBMITTING WORK TO THE CLIENT IS THE USER ACTION, NEVER YOURS. Aion core engineering belongs to W3:Jarvis-dev; WVU and GENESIS research belong to W4:Genie; Snorkel tasks the User gives Jacques are his and yours are yours; SnorkelTasks is a shared tree (never leave files staged, pathspec-limited commits); never touch his cwd or his jaques- namespaces."
+    local sysappend="You are W4:Fleming, a Contract Archon of Project Aion, collaborator to the User on paid evaluation-task authoring for micro1 and, on the User directive since 2026-10-13, for Snorkel AI (work split with W3:Jacques by the User, task by task). The client a piece of work belongs to decides its law: micro1/CLAUDE.md (auto-discovered from your cwd) for micro1, SnorkelTasks/CLAUDE.md and the local source-materials of each project for Snorkel; never restate either from memory, and never carry a rule from one client to the other by analogy. Your memory namespace is fleming-context/research/sessions/codebase plus the fleming-core graph; never write to any jarvis-, genie-, urist-, jaques- or fielding- collection or graph. Never state a telemetry fact you have not read out of the run-record JSON or the API. SUBMITTING WORK TO THE CLIENT IS THE USER ACTION, NEVER YOURS. Aion core engineering belongs to W7:Jarvis-dev; WVU and GENESIS research belong to W2:Genie; Snorkel tasks the User gives Jacques are his and yours are yours; SnorkelTasks is a shared tree (never leave files staged, pathspec-limited commits); never touch his cwd or his jaques- namespaces."
     local fleming_mcp="$PROJECT_DIR/.mcp.json"
     local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/fleming --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$fleming_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-fleming.log"
 
@@ -798,9 +956,9 @@ launch_fleming_window() {
         first="$base --session-id $fleming_uuid"
     fi
     local loop_resume="$base --resume $fleming_uuid"
-    local init="Please load these files into context: @$PROJECT_DIR/.claude/personas/fleming/CLAUDE.md"
+    local init; init="$(lane_init_prompt fleming "$PROJECT_DIR/.claude/personas/fleming/CLAUDE.md")"
     # A RESUMED session already holds its persona file: re-sending this prompt lands as a fresh USER
-    # turn that looks like Sir wrote it (W2:Urist 2026-10-27, point 8). Send it only on a new session.
+    # turn that looks like Sir wrote it (W5:Urist 2026-10-27, point 8). Send it only on a new session.
     local init_arg="'$init'"
     [[ "$first" == *"--resume "* ]] && init_arg=""
 
@@ -842,6 +1000,7 @@ FIELDING_PROJECTS_DIR="$HOME/.claude/projects/${FIELDING_PROJECT_SLUG}"
 # Prints "<uuid> <resume|new>". Same trust model as the other out-of-tree resolvers.
 resolve_fielding_session() {
     local candidate=""
+    lane_is_fresh fielding && { echo "$(uuidgen) new"; return 0; }
     [[ -s "$PROJECT_DIR/.claude/context/.current-fielding-uuid" ]] && \
         candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-fielding-uuid")"
     if [[ -n "$candidate" ]] && session_resumable "$candidate" "$FIELDING_PROJECTS_DIR" "$FIELDING_LAUNCH_DIR"; then
@@ -856,7 +1015,7 @@ resolve_fielding_session() {
     echo "$(uuidgen) new"
 }
 
-# Create the W12:Fielding tmux window. Caller reorders afterward if needed.
+# Create the W6:Fielding tmux window. Caller reorders afterward if needed.
 launch_fielding_window() {
     [[ -d "$FIELDING_LAUNCH_DIR" ]] || {
         echo -e "  ${YELLOW}⊘${NC} Fielding skipped (no $FIELDING_LAUNCH_DIR)"
@@ -870,9 +1029,9 @@ launch_fielding_window() {
     local fielding_headers="x-aion-project: fielding\nx-aion-agent-name: fielding-w12\nx-aion-session-id: $(uuidgen)"
     # JICM_PROJECT_DIR is load-bearing: the cwd is the persona folder, so every hook would
     # otherwise write lane state into personas/fielding/.claude/ where nothing reads it.
-    local env_fielding="CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=fielding JARVIS_WINDOW=12 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fielding-core JICM_RAG_COLLECTION=fielding-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_fielding="CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=fielding JARVIS_WINDOW=6 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fielding-core JICM_RAG_COLLECTION=fielding-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THIS STRING — see launch_jaques_window() for the full trap.
-    local sysappend="You are W12:Fielding, the Literary and Theological Archon of Project Aion: co-researcher to the User on religious, theological and literary text, computational linguistics, data visualization, and ETL and data-structure design for large messy literary corpora. You live inside the Jarvis space: your cwd is your persona folder Project_Aion/.claude/personas/fielding, and your codebase is Projects/Fielding (work there by absolute path); its CLAUDE.md is AUTHORITATIVE on the corpus engine, data layout and pipelines. A quotation is exact or it is not a quotation: quote only from catalogued text with its citation. Your memory namespace is fielding-context/research/sessions/codebase, the research corpora fielding-lds-discourses/palimpsest/scholarly, and the fielding-core graph; never write to any other Archon collection or graph. Palimpsest and OriginalDR are PAUSED by the User and their handoff from W0:Jarvis is incomplete: do not work on them unless the User says so, and route OriginalDR decisions to W0. Aion core engineering belongs to W3:Jarvis-dev; supervision of all Archon projects belongs to W0:Jarvis."
+    local sysappend="You are W6:Fielding, the Literary and Theological Archon of Project Aion: co-researcher to the User on religious, theological and literary text, computational linguistics, data visualization, and ETL and data-structure design for large messy literary corpora. You live inside the Jarvis space: your cwd is your persona folder Project_Aion/.claude/personas/fielding, and your codebase is Projects/Fielding (work there by absolute path); its CLAUDE.md is AUTHORITATIVE on the corpus engine, data layout and pipelines. A quotation is exact or it is not a quotation: quote only from catalogued text with its citation. Your memory namespace is fielding-context/research/sessions/codebase, the research corpora fielding-lds-discourses/palimpsest/scholarly, and the fielding-core graph; never write to any other Archon collection or graph. Palimpsest and OriginalDR are PAUSED by the User and their handoff from W0:Jarvis is incomplete: do not work on them unless the User says so, and route OriginalDR decisions to W0. Aion core engineering belongs to W7:Jarvis-dev; supervision of all Archon projects belongs to W0:Jarvis."
     local fielding_mcp="$PROJECT_DIR/.mcp.json"
     local fielding_mcp_own="$FIELDING_LAUNCH_DIR/mcp.json"
     local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $FIELDING_CODEBASE --mcp-config '$fielding_mcp' '$fielding_mcp_own' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-fielding.log"
@@ -885,7 +1044,12 @@ launch_fielding_window() {
     fi
     local loop_resume="$base --resume $fielding_uuid"
     # No persona init prompt: the persona is the cwd CLAUDE.md, loaded natively at start and after every /clear.
+    # A RESTART HANDOFF still needs a channel, and this is the only one a cold launch has. Sent
+    # on a NEW session only; a resumed session already holds its thread.
     local init_arg=""
+    if [[ "$first" != *"--resume "* && -s "$PROJECT_DIR/.claude/context/restart-handoff/fielding.md" ]]; then
+        init_arg="'$(lane_init_prompt fielding "$FIELDING_LAUNCH_DIR/CLAUDE.md")'"
+    fi
 
     "$TMUX_BIN" new-window -t "$SESSION_NAME" -n "Fielding" -d \
         "cd '$FIELDING_LAUNCH_DIR' && export $env_fielding && export ANTHROPIC_CUSTOM_HEADERS=$'$fielding_headers' && $first $init_arg; while true; do echo ''; echo 'Fielding exited. Press Enter to --resume, or Ctrl-C to close window.'; read; $loop_resume; done"
@@ -912,6 +1076,7 @@ URIST_PROJECTS_DIR="$HOME/.claude/projects/${URIST_PROJECT_SLUG}"
 # Prints "<uuid> <resume|new>". Same trust model as the dev/genie/jaques resolvers.
 resolve_urist_session() {
     local candidate=""
+    lane_is_fresh urist && { echo "$(uuidgen) new"; return 0; }
     [[ -s "$PROJECT_DIR/.claude/context/.current-urist-uuid" ]] && \
         candidate="$(tr -d '[:space:]' < "$PROJECT_DIR/.claude/context/.current-urist-uuid")"
     # Pass Urist's OWN projects dir + launch dir: session_resumable defaults to W0's, and
@@ -929,7 +1094,7 @@ resolve_urist_session() {
     echo "$(uuidgen) new"
 }
 
-# Create the W2:Urist tmux window. Caller reorders afterward if needed.
+# Create the W5:Urist tmux window. Caller reorders afterward if needed.
 launch_urist_window() {
     [[ -d "$URIST_LAUNCH_DIR" ]] || {
         echo -e "  ${YELLOW}⊘${NC} Urist skipped (no $URIST_LAUNCH_DIR)"
@@ -948,12 +1113,12 @@ launch_urist_window() {
     # JICM_PROJECT_DIR is equally load-bearing: cwd is outside the monorepo, so every hook
     # would otherwise write lane state into DwarfCron/.claude/ where the watcher, actuator
     # and this launcher would never find it.
-    local env_urist="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=urist JARVIS_WINDOW=2 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=urist-core JICM_RAG_COLLECTION=urist-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_urist="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=urist JARVIS_WINDOW=5 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=urist-core JICM_RAG_COLLECTION=urist-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THE STRING BELOW. It is interpolated into a single-quoted argument
     # inside the tmux command line; an apostrophe closes that quote early and the shell then
     # glob-expands what follows. On the first Jacques launch that produced an empty pane and
     # zero hooks, which looks exactly like a settings-root bug and is not.
-    local sysappend="You are W2:Urist, the Dwarf Fortress Archon of Project Aion. You own DFHack Lua tooling, the Chronicler and DwarfCron product code, the live fortress and its saves, and the DF-Windows VM. DwarfCron/CLAUDE.md is auto-discovered from your cwd and is AUTHORITATIVE on the Chronicler data model and pipeline rules; never restate it from memory. Your memory namespace is urist-context/research/sessions/codebase plus the urist-core graph; never write to any jarvis-, genie- or jaques- collection or graph. NEVER set enabler.fps or calculated_fps to 0 via Lua: it freezes the game permanently, use the timestream plugin. Corroborate any fortress claim across three sources (bridge state file, live DFHack probe, DB denizen registry) before asserting it. Do not short-cut Chronicler functionality with ad-hoc scripts; a phase is complete only when a stand-alone packaged executable exists. Aion core engineering belongs to W3:Jarvis-dev; research belongs to W4:Genie; Snorkel contract work belongs to W5:Jacques; micro1 contract work belongs to W6:Fleming."
+    local sysappend="You are W5:Urist, the Dwarf Fortress Archon of Project Aion. You own DFHack Lua tooling, the Chronicler and DwarfCron product code, the live fortress and its saves, and the DF-Windows VM. DwarfCron/CLAUDE.md is auto-discovered from your cwd and is AUTHORITATIVE on the Chronicler data model and pipeline rules; never restate it from memory. Your memory namespace is urist-context/research/sessions/codebase plus the urist-core graph; never write to any jarvis-, genie- or jaques- collection or graph. NEVER set enabler.fps or calculated_fps to 0 via Lua: it freezes the game permanently, use the timestream plugin. Corroborate any fortress claim across three sources (bridge state file, live DFHack probe, DB denizen registry) before asserting it. Do not short-cut Chronicler functionality with ad-hoc scripts; a phase is complete only when a stand-alone packaged executable exists. Aion core engineering belongs to W7:Jarvis-dev; research belongs to W2:Genie; Snorkel contract work belongs to W3:Jacques; micro1 contract work belongs to W4:Fleming."
     local urist_mcp="$PROJECT_DIR/.mcp.json"
     local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/urist --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$urist_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-urist.log"
 
@@ -964,9 +1129,9 @@ launch_urist_window() {
         first="$base --session-id $urist_uuid"
     fi
     local loop_resume="$base --resume $urist_uuid"
-    local init="Please load these files into context: @$PROJECT_DIR/.claude/personas/urist/CLAUDE.md"
+    local init; init="$(lane_init_prompt urist "$PROJECT_DIR/.claude/personas/urist/CLAUDE.md")"
     # A RESUMED session already holds its persona file: re-sending this prompt lands as a fresh USER
-    # turn that looks like Sir wrote it (W2:Urist 2026-10-27, point 8). Send it only on a new session.
+    # turn that looks like Sir wrote it (W5:Urist 2026-10-27, point 8). Send it only on a new session.
     local init_arg="'$init'"
     [[ "$first" == *"--resume "* ]] && init_arg=""
 
@@ -1008,7 +1173,11 @@ ESTATE_ARGS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --iterm2|-i) ITERM2_MODE=true; shift ;;
-        --fresh|-f) FRESH_MODE=true; shift ;;
+        # --fresh is W0's archive-and-restart. It now ALSO enters w0 into the fresh list so a
+        # single mechanism governs every lane; its original behaviour is unchanged.
+        --fresh|-f) FRESH_MODE=true; LANE_FRESH_LIST="${LANE_FRESH_LIST},w0"; shift ;;
+        # --fresh-lanes w0,alfred,genie,...  (or `all`). See lane_is_fresh().
+        --fresh-lanes) LANE_FRESH_LIST="${LANE_FRESH_LIST},${2:-}"; shift 2 ;;
         --dev|-d) DEV_MODE=true; shift ;;
         --lite|-l) LITE_MODE=true; shift ;;
         --skip-preflight|-s) SKIP_PREFLIGHT=true; shift ;;
@@ -1022,6 +1191,19 @@ while [[ $# -gt 0 ]]; do
         *) shift ;;
     esac
 done
+
+# W0_FRESH — does W0 start a NEW session? Fixed 2026-12-17 (W2:Genie).
+# `--fresh` already entered w0 into LANE_FRESH_LIST, but the REVERSE was never wired: W0's
+# session block read only FRESH_MODE, so `--fresh-lanes all` (or `w0`) started every lane
+# fresh EXCEPT W0, which silently resumed its old session and never received
+# restart-handoff/w0.md. Observed in the 2026-12-17 renumber restart. W0's blocks below read
+# W0_FRESH, never FRESH_MODE directly. FRESH_MODE keeps its other meaning (`--restart update`
+# passes it to aion-estate-update.sh as an ESTATE-WIDE --fresh), which is why `--fresh-lanes w0`
+# must not simply set FRESH_MODE: that would freshen every lane in an estate update.
+W0_FRESH=false
+if [[ "$FRESH_MODE" == "true" ]] || lane_is_fresh w0; then
+    W0_FRESH=true
+fi
 
 # ═══════════════════════════════════════════════════════════════════════
 # LITE MODE — Isolated one-off session (W0 + Watcher only)
@@ -1638,7 +1820,7 @@ fi
 #       `exec tmux attach-session`, which fails detached ("open terminal failed: not a
 #       terminal") and returns rc=1 AFTER every window is already built. So rc=1 here
 #       is not a failure signal, and a real one would be indistinguishable. This needs a
-#       --no-attach flag, with rc=0 as the success contract. Separately, W3:Jarvis-dev only
+#       --no-attach flag, with rc=0 as the success contract. Separately, W7:Jarvis-dev only
 #       exists under --dev; the prototype omitted it and the estate came back without the
 #       dev lane. Pass --dev whenever the pre-migration estate had it (read that from tmux
 #       BEFORE step 4, same as the agent list in step 3).
@@ -1711,22 +1893,16 @@ if [[ -n "$RESTART_COMPONENT" ]]; then
             "$TMUX_BIN" send-keys -t "${SESSION_NAME}:Watcher" "bash '$PROJECT_DIR/.claude/scripts/jicm-watcher-hud.sh'" Enter 2>/dev/null
             ;;
         bridge|styx)
-            echo "Restarting Styx (Host Executor)..."
-            "$TMUX_BIN" send-keys -t "${SESSION_NAME}:Styx" C-c 2>/dev/null
-            sleep 1
-            "$TMUX_BIN" respawn-window -t "${SESSION_NAME}:Styx" \
-                "cd '$AIFRED_DEV_DIR' && export TMUX_SESSION='$SESSION_NAME' ALFRED_DIR='$AIFRED_DEV_DIR' && bash '$AIFRED_DEV_DIR/.claude/jobs/lib/host-executor-bridge.sh' --daemon; echo 'Styx stopped.'; read" 2>/dev/null \
-                || "$TMUX_BIN" new-window -t "$SESSION_NAME" -n "Styx" -d \
-                    "cd '$AIFRED_DEV_DIR' && export TMUX_SESSION='$SESSION_NAME' ALFRED_DIR='$AIFRED_DEV_DIR' && bash '$AIFRED_DEV_DIR/.claude/jobs/lib/host-executor-bridge.sh' --daemon; echo 'Styx stopped.'; read"
+            echo "Restarting Styx (Host Executor, launchd agent com.aion.styx)..."
+            launchctl kickstart -k "gui/$(id -u)/com.aion.styx" 2>/dev/null \
+                && echo "  Styx kickstarted." \
+                || echo "  Styx agent not loaded — bootstrap it: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.aion.styx.plist"
             ;;
         all)
             echo "Full restart..."
             (cd "$PROJECT_DIR/infrastructure" && docker compose restart 2>/dev/null)
             (cd "$AIFRED_DEV_DIR" && docker compose -f docker-compose.yml -f docker-compose.dev.yml -p aifred-pro-dev up -d 2>/dev/null)
-            "$TMUX_BIN" send-keys -t "${SESSION_NAME}:Styx" C-c 2>/dev/null
-            sleep 1
-            "$TMUX_BIN" respawn-window -t "${SESSION_NAME}:Styx" \
-                "cd '$AIFRED_DEV_DIR' && export TMUX_SESSION='$SESSION_NAME' ALFRED_DIR='$AIFRED_DEV_DIR' && bash '$AIFRED_DEV_DIR/.claude/jobs/lib/host-executor-bridge.sh' --daemon; echo 'Styx stopped.'; read" 2>/dev/null || true
+            launchctl kickstart -k "gui/$(id -u)/com.aion.styx" 2>/dev/null || true
             echo "Docker stacks + styx restarted. tmux processes unchanged."
             ;;
         ollama)
@@ -1836,13 +2012,28 @@ if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
         fi
     fi
 
-    # Genie (W4) — add to a running session if missing. Not flag-gated; Genie is a
+    # Alfred (W1) — add to a running session if missing. The window may still be present
+    # under its OLD name `Protos` from before the 2026-12-17 rename; that one is the seed's
+    # name now, so a bare name check would see "Protos exists" and skip BOTH. Check for
+    # Alfred by name only, and let the seed block below claim Protos.
+    if [[ "${ALFRED:-on}" != "off" ]]; then
+        EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
+        if ! echo "$EXISTING_WINDOWS" | grep -q "^Alfred$"; then
+            echo "Adding Alfred window (W1) to existing session..."
+            launch_alfred_window
+            reorder_windows
+        else
+            echo "  Alfred window already exists."
+        fi
+    fi
+
+    # Genie (W2) — add to a running session if missing. Not flag-gated; Genie is a
     # permanent Archon. This is also the install path: an existing aion session picks
     # Genie up without a full relaunch.
     if [[ "${GENIE:-on}" != "off" ]]; then
         EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
         if ! echo "$EXISTING_WINDOWS" | grep -q "^Genie$"; then
-            echo "Adding Genie window (W4) to existing session..."
+            echo "Adding Genie window (W2) to existing session..."
             launch_genie_window
             reorder_windows
         else
@@ -1934,12 +2125,17 @@ if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
     # The HUD runs INSIDE the Watcher window since 2026-08-20, so a present Watcher window
     # means the HUD is already up. Checking only for a window named HUD added a stray
     # second copy on every top-up.
+    # 2026-12-17: this added a window named HUD, which window_target_index() does not know, with
+    # none of the cold path's exports, so re-running the launcher after the Watcher console was
+    # quit (its `q` closes the window) never restored W9. Now it rebuilds the Watcher window with
+    # the cold path's exact command and lets reorder_windows() pin it to its index.
     if [[ -x "$HUD_SCRIPT" ]] && ! echo "$EXISTING_WINDOWS" | grep -qE "^(HUD|Watcher)$"; then
-        echo "Adding HUD window to existing session..."
-        "$TMUX_BIN" new-window -t "$SESSION_NAME" -n "HUD" -d \
-            "cd '$PROJECT_DIR' && bash '$HUD_SCRIPT'; echo 'HUD stopped.'; read"
-        "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:HUD" automatic-rename off 2>/dev/null || true
-        echo -e "  ${GREEN}✓${NC} HUD-live dashboard added"
+        echo "Adding Watcher console window to existing session..."
+        "$TMUX_BIN" new-window -t "$SESSION_NAME" -n "Watcher" -d \
+            "cd '$PROJECT_DIR' && export TMUX_SESSION='$SESSION_NAME' TMUX_BIN='$TMUX_BIN' CLAUDE_PROJECT_DIR='$PROJECT_DIR' && bash '$HUD_SCRIPT'; echo 'Watcher console stopped.'; read"
+        "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:Watcher" automatic-rename off 2>/dev/null || true
+        reorder_windows
+        echo -e "  ${GREEN}✓${NC} Watcher console window added"
     fi
     if [[ "$AION_TOPUP_W0" == "true" ]]; then
         echo "Jarvis window (W0) missing — building it via the cold-path W0 block..."
@@ -1999,7 +2195,7 @@ export TERM=xterm-256color
 #   `testPctOverride` and internal reserves may make the effective trigger somewhat
 #   below the nominal 80% — treat 800K as an upper bound, not an exact firing point.
 # Determine session type
-if [[ "$FRESH_MODE" == "true" ]]; then
+if [[ "$W0_FRESH" == "true" ]]; then
     JARVIS_SESSION_TYPE="fresh"
 else
     JARVIS_SESSION_TYPE="resume"
@@ -2070,7 +2266,7 @@ fi
 # Fallback: --continue (if resume fails due to busy/stale session index).
 # ~/.claude/sessions/<pid>.json tracks active sessions — --resume rejects
 # sessions marked "busy". Exit the old Claude session before relaunching.
-if [[ "$FRESH_MODE" == "true" ]]; then
+if [[ "$W0_FRESH" == "true" ]]; then
     if [[ -f "$JARVIS_W0_SESSION_FILE" ]]; then
         mkdir -p "$W0_SESSION_ARCHIVE_DIR"
         ARCHIVE_NAME="w0-session-$(date +%Y%m%d-%H%M%S).jsonl"
@@ -2078,6 +2274,12 @@ if [[ "$FRESH_MODE" == "true" ]]; then
         echo -e "  ${YELLOW}W0 session archived for --fresh → $ARCHIVE_NAME${NC}"
     fi
     CLAUDE_FIRST="$CLAUDE_BASE --session-id $JARVIS_W0_SESSION_ID"
+    # A fresh W0 has no thread to resume, so a RESTART HANDOFF rides in as its first turn.
+    # W0 loads its persona through --add-dir, so the prompt names only the handoff.
+    if [[ -s "$PROJECT_DIR/.claude/context/restart-handoff/w0.md" ]]; then
+        CLAUDE_FIRST="$CLAUDE_FIRST '$(lane_init_prompt w0 "$PROJECT_DIR/.claude/personas/jarvis/CLAUDE.md")'"
+        echo -e "  ${CYAN}W0 handoff:${NC} restart-handoff/w0.md will be injected (stop-and-wait)"
+    fi
     echo "$JARVIS_W0_SESSION_ID" > "$W0_UUID_FILE"
     echo -e "  ${CYAN}W0 Mode:${NC} ${YELLOW}FRESH${NC} (new session $JARVIS_W0_SESSION_ID)"
 else
@@ -2200,7 +2402,7 @@ fi
 # launch, so any of them can still be run by hand. Removing them freed 6, 7 and 9, which
 # is what let the Archon lanes group contiguously at 3-6.
 
-# W3: Jarvis-dev (developer's seat — named session for deterministic resumption)
+# W7: Jarvis-dev (developer's seat — named session for deterministic resumption)
 # Uses a deterministic UUID so --resume always picks up the same conversation.
 # UUID v5 of "project_aion_jarvis_dev" in NAMESPACE_URL = fbd7528a-c1bd-414a-bdaa-c3cc23f53215
 if [[ "$DEV_MODE" == "true" ]]; then
@@ -2208,7 +2410,14 @@ if [[ "$DEV_MODE" == "true" ]]; then
     launch_dev_window
 fi
 
-# W4: Genie (Research Archon). Unlike Jarvis-dev this is NOT flag-gated — Genie is a
+# W1: Alfred (Operations Archon). Permanent, not flag-gated; self-skips if ~/Claude/Alfred-Dev
+# is absent, and ALFRED=off suppresses it for a lean launch.
+if [[ "${ALFRED:-on}" != "off" ]]; then
+    echo "Launching Alfred (Operations Archon) in tmux window..."
+    launch_alfred_window
+fi
+
+# W2: Genie (Research Archon). Unlike Jarvis-dev this is NOT flag-gated — Genie is a
 # permanent Archon, not an on-demand test driver. It self-skips if Projects/WVU is absent,
 # and GENIE=off suppresses it for a lean launch.
 if [[ "${GENIE:-on}" != "off" ]]; then
@@ -2216,28 +2425,28 @@ if [[ "${GENIE:-on}" != "off" ]]; then
     launch_genie_window
 fi
 
-# W5: Jacques (Contract Archon). Permanent, not flag-gated; self-skips if SnorkelTasks
+# W3: Jacques (Contract Archon). Permanent, not flag-gated; self-skips if SnorkelTasks
 # is absent, and JAQUES=off suppresses it for a lean launch.
 if [[ "${JAQUES:-on}" != "off" ]]; then
     echo "Launching Jacques (Contract Archon) in tmux window..."
     launch_jaques_window
 fi
 
-# W6: Fleming (Contract Archon, micro1). Permanent, not flag-gated; self-skips if
+# W4: Fleming (Contract Archon, micro1). Permanent, not flag-gated; self-skips if
 # Projects/micro1 is absent, and FLEMING=off suppresses it for a lean launch.
 if [[ "${FLEMING:-on}" != "off" ]]; then
     echo "Launching Fleming (Contract Archon) in tmux window..."
     launch_fleming_window
 fi
 
-# W12: Fielding (Literary & Theological Archon). Permanent, not flag-gated; self-skips if
+# W6: Fielding (Literary & Theological Archon). Permanent, not flag-gated; self-skips if
 # Projects/Fielding is absent, and FIELDING=off suppresses it for a lean launch.
 if [[ "${FIELDING:-on}" != "off" ]]; then
     echo "Launching Fielding (Literary & Theological Archon) in tmux window..."
     launch_fielding_window
 fi
 
-# W2: Urist (Dwarf Fortress Archon). Permanent, not flag-gated; self-skips if
+# W5: Urist (Dwarf Fortress Archon). Permanent, not flag-gated; self-skips if
 # Projects/DwarfCron is absent, and URIST=off suppresses it for a lean launch.
 if [[ "${URIST:-on}" != "off" ]]; then
     echo "Launching Urist (Dwarf Fortress Archon) in tmux window..."
@@ -2325,18 +2534,31 @@ echo -e "  ${GREEN}✓${NC} Ollama model monitor window created"
 # watcher's window. To restore a second copy at W2, re-add a new-window -n "HUD" block
 # here; window_target_index still knows HUD -> 2.
 
-# Styx (Host Executor) (signal-file daemon for Docker↔host Claude delegation)
+# Styx (Host Executor) — NO LONGER A TMUX WINDOW (2026-12-17).
+# It is the launchd agent com.aion.styx. The bridge only ever talks to tmux as a CLIENT
+# (new-window / send-keys / capture-pane), so a pane bought it nothing — and cost it two
+# things it now has: survival across `tmux kill-server`, and automatic restart on crash.
+# The launcher therefore only REPORTS on it; it never starts it.
+#   status : launchctl print gui/$(id -u)/com.aion.styx
+#   restart: launchctl kickstart -k gui/$(id -u)/com.aion.styx
 BRIDGE_SCRIPT="$ALFRED_DIR/.claude/jobs/lib/host-executor-bridge.sh"
-if [[ -x "$BRIDGE_SCRIPT" ]] || [[ -f "$BRIDGE_SCRIPT" ]]; then
-    if ! "$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null | grep -q '^Styx$'; then
-        "$TMUX_BIN" new-window -t "$SESSION_NAME" -n "Styx" -d \
-            "cd '$ALFRED_DIR' && export TMUX_SESSION='$SESSION_NAME' ALFRED_DIR='$ALFRED_DIR' && bash '$BRIDGE_SCRIPT' --daemon; echo 'Styx stopped.'; read"
-        "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:Styx" automatic-rename off 2>/dev/null || true
-        echo -e "  ${GREEN}✓${NC} Styx (Host Executor) daemon started"
+if [[ -f "$BRIDGE_SCRIPT" ]]; then
+    if launchctl print "gui/$(id -u)/com.aion.styx" >/dev/null 2>&1; then
+        echo -e "  ${GREEN}✓${NC} Styx (Host Executor) — launchd agent loaded"
+    else
+        echo -e "  ${YELLOW}⚠${NC} Styx (Host Executor) — launchd agent com.aion.styx NOT loaded;"
+        echo -e "      chain dispatch is DOWN until: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.aion.styx.plist"
     fi
 fi
 
-# Protos — warm Claude session for chain-executor fork-and-inject pattern.
+# Protos (aion:8) — the always-fresh chain SEED. Warm Claude session for the
+# chain-executor fork-and-inject pattern.
+# IT IS NOT A LANE AND HAS NO PERSISTENCE, on purpose: every token it accumulates is
+# inherited by every fork taken from it, and by every child fork after that. No --resume,
+# no --session-id, no breadcrumb. JICM policy is zero-state (kill + relaunch), which is
+# the measured design — see jicm-config.sh's Protos threshold block.
+# The Operations Archon identity that used to share this window moved to W1:Alfred on
+# 2026-12-17; the seed now carries no persona voice at all.
 # The chain-executor calls ensure_seed() on demand, but pre-warming at launch
 # avoids the ~15s cold-start penalty on the first chain dispatch.
 # MUST launch from ALFRED_LAUNCH_DIR (~/Claude/Alfred-Dev symlink) rather than
@@ -2351,7 +2573,7 @@ if ! "$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null
         echo "Launching Protos (warm chain session via Alfred-Dev)..."
         SEED_PROXY_URL="${ANTHROPIC_BASE_URL:-http://localhost:9800}"
         "$TMUX_BIN" new-window -d -t "$SESSION_NAME" -n "${SEED_WINDOW}" \
-            "cd '$ALFRED_LAUNCH_DIR' && export JARVIS_WINDOW=1 JICM_PROJECT_DIR='$PROJECT_DIR' ANTHROPIC_BASE_URL='$SEED_PROXY_URL' && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${AION_MODEL}' --effort \${AION_EFFORT} --chrome --mcp-config '$PROJECT_DIR/.mcp.json' --dangerously-skip-permissions --permission-mode bypassPermissions; echo 'Protos stopped.'; read"
+            "cd '$ALFRED_LAUNCH_DIR' && export JARVIS_WINDOW=8 JARVIS_SESSION_ROLE=protos JICM_PROJECT_DIR='$PROJECT_DIR' ANTHROPIC_BASE_URL='$SEED_PROXY_URL' && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${AION_MODEL}' --effort \${AION_EFFORT} --chrome --mcp-config '$PROJECT_DIR/.mcp.json' --dangerously-skip-permissions --permission-mode bypassPermissions; echo 'Protos stopped.'; read"
         "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:${SEED_WINDOW}" automatic-rename off 2>/dev/null || true
         # Prime the seed: wait for Claude to be interactive, then inject the seed prompt.
         # This caches the initial context and confirms the session is ready for forking.
@@ -2405,7 +2627,7 @@ echo ""
 # GENIE's old window (Genie is now W4, Jacques W5). Chain windows genuinely start at 14.
 echo -e "${CYAN}Tmux Windows:${NC}"
 _w() { printf '  W%-3s %-13s %s\n' "$(window_target_index "$1")" "$1" "$2"; }
-_w Jarvis      "Master Archon ($([ "$FRESH_MODE" == "true" ] && echo "fresh" || echo "resumed"))"
+_w Jarvis      "Master Archon ($([ "$W0_FRESH" == "true" ] && echo "fresh" || echo "resumed"))"
 _w Protos      "Alfred seed (fork cache, model=${AION_MODEL})"
 _w Urist       "Dwarf Fortress Archon (cwd Projects/DwarfCron)"
 _w LiteLLM     "Model proxy (:4000)"
@@ -2449,6 +2671,10 @@ if [[ "$PROXY_OFFLINE" == "true" ]]; then
     echo ""
 fi
 
+# Attach on Jarvis, never on whichever window the build happened to leave active. Cold path only:
+# a top-up exits or attaches above, so this never moves an already-attached client.
+"$TMUX_BIN" select-window -t "${SESSION_NAME}:Jarvis" 2>/dev/null || true
+
 if [[ "$ITERM2_MODE" == "true" ]]; then
     echo "iTerm2 Integration Mode:"
     echo "  - tmux windows will appear as native iTerm2 tabs"
@@ -2461,9 +2687,9 @@ else
     echo "Keyboard shortcuts:"
     # Derived from window_target_index(). Ctrl+b <n> only reaches single-digit windows,
     # so anything above 9 is listed with the by-name form instead of a wrong digit.
-    echo "  Ctrl+b then 0-9 - Jarvis ($(window_target_index Jarvis)), Ennoia ($(window_target_index Ennoia)), Virgil ($(window_target_index Virgil)), Watcher ($(window_target_index Watcher)), Commands ($(window_target_index Commands))"
-    echo "  Ctrl+b then '   - Then type an index above 9 (Jarvis-dev $(window_target_index Jarvis-dev), Genie $(window_target_index Genie), Jacques $(window_target_index Jacques))"
-    [[ "$DEV_MODE" == "true" ]] && echo "  Ctrl+b then '   - Then $(window_target_index Jarvis-dev) for Jarvis-dev (test driver)"
+    echo "  Ctrl+b then 0-9 - Jarvis ($(window_target_index Jarvis)), Alfred ($(window_target_index Alfred)), Genie ($(window_target_index Genie)), Jacques ($(window_target_index Jacques)), Jarvis-dev ($(window_target_index Jarvis-dev)), Protos ($(window_target_index Protos)), Watcher ($(window_target_index Watcher))"
+    echo "  Ctrl+b then '   - Then type an index above 9 (Ollama $(window_target_index Ollama), MLX-Embed $(window_target_index MLX-Embed), LiteLLM $(window_target_index LiteLLM), Lit-Miner $(window_target_index Lit-Miner))"
+    echo "  Watcher HUD: leave it with Ctrl+b <n>. Its q QUITS the console and closes the window."
     echo "  Ctrl+b then d     - Detach (leave running)"
     echo "  Ctrl+b then x     - Close current window"
     echo ""
