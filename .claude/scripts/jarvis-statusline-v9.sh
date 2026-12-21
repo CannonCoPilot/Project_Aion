@@ -905,12 +905,15 @@ build_row1() {
 }
 
 build_row2() {
-    local bar pct_color hit_color
+    local bar pct_color hit_color ac_pct
     derive_segments
+    # Compaction marker: a percentage override if the session has one, else the launcher's window.
+    ac_pct="${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-$(( ${AION_AUTOCOMPACT:-900000} * 100 / WINDOW ))}"
+    [[ "$ac_pct" -gt 100 ]] && ac_pct=100
     bar=$(build_bar "$SL_BAR_WIDTH" "$HK_USED_PCT" \
         "$(( HK_SOFT_TOK * 100 / WINDOW ))" \
         "$(( HK_HARD_TOK * 100 / WINDOW ))" \
-        "${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-80}")
+        "$ac_pct")
     pct_color=$(color_pct "$HK_USED_PCT")
     hit_color=$(color_hit "$HK_HIT_PCT")
 

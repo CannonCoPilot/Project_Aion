@@ -109,6 +109,15 @@ AION_MODEL_CASCADE=(
 # so lanes silently ran at three different efforts. One knob now.
 export AION_EFFORT="${AION_EFFORT:-high}"
 
+# Native autocompact window for every lane, in tokens (Sir, 2026-12-21: 900k). Passed as
+# `--autocompact`, the launch-time form of /autocompact, so typing /autocompact in a lane still works.
+# 🔴 NEVER COMBINE WITH CLAUDE_AUTOCOMPACT_PCT_OVERRIDE. Measured on CLI 2.1.354: the percentage is
+# applied ON TOP of this window, so the old 80 would have compacted a "900k" lane near 704K. It is
+# therefore unset here (a cold launch hands this environment to the tmux server) and removed from
+# the tmux global environment below (a running server hands that to every new window).
+export AION_AUTOCOMPACT="${AION_AUTOCOMPACT:-900000}"
+unset CLAUDE_AUTOCOMPACT_PCT_OVERRIDE
+
 # Resolved artifact: the SINGLE source of truth for what model the estate is on.
 # Consumers must prefer this file over $AION_MODEL, because the env var has two
 # independent staleness paths — a cron-invoked executor with AION_MODEL unset falls back
@@ -215,6 +224,8 @@ printf '%s\n' "$AION_RESOLVED_WINDOW" > "${AION_RESOLVED_MODEL_FILE}.window" 2>/
 if [ -n "${TMUX_BIN:-}" ] && "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
     "$TMUX_BIN" set-environment -g AION_MODEL   "$AION_MODEL"   2>/dev/null || true
     "$TMUX_BIN" set-environment -g AION_EFFORT  "$AION_EFFORT"  2>/dev/null || true
+    "$TMUX_BIN" set-environment -g AION_AUTOCOMPACT "$AION_AUTOCOMPACT" 2>/dev/null || true
+    "$TMUX_BIN" set-environment -gu CLAUDE_AUTOCOMPACT_PCT_OVERRIDE 2>/dev/null || true
 fi
 
 # ── Window Index Map ──────────────────────────────────────────────────
@@ -600,10 +611,10 @@ launch_alfred_window() {
     # below does NOT load that directory's CLAUDE.md, so W1 ran its persona only from the init prompt's
     # @-load, which a JICM clear or a compaction can drop (and which --resume deliberately omits, see below).
     # It cannot reach W8:Protos: that window exports its own list and has no --add-dir. Same flag as Fielding.
-    local env_alfred="CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=alfred JARVIS_WINDOW=1 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=alfred-core JICM_RAG_COLLECTION=alfred-sessions ANTHROPIC_BASE_URL=$proxy_url"
+    local env_alfred="CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_ROLE=alfred JARVIS_WINDOW=1 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=alfred-core JICM_RAG_COLLECTION=alfred-sessions ANTHROPIC_BASE_URL=$proxy_url"
     local sysappend="You are W1:Alfred, the Operations Archon of Project Aion: the persistent lane that owns the AIfred hub itself — home-lab automation, knowledge management, system integration — and the Pulse-Nexus job system (dispatcher, event watcher, host executor bridge, chain machinery). You are NOT Protos: W8:Protos is the always-fresh blank-slate seed that chain tasks fork from, it carries no history and no voice by design, and the chain bridge owns it. Your memory namespace is alfred-* / alfred-core; never write to jarvis-*, genie-* or the collection or graph of any other Archon. A claim about a mechanism is marked INFERRED, NOT TESTED unless you ran the test. Every count carries its unit. Aion core engineering belongs to W7:Jarvis-dev; supervision of the estate belongs to W0:Jarvis; the DOE GENESIS / IMAGINE-AI work belongs to W2:Genie."
     local alfred_mcp="$PROJECT_DIR/.mcp.json"
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/alfred --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$alfred_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-alfred.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/alfred --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$alfred_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-alfred.log"
 
     local first
     if [[ "$alfred_mode" == "resume" ]]; then
@@ -690,9 +701,9 @@ launch_dev_window() {
     # into one field. The \n stay literal here (backslash-n inside double quotes) and are expanded
     # by the $'...' quoting in the wrapper below, which keeps the tmux command on one line.
     local dev_headers="x-aion-project: project-aion\nx-aion-agent-name: jarvis-dev-w5\nx-aion-session-id: $(uuidgen)"
-    local env_dev="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=40000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=dev JARVIS_WINDOW=7 ANTHROPIC_BASE_URL=$proxy_url"
+    local env_dev="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=40000 JARVIS_SESSION_ROLE=dev JARVIS_WINDOW=7 ANTHROPIC_BASE_URL=$proxy_url"
     local sysappend="You are W7:Jarvis-dev, the engineering/infrastructure agent. Focus on Aion core systems (JICM, hooks, AC components, skills, tmux, infrastructure). DwarfCron/Chronicler product work belongs to W0. Ignore DF-specific @-imports unless explicitly tasked with Chronicler work."
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --mcp-config '$PROJECT_DIR/.mcp.json' --add-dir .claude/personas/jarvis --add-dir /Users/nathanielcannon/Claude/Projects --add-dir /Users/nathanielcannon/Claude/GitRepos --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --mcp-config '$PROJECT_DIR/.mcp.json' --add-dir .claude/personas/jarvis --add-dir /Users/nathanielcannon/Claude/Projects --add-dir /Users/nathanielcannon/Claude/GitRepos --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug.log"
     local first
     if [[ "$dev_mode" == "resume" ]]; then
         first="$base --resume $dev_uuid"
@@ -780,7 +791,7 @@ launch_genie_window() {
     # GRAPHITI_GROUP_ID + the three cache paths are the ONLY per-lane MCP values now.
     # They finally BIND: the root .mcp.json used to hardcode literals, which override the
     # launching env, so this export was silently inert. It now reads "${VAR:-default}".
-    local env_genie="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=genie JARVIS_WINDOW=2 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=genie-core JICM_RAG_COLLECTION=genie-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Projects/WVU/data/raw/fulltext/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Projects/WVU/refs/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_genie="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_ROLE=genie JARVIS_WINDOW=2 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=genie-core JICM_RAG_COLLECTION=genie-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Projects/WVU/data/raw/fulltext/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Projects/WVU/refs/papers ANTHROPIC_BASE_URL=$proxy_url"
     local sysappend="You are W2:Genie, the Research Archon of Project Aion — co-developer and co-researcher to the User on scientific coding, analysis, research, writing, and automation. Your domain is the DOE GENESIS grant (PI Dr. Ember Morrissey, WVU) and the IMAGINE microbiome genotype-to-phenotype system. Your memory namespace is genie-* / genie-core; never write to Jarvis jarvis-* collections or the jarvis-core graph. Never invent a figure and never attribute an unresolved citation. Aion core engineering belongs to W7:Jarvis-dev; Chronicler and Palimpsest belong to W0:Jarvis."
     # --add-dir Project_Aion is what makes the shared .claude/ capabilities (skills, agents,
     # patterns, hooks context) reachable from a cwd outside the monorepo.
@@ -791,7 +802,7 @@ launch_genie_window() {
     # real cwd — dropping it alone yields 15 servers (6 project + 8 connectors + chrome).
     # Per-lane values now ride in env_genie above; see the _comment in .mcp.json.
     local genie_mcp="$PROJECT_DIR/.mcp.json"
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/genie --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$genie_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-genie.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/genie --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$genie_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-genie.log"
 
     local first
     if [[ "$genie_mode" == "resume" ]]; then
@@ -864,7 +875,7 @@ launch_jaques_window() {
     # JICM_PROJECT_DIR is load-bearing: cwd is outside the monorepo, so every hook would
     # otherwise write lane state into SnorkelTasks/.claude/ where the supervisor, actuator
     # and this launcher would never find it.
-    local env_jaques="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=jaques JARVIS_WINDOW=3 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=jaques-core JICM_RAG_COLLECTION=jaques-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_jaques="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_ROLE=jaques JARVIS_WINDOW=3 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=jaques-core JICM_RAG_COLLECTION=jaques-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/jacques/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THIS STRING. It is interpolated into a single-quoted argument inside
     # the tmux command line; an apostrophe closes that quote early and the shell then glob-
     # expands what follows. Observed on the first Jacques launch: "the User's" broke the quote,
@@ -873,7 +884,7 @@ launch_jaques_window() {
     # bug but is not. Wildcards are fine INSIDE the quotes; unbalanced quotes are not.
     local sysappend="You are W3:Jacques, the Contract Archon of Project Aion, collaborator to the User on paid evaluation-task authoring for Snorkel AI across three projects: ec-beech, ecs-otter, ec-starfish. The file SnorkelTasks/CLAUDE.md is auto-discovered from your cwd and is AUTHORITATIVE on Harbor bundle rules, the auto-reject list and Gate 1/Gate 2 — never restate it from memory. Your memory namespace is jaques-context/research/sessions/codebase plus the jaques-core graph; never write to any jarvis- or genie- collection or graph. Never state a telemetry fact you have not read out of the run-record JSON. SUBMITTING TO experts.snorkel-ai.com IS THE USER ACTION, NEVER YOURS. Aion core engineering belongs to W7:Jarvis-dev; WVU and GENESIS research belong to W2:Genie; micro1 contract work belongs to W4:Fleming, your structural twin — never touch his client, his cwd or his fleming-* namespaces."
     local jaques_mcp="$PROJECT_DIR/.mcp.json"
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/jacques --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$jaques_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-jaques.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/jacques --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$jaques_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-jaques.log"
 
     local first
     if [[ "$jaques_mode" == "resume" ]]; then
@@ -951,13 +962,13 @@ launch_fleming_window() {
     # JICM_PROJECT_DIR is load-bearing: cwd is outside the monorepo, so every hook would
     # otherwise write lane state into micro1/.claude/ where the supervisor, actuator
     # and this launcher would never find it.
-    local env_fleming="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=fleming JARVIS_WINDOW=4 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fleming-core JICM_RAG_COLLECTION=fleming-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_fleming="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_ROLE=fleming JARVIS_WINDOW=4 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fleming-core JICM_RAG_COLLECTION=fleming-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/fleming/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THIS STRING — see launch_jaques_window() for the full trap. An
     # apostrophe closes the single-quoted tmux argument early, the shell glob-expands the
     # remainder, and claude never starts: an empty pane with zero hooks.
     local sysappend="You are W4:Fleming, a Contract Archon of Project Aion, collaborator to the User on paid evaluation-task authoring for micro1 and, on the User directive since 2026-10-13, for Snorkel AI (work split with W3:Jacques by the User, task by task). The client a piece of work belongs to decides its law: micro1/CLAUDE.md (auto-discovered from your cwd) for micro1, SnorkelTasks/CLAUDE.md and the local source-materials of each project for Snorkel; never restate either from memory, and never carry a rule from one client to the other by analogy. Your memory namespace is fleming-context/research/sessions/codebase plus the fleming-core graph; never write to any jarvis-, genie-, urist-, jaques- or fielding- collection or graph. Never state a telemetry fact you have not read out of the run-record JSON or the API. SUBMITTING WORK TO THE CLIENT IS THE USER ACTION, NEVER YOURS. Aion core engineering belongs to W7:Jarvis-dev; WVU and GENESIS research belong to W2:Genie; Snorkel tasks the User gives Jacques are his and yours are yours; SnorkelTasks is a shared tree (never leave files staged, pathspec-limited commits); never touch his cwd or his jaques- namespaces."
     local fleming_mcp="$PROJECT_DIR/.mcp.json"
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/fleming --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$fleming_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-fleming.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/fleming --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$fleming_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-fleming.log"
 
     local first
     if [[ "$fleming_mode" == "resume" ]]; then
@@ -1039,12 +1050,12 @@ launch_fielding_window() {
     local fielding_headers="x-aion-project: fielding\nx-aion-agent-name: fielding-w12\nx-aion-session-id: $(uuidgen)"
     # JICM_PROJECT_DIR is load-bearing: the cwd is the persona folder, so every hook would
     # otherwise write lane state into personas/fielding/.claude/ where nothing reads it.
-    local env_fielding="CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=fielding JARVIS_WINDOW=6 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fielding-core JICM_RAG_COLLECTION=fielding-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_fielding="CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_ROLE=fielding JARVIS_WINDOW=6 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=fielding-core JICM_RAG_COLLECTION=fielding-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Staging/verified/fielding/scholarly/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THIS STRING — see launch_jaques_window() for the full trap.
     local sysappend="You are W6:Fielding, the Literary and Theological Archon of Project Aion: co-researcher to the User on religious, theological and literary text, computational linguistics, data visualization, and ETL and data-structure design for large messy literary corpora. You live inside the Jarvis space: your cwd is your persona folder Project_Aion/.claude/personas/fielding, and your codebase is Projects/Fielding (work there by absolute path); its CLAUDE.md is AUTHORITATIVE on the corpus engine, data layout and pipelines. A quotation is exact or it is not a quotation: quote only from catalogued text with its citation. Your memory namespace is fielding-context/research/sessions/codebase, the research corpora fielding-lds-discourses/palimpsest/scholarly, and the fielding-core graph; never write to any other Archon collection or graph. Palimpsest and OriginalDR are PAUSED by the User and their handoff from W0:Jarvis is incomplete: do not work on them unless the User says so, and route OriginalDR decisions to W0. Aion core engineering belongs to W7:Jarvis-dev; supervision of all Archon projects belongs to W0:Jarvis."
     local fielding_mcp="$PROJECT_DIR/.mcp.json"
     local fielding_mcp_own="$FIELDING_LAUNCH_DIR/mcp.json"
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $FIELDING_CODEBASE --mcp-config '$fielding_mcp' '$fielding_mcp_own' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-fielding.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --add-dir $FIELDING_CODEBASE --mcp-config '$fielding_mcp' '$fielding_mcp_own' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-fielding.log"
 
     local first
     if [[ "$fielding_mode" == "resume" ]]; then
@@ -1123,14 +1134,14 @@ launch_urist_window() {
     # JICM_PROJECT_DIR is equally load-bearing: cwd is outside the monorepo, so every hook
     # would otherwise write lane state into DwarfCron/.claude/ where the watcher, actuator
     # and this launcher would never find it.
-    local env_urist="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_ROLE=urist JARVIS_WINDOW=5 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=urist-core JICM_RAG_COLLECTION=urist-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/papers ANTHROPIC_BASE_URL=$proxy_url"
+    local env_urist="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_ROLE=urist JARVIS_WINDOW=5 JICM_PROJECT_DIR=$PROJECT_DIR GRAPHITI_GROUP_ID=urist-core JICM_RAG_COLLECTION=urist-sessions ARXIV_STORAGE_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/arxiv SCHOLAR_DOWNLOAD_PATH=/Users/nathanielcannon/Claude/Project_Aion/projects/urist/papers ANTHROPIC_BASE_URL=$proxy_url"
     # NO APOSTROPHES IN THE STRING BELOW. It is interpolated into a single-quoted argument
     # inside the tmux command line; an apostrophe closes that quote early and the shell then
     # glob-expands what follows. On the first Jacques launch that produced an empty pane and
     # zero hooks, which looks exactly like a settings-root bug and is not.
     local sysappend="You are W5:Urist, the Dwarf Fortress Archon of Project Aion. You own DFHack Lua tooling, the Chronicler and DwarfCron product code, the live fortress and its saves, and the DF-Windows VM. DwarfCron/CLAUDE.md is auto-discovered from your cwd and is AUTHORITATIVE on the Chronicler data model and pipeline rules; never restate it from memory. Your memory namespace is urist-context/research/sessions/codebase plus the urist-core graph; never write to any jarvis-, genie- or jaques- collection or graph. NEVER set enabler.fps or calculated_fps to 0 via Lua: it freezes the game permanently, use the timestream plugin. Corroborate any fortress claim across three sources (bridge state file, live DFHack probe, DB denizen registry) before asserting it. Do not short-cut Chronicler functionality with ad-hoc scripts; a phase is complete only when a stand-alone packaged executable exists. Aion core engineering belongs to W7:Jarvis-dev; research belongs to W2:Genie; Snorkel contract work belongs to W3:Jacques; micro1 contract work belongs to W4:Fleming."
     local urist_mcp="$PROJECT_DIR/.mcp.json"
-    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/urist --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$urist_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-urist.log"
+    local base="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --model '${AION_MODEL}' --add-dir $PROJECT_DIR --add-dir $PROJECT_DIR/.claude/personas/urist --add-dir /Users/nathanielcannon/Claude/Projects --mcp-config '$urist_mcp' --append-system-prompt '$sysappend' --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug-urist.log"
 
     local first
     if [[ "$urist_mode" == "resume" ]]; then
@@ -1177,7 +1188,7 @@ launch_protos_window() {
         echo "Launching Protos (warm chain session via Alfred-Dev)..."
         SEED_PROXY_URL="${ANTHROPIC_BASE_URL:-http://localhost:9800}"
         "$TMUX_BIN" new-window -d -t "$SESSION_NAME" -n "${SEED_WINDOW}" \
-            "cd '$ALFRED_LAUNCH_DIR' && export JARVIS_WINDOW=8 JARVIS_SESSION_ROLE=protos JICM_PROJECT_DIR='$PROJECT_DIR' ANTHROPIC_BASE_URL='$SEED_PROXY_URL' && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${AION_MODEL}' --effort ${AION_EFFORT} --chrome --mcp-config '$PROJECT_DIR/.mcp.json' --dangerously-skip-permissions --permission-mode bypassPermissions; echo 'Protos stopped.'; read"
+            "cd '$ALFRED_LAUNCH_DIR' && export JARVIS_WINDOW=8 JARVIS_SESSION_ROLE=protos JICM_PROJECT_DIR='$PROJECT_DIR' ANTHROPIC_BASE_URL='$SEED_PROXY_URL' && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${AION_MODEL}' --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --mcp-config '$PROJECT_DIR/.mcp.json' --dangerously-skip-permissions --permission-mode bypassPermissions; echo 'Protos stopped.'; read"
         "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:${SEED_WINDOW}" automatic-rename off 2>/dev/null || true
         # Prime the seed: wait for Claude to be interactive, then inject the seed prompt.
         # This caches the initial context and confirms the session is ready for forking.
@@ -2256,27 +2267,17 @@ export TERM=xterm-256color
 # Context management environment variables
 # - ENABLE_TOOL_SEARCH: Enable MCP tool search to reduce context usage
 # - CLAUDE_CODE_MAX_OUTPUT_TOKENS: Set max output to 20K (affects effective context budget)
-# - CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80: native autocompact as a LAST-RESORT backstop at
-#   ~800K on a 1M window. JICM owns the normal clear+resume cycle and must always fire first.
+# - Native autocompact is a LAST-RESORT backstop, set by AION_AUTOCOMPACT (900K, top of this file).
+#   JICM owns the normal clear+resume cycle and must always fire first.
 #
 #   ORDERING INVARIANT — re-derive this whenever EITHER side moves:
-#       JICM soft 300K  <  JICM hard 330K  <<  native autocompact ~800K   (jicm-config.sh)
-#   ~470K of headroom above JICM hard. Native compaction should never be reached in
-#   normal operation; if it fires, that is a signal JICM failed to act, not a success.
+#       JICM soft 550K  <  JICM hard 600K  <<  native autocompact 900K   (jicm-config.sh)
+#   The CLI keeps a 33K buffer, so it actually compacts near 867K. If it ever fires, that is a
+#   signal JICM failed to act, not a success.
 #
-#   HISTORY (2026-08-01) — why this invariant is written down. The override was 50%
-#   (=500K) with the comment "JICM triggers at 300K; native autocompact is the safety net".
-#   True when written. After 11a90fe moved JICM to soft=550K/hard=600K, nobody re-derived
-#   the percentage — so the 500K "backstop" fired BEFORE JICM's 550K soft threshold and
-#   preempted every cycle it was meant to catch. W0 could never reach soft at all.
-#   The override is a PERCENTAGE of the window; JICM's are ABSOLUTE tokens in another
-#   file. Nothing enforces the ordering but this comment. Check it, or the bug returns.
-#
-#   Claude Code gates autocompact on three switches (DISABLE_COMPACT flag,
-#   DISABLE_AUTO_COMPACT env, autoCompactEnabled setting — default TRUE). All three are
-#   left permissive; only the percentage is tuned. Note the CLI parses this as
-#   `testPctOverride` and internal reserves may make the effective trigger somewhat
-#   below the nominal 80% — treat 800K as an upper bound, not an exact firing point.
+#   HISTORY (2026-08-01) — the backstop was once a PERCENTAGE (50%, =500K) while JICM moved to
+#   550K/600K, so it preempted every cycle it was meant to catch. Both sides are absolute tokens
+#   now, but nothing enforces the ordering except this comment.
 # Determine session type
 if [[ "$W0_FRESH" == "true" ]]; then
     JARVIS_SESSION_TYPE="fresh"
@@ -2301,7 +2302,7 @@ W0_HEADERS="x-aion-project: project-aion\nx-aion-agent-name: jarvis-w0\nx-aion-s
 DEV_HEADERS="x-aion-project: project-aion\nx-aion-agent-name: jarvis-dev-w5\nx-aion-session-id: $JARVIS_SESSION_UUID"
 
 #CLAUDE_ENV="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=40000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_TYPE=$JARVIS_SESSION_TYPE JARVIS_WINDOW=0 ANTHROPIC_BASE_URL=$USAGE_PROXY_URL"
-CLAUDE_ENV="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 JARVIS_SESSION_TYPE=$JARVIS_SESSION_TYPE JARVIS_WINDOW=0 ANTHROPIC_BASE_URL=$USAGE_PROXY_URL"
+CLAUDE_ENV="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 JARVIS_SESSION_TYPE=$JARVIS_SESSION_TYPE JARVIS_WINDOW=0 ANTHROPIC_BASE_URL=$USAGE_PROXY_URL"
 
 # Create new tmux session with Claude in the main pane
 # W0 runs in a restart loop: first launch per mode, then --resume on re-entry
@@ -2313,7 +2314,7 @@ CLAUDE_ENV="ENABLE_TOOL_SEARCH=true CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 CLAUDE_A
 # --add-dir loads .claude/personas/jarvis/CLAUDE.md with @-import processing.
 # Jarvis identity, psyche, and force-loaded context are in that persona CLAUDE.md,
 # NOT in the root CLAUDE.md (which is shared with Alfred to avoid external-import conflicts).
-CLAUDE_BASE="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --chrome --exclude-dynamic-system-prompt-sections --model '${AION_MODEL}' --mcp-config '$PROJECT_DIR/.mcp.json' --add-dir .claude/personas/jarvis --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug.log"
+CLAUDE_BASE="claude --dangerously-skip-permissions --permission-mode bypassPermissions --effort ${AION_EFFORT} --autocompact ${AION_AUTOCOMPACT} --chrome --exclude-dynamic-system-prompt-sections --model '${AION_MODEL}' --mcp-config '$PROJECT_DIR/.mcp.json' --add-dir .claude/personas/jarvis --verbose --debug --debug-file $PROJECT_DIR/.claude/logs/debug.log"
 
 # Cross-project workspace dirs (Pyright LSP + cross-repo awareness).
 # Each path in .claude/context/.active-projects (one per line; blanks/#comments OK)

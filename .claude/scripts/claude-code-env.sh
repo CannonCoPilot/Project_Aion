@@ -30,16 +30,11 @@
 # With default 95%:
 #   Effective trigger: ~85% of context window (~170K tokens)
 #
-# SET IN THE LAUNCHER, NOT HERE (2026-08-01).
-# launch-aion.sh exports CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=80 for every lane —
-# ~800K on a 1M window, a last-resort backstop far above JICM's 300K soft /
-# 330K hard (jicm-config.sh). JICM owns the normal clear+resume cycle.
+# NOT USED BY THE LANES SINCE 2026-12-21. launch-aion.sh passes `--autocompact 900000`
+# (AION_AUTOCOMPACT) and UNSETS this variable, because the CLI applies the percentage on top
+# of that window: 80 would compact a 900K lane near 704K.
 #
-# ORDERING INVARIANT: JICM soft < JICM hard << autocompact pct * window.
-# The override is a PERCENTAGE of the window; JICM's thresholds are ABSOLUTE
-# tokens in a different file, so nothing enforces the ordering automatically.
-# It has already broken once: a surviving 50% override (=500K) fired BEFORE a
-# 550K JICM soft threshold and preempted every cycle it was meant to backstop.
+# ORDERING INVARIANT: JICM soft 550K < JICM hard 600K << autocompact 900K (jicm-config.sh).
 # If you change either side, re-derive the other.
 #
 # Do not set a second value here — two sources for one knob is how it drifts.
