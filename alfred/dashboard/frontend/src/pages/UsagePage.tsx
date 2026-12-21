@@ -63,8 +63,21 @@ const LANE_COLOR: Record<string, string> = {
   fleming: '#008300',
   fielding: '#9085e9',
   protos: '#e66767',
+  chain: '#e66767',
+  alfred: '#3987e5',
 };
+// The validated palette ends at eight hues, so lanes nine and ten are a HATCH over a related
+// lane's hue, never a new hue: chains fork from Protos, Alfred pairs with Jarvis.
+const HATCHED = new Set(['chain', 'alfred']);
+const HATCH_GAP = '#16121F';
 const laneColor = (l: string) => LANE_COLOR[l] ?? C.other;
+/** CSS background for a lane's swatch or bar. */
+const laneSwatch = (l: string) =>
+  HATCHED.has(l)
+    ? `repeating-linear-gradient(45deg, ${laneColor(l)} 0 2px, ${HATCH_GAP} 2px 3.5px)`
+    : laneColor(l);
+/** SVG fill for a lane's chart segment; the patterns are defined in LaneChart. */
+const laneFill = (l: string) => (HATCHED.has(l) ? `url(#lane-hatch-${l})` : laneColor(l));
 // Sequential blue, dark mode: low values recede toward the surface, high values brighten.
 const SEQ = ['#0d366b', '#104281', '#184f95', '#1c5cab', '#256abf', '#2a78d6', '#3987e5', '#5598e7', '#6da7ec', '#86b6ef'];
 const STATUS = { good: '#0ca30c', warning: '#fab219', serious: '#ec835a', critical: '#d03b3b' };
@@ -509,11 +522,19 @@ function LaneChart({ p }: { p: Period }) {
   const keys = [...named, ...(hasOther ? ['Other'] : [])];
   return (
     <Card title={p.span === 'day' ? 'Fresh tokens per hour, by lane' : 'Fresh tokens per day, by lane'}
-      note="Lane = the Archon window that sent the request (from its attribution header). Tokens only; quota is never apportioned to lanes because the header is account-wide.">
-      <Legend items={keys.map((k) => ({ color: k === 'Other' ? C.other : laneColor(k), label: k }))} />
+      note="Lane = the Archon window that sent the request (from its attribution header). Chain = all pipeline task windows together. Tokens only; quota is never apportioned to lanes because the header is account-wide.">
+      <Legend items={keys.map((k) => ({ color: laneSwatch(k), label: k }))} />
       <div className="h-[240px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }} barCategoryGap={p.span === 'day' ? 2 : 8}>
+            <defs>
+              {[...HATCHED].map((l) => (
+                <pattern key={l} id={`lane-hatch-${l}`} width={5} height={5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width={5} height={5} fill={HATCH_GAP} />
+                  <rect width={3} height={5} fill={laneColor(l)} />
+                </pattern>
+              ))}
+            </defs>
             <CartesianGrid stroke={C.grid} vertical={false} />
             <XAxis dataKey="label" {...axisProps} interval={p.span === 'day' ? 2 : 0} />
             <YAxis {...axisProps} tickFormatter={fmtTok} width={48} />
@@ -525,7 +546,7 @@ function LaneChart({ p }: { p: Period }) {
                   <div className="font-semibold text-secondary mb-1">{label}</div>
                   {rows.length ? rows.map((x: any) => (
                     <div key={x.dataKey} className="flex justify-between gap-4 text-muted">
-                      <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-sm" style={{ background: x.fill }} />{x.dataKey}</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-sm" style={{ background: laneSwatch(x.dataKey) }} />{x.dataKey}</span>
                       <span className="text-primary">{fmtTok(x.value)}</span>
                     </div>
                   )) : <div className="text-faint">no traffic</div>}
@@ -533,7 +554,7 @@ function LaneChart({ p }: { p: Period }) {
               );
             }} />
             {keys.map((k, idx) => (
-              <Bar key={k} dataKey={k} stackId="l" fill={k === 'Other' ? C.other : laneColor(k)} stroke="#16121F" strokeWidth={1}
+              <Bar key={k} dataKey={k} stackId="l" fill={laneFill(k)} stroke="#16121F" strokeWidth={1}
                 radius={idx === keys.length - 1 ? [3, 3, 0, 0] : undefined} isAnimationActive={false} />
             ))}
           </BarChart>
@@ -963,7 +984,7 @@ export default function UsagePage() {
           <LaneChart p={p} />
           {p.heatmap && <Heatmap cells={p.heatmap} />}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <BreakdownTable title="By lane" rows={p.lanes} nameKey="lane" colorOf={(n) => laneColor(n)} />
+            <BreakdownTable title="By lane" rows={p.lanes} nameKey="lane" colorOf={laneSwatch} />
             <BreakdownTable title="By model" rows={p.models} nameKey="model"
               note="Model as named in the request." />
           </div>

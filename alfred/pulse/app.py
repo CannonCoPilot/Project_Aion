@@ -3184,7 +3184,14 @@ QUOTA_WEEK = timedelta(days=7)
 # The 7-day reset has been Saturday 12:00 UTC on every observed week (2026-09-05 .. 11-07).
 # Used only when no reset reading exists to anchor on; a reading always wins.
 QUOTA_RESET_FALLBACK = datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc)
-LANE_SQL = "COALESCE(NULLIF(regexp_replace(agent_name, '-w[0-9]+$', ''), ''), 'unattributed')"
+# The Protos seed and the chain windows sent no x-aion-agent-name before 2026-12-21, only a
+# session id ('seed-session' / 'chain-<chain_id>'), so name those rows from it. All chains share
+# ONE lane, 'chain'. An agent name that was actually sent always wins.
+LANE_SQL = (
+    "COALESCE(NULLIF(regexp_replace(agent_name, '-w[0-9]+$', ''), ''), "
+    "CASE WHEN session_id = 'seed-session' THEN 'protos' "
+    "WHEN session_id LIKE 'chain-%' THEN 'chain' END, 'unattributed')"
+)
 
 
 def _v2_tz(tz: Optional[str]) -> ZoneInfo:

@@ -67,7 +67,7 @@ ensure_seed() {
     # (prefix-cache match). Read by executor.py / pipeline-watcher.py.
     printf '%s' "$seed_model" > "${STATE_DIR}/seed-model" 2>/dev/null || true
     "$TMUX_BIN" new-window -d -t "$TMUX_SESSION" -n "${SEED_WINDOW}" \
-        "cd '${ALFDEV_DIR}' && export ANTHROPIC_BASE_URL=http://localhost:9800 && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${seed_model}' --dangerously-skip-permissions --permission-mode bypassPermissions" 2>/dev/null
+        "cd '${ALFDEV_DIR}' && export ANTHROPIC_BASE_URL=http://localhost:9800 && export ANTHROPIC_CUSTOM_HEADERS=$'x-aion-project: aion-ops\nx-aion-agent-name: protos-w8\nx-aion-session-id: seed-session' && claude --model '${seed_model}' --dangerously-skip-permissions --permission-mode bypassPermissions" 2>/dev/null
 
     # Wait for Claude to become interactive (up to 45s).
     # Handle the external CLAUDE.md import prompt that appears because
@@ -211,7 +211,7 @@ fork_chain_window() {
     log "Forking seed ${seed_sid:0:12} → ${window_name}"
     "$TMUX_BIN" new-window -d -t "$TMUX_SESSION" -n "${window_name}" \
         ${_tmux_env_args[@]+"${_tmux_env_args[@]}"} \
-        "cd '${ALFDEV_DIR}' && export ANTHROPIC_BASE_URL=http://localhost:9800 && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: chain-${chain_id}' && claude --resume '${seed_sid}' --fork-session --dangerously-skip-permissions --permission-mode bypassPermissions ${mcp_flag}" 2>/dev/null
+        "cd '${ALFDEV_DIR}' && export ANTHROPIC_BASE_URL=http://localhost:9800 && export ANTHROPIC_CUSTOM_HEADERS=$'x-aion-project: aion-ops\nx-aion-agent-name: chain\nx-aion-session-id: chain-${chain_id}' && claude --resume '${seed_sid}' --fork-session --dangerously-skip-permissions --permission-mode bypassPermissions ${mcp_flag}" 2>/dev/null
     unset _neo4j_pw
 
     # Wait for the fork to become interactive (with external import auto-confirm)
