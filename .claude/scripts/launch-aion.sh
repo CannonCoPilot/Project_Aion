@@ -9,7 +9,7 @@
 # keys into aion:1, which is Protos, a live lane. Describe ROLES here, read indices
 # from the map.
 #
-# Watcher:    JICM context monitoring + actuation (the launchd daemon; W7 is its console)
+# Watcher:    JICM context monitoring + actuation (the launchd daemon; W9 is its console)
 # Ennoia:     Session orchestration, intent-driven wake-up
 # Virgil:     Task tracking, agent monitoring, file changes
 # Commands:   Signal file → command injection via send-keys
@@ -19,7 +19,7 @@
 #
 # Modes:
 #   (default)    Full Aion with session persistence (W0-W4, resume by UUID)
-#   --dev        Add W3 Jarvis-dev test driver
+#   --dev        Add W7 Jarvis-dev test driver
 #   --fresh      Full Aion but new session (archive old, start clean)
 #   --lite       Isolated one-off session (W0+Watcher only, no persistence,
 #                separate tmux session 'lite', minimal CLAUDE.md ~340 tokens,
@@ -44,7 +44,8 @@ ALFRED_DIR="$PROJECT_DIR/alfred"
 # so an explicit `AION_MODEL=… ./launch-aion.sh` override propagates to children.
 #
 # THE `[1m]` SUFFIX IS LOAD-BEARING — DO NOT DROP IT.
-# No Opus model is "1M-native". 1M is an opt-in beta window selected by the model
+# (Written for Opus 5 and older; Opus 5.5 and 5.6 ARE 1M-native, see the cascade notes.)
+# For those models 1M is an opt-in beta window selected by the model
 # ID suffix (`claude-opus-5[1m]`); a bare `claude-opus-5` gets the 200K default.
 # The CLI strips the suffix case-insensitively (/\[1m\]$/i) once it has used it to
 # pick the window, so the suffix never reaches the API as part of the model name.
@@ -65,7 +66,7 @@ ALFRED_DIR="$PROJECT_DIR/alfred"
 #     which is what made autocompact feel early and relentless.
 # One dropped suffix; four downstream symptoms that each looked like its own bug.
 # ── MODEL FALLBACK CASCADE (2026-09-04) ─────────────────────────────────────
-# Ordered best-first. Every OPUS/SONNET entry keeps the [1m] suffix for the reason above.
+# Ordered best-first. Every OPUS/SONNET entry but the 5.6 head keeps the [1m] suffix for the reason above.
 # Fable 5.2 is NOT in the cascade (removed 2026-11-17, Sir: "make Opus the cascade head").
 # Fable replies carry a SECOND weekly quota (header family 7d_oi) that the all-model 7d does
 # not show. On 2026-11-16 the estate took it from 0% to 60% in about four hours on Fable,
@@ -93,6 +94,11 @@ AION_MODEL_CASCADE=(
     # invariant is that EVERY entry carries it, and jicm-gate.sh's suffix audit clamps a
     # 1M-family id WITHOUT the suffix down to 200K. The gate now knows 5.5 is 1M-native, so
     # either spelling is safe; this one needs no special case anywhere.
+    # Opus 5.6 (head since 2026-12-21, Sir). BARE on purpose: the probe serves and reports
+    # `claude-opus-5-6` with contextWindow 1000000, and the CLI reports the id without
+    # the suffix (seen on 5.5), so a suffixed head would print a false "CASCADE FELL BACK". A new bare 1M model ALSO
+    # needs an arm in BOTH case maps of .claude/hooks/jicm-gate.sh, or JICM clamps it to 200K.
+    "claude-opus-5-6"
     "claude-opus-5-5[1m]"
     "claude-opus-5[1m]"
     "claude-opus-4-8[1m]"
@@ -710,7 +716,7 @@ launch_dev_window() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# Genie lane (W4) — Research Archon. Scientific coding, analysis, research and
+# Genie lane (W2) — Research Archon. Scientific coding, analysis, research and
 # writing for the DOE GENESIS grant (PI Dr. Ember Morrissey, WVU) and the IMAGINE
 # system. Structurally mirrors launch_dev_window() above; the differences that
 # matter are called out inline.
@@ -807,7 +813,7 @@ launch_genie_window() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# Jacques lane (W5) — Contract Archon. Snorkel AI evaluation-task authoring across
+# Jacques lane (W3) — Contract Archon. Snorkel AI evaluation-task authoring across
 # ec-beech / ecs-otter / ec-starfish. Structurally mirrors launch_genie_window().
 #
 # Deterministic seed: UUID v5 of "project_aion_jaques_w13" in NAMESPACE_URL.
@@ -888,7 +894,7 @@ launch_jaques_window() {
     echo -e "  ${GREEN}✓${NC} Jacques window (${jaques_mode}: ${jaques_uuid})"
 }
 
-# --- W6: FLEMING — Contract Archon, micro1 (added 2026-09-07) -----------------
+# --- W4: FLEMING — Contract Archon, micro1 (added 2026-09-07) -----------------
 # Fleming is a STRUCTURAL CLONE of W3:Jacques: same model, effort, MCP config, tool search,
 # output-token ceiling, autocompact override, --chrome, --add-dir set and resume loop. The
 # only differences are the ones that MUST differ so the two lanes never collide:
@@ -972,7 +978,7 @@ launch_fleming_window() {
     echo -e "  ${GREEN}✓${NC} Fleming window (${fleming_mode}: ${fleming_uuid})"
 }
 
-# --- W12: FIELDING — Literary & Theological Archon (added 2026-10-09) -----------
+# --- W6: FIELDING — Literary & Theological Archon (added 2026-10-09) -----------
 # Owns the LDS discourse corpus, Palimpsest and OriginalDR (the latter two handed off from
 # W0:Jarvis). Structurally mirrors launch_fleming_window(); read launch_jaques_window()'s
 # comments too — every trap documented there (no apostrophes, JICM_PROJECT_DIR load-bearing,
@@ -1061,7 +1067,7 @@ launch_fielding_window() {
     echo -e "  ${GREEN}✓${NC} Fielding window (${fielding_mode}: ${fielding_uuid})"
 }
 
-# --- W2: URIST — Dwarf Fortress Archon (added 2026-08-24) --------------------
+# --- W5: URIST — Dwarf Fortress Archon (added 2026-08-24) --------------------
 # Owns DFHack Lua tooling, the Chronicler/DwarfCron pipeline, live fortress state and the
 # DF-Windows VM. Structurally mirrors launch_jaques_window(); read that one's comments too,
 # they carry the traps this block inherits.
@@ -1110,7 +1116,7 @@ launch_urist_window() {
 
     local proxy_url="${ANTHROPIC_BASE_URL:-http://localhost:9800}"
     local urist_headers="x-aion-project: dwarfcron\nx-aion-agent-name: urist-w2\nx-aion-session-id: $(uuidgen)"
-    # JARVIS_WINDOW=2 is LOAD-BEARING. Without it jicm_derive_key falls through to the w0
+    # JARVIS_WINDOW=5 is LOAD-BEARING. Without it jicm_derive_key falls through to the w0
     # candidate and the occupancy gate demotes Urist to a paneless w0-bg-* key sharing W0's
     # legacy state paths — self-actuating and invisible to the pane-driven path. That is
     # exactly how Protos was mis-keyed for weeks.
@@ -1145,6 +1151,67 @@ launch_urist_window() {
     echo -e "  ${GREEN}✓${NC} Urist window (${urist_mode}: ${urist_uuid})"
 }
 
+# Protos (aion:8) — the always-fresh chain SEED. Warm Claude session for the
+# chain-executor fork-and-inject pattern.
+# IT IS NOT A LANE AND HAS NO PERSISTENCE, on purpose: every token it accumulates is
+# inherited by every fork taken from it, and by every child fork after that. No --resume,
+# no --session-id, no breadcrumb. JICM policy is zero-state (kill + relaunch), which is
+# the measured design — see jicm-config.sh's Protos threshold block.
+# The Operations Archon identity that used to share this window moved to W1:Alfred on
+# 2026-12-17; the seed now carries no persona voice at all.
+# The chain-executor calls ensure_seed() on demand, but pre-warming at launch
+# avoids the ~15s cold-start penalty on the first chain dispatch.
+# MUST launch from ALFRED_LAUNCH_DIR (~/Claude/Alfred-Dev symlink) rather than
+# ALFRED_DIR (inside the monorepo git tree). Claude Code walks up to find .git/
+# and would load Jarvis's .claude/ instead of Alfred's if launched from within
+# the monorepo. The Alfred-Dev symlink is outside the git tree, so Claude Code
+# finds alfred/.claude/ directly.
+# CALLED FROM BOTH PATHS since 2026-12-21. This used to be inline on the cold path only, below the
+# point where the running-session top-up attaches or exits, so relaunching into a live tmux server
+# rebuilt every lane except Protos and said nothing about it.
+SEED_WINDOW="Protos"
+ALFRED_LAUNCH_DIR="$HOME/Claude/Alfred-Dev"
+launch_protos_window() {
+    "$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null | grep -q "^${SEED_WINDOW}$" && return 0
+    if [[ -d "$ALFRED_LAUNCH_DIR" ]] || [[ -L "$ALFRED_LAUNCH_DIR" ]]; then
+        echo "Launching Protos (warm chain session via Alfred-Dev)..."
+        SEED_PROXY_URL="${ANTHROPIC_BASE_URL:-http://localhost:9800}"
+        "$TMUX_BIN" new-window -d -t "$SESSION_NAME" -n "${SEED_WINDOW}" \
+            "cd '$ALFRED_LAUNCH_DIR' && export JARVIS_WINDOW=8 JARVIS_SESSION_ROLE=protos JICM_PROJECT_DIR='$PROJECT_DIR' ANTHROPIC_BASE_URL='$SEED_PROXY_URL' && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${AION_MODEL}' --effort ${AION_EFFORT} --chrome --mcp-config '$PROJECT_DIR/.mcp.json' --dangerously-skip-permissions --permission-mode bypassPermissions; echo 'Protos stopped.'; read"
+        "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:${SEED_WINDOW}" automatic-rename off 2>/dev/null || true
+        # Prime the seed: wait for Claude to be interactive, then inject the seed prompt.
+        # This caches the initial context and confirms the session is ready for forking.
+        # Detection: look for "Claude Code" banner (startup done) + "bypass permissions"
+        # (interactive prompt ready). Can't match ❯ directly — tmux capture mangles Unicode.
+        (
+            sleep 15
+            local_waited=0
+            while [ "$local_waited" -lt 40 ]; do
+                pane=$("$TMUX_BIN" capture-pane -t "${SESSION_NAME}:${SEED_WINDOW}" -p 2>/dev/null)
+                if echo "$pane" | grep -q "Allow external CLAUDE.md"; then
+                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" Down 2>/dev/null
+                    sleep 0.3
+                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" Enter 2>/dev/null
+                    sleep 5
+                    continue
+                fi
+                if echo "$pane" | grep -q "bypass permissions"; then
+                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" 'You are the Alfred seed session. Acknowledge with: "Seed ready."' 2>/dev/null
+                    sleep 0.5
+                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" Enter 2>/dev/null
+                    break
+                fi
+                sleep 2
+                local_waited=$((local_waited + 2))
+            done
+        ) >/dev/null 2>&1 &
+        echo -e "  ${GREEN}✓${NC} Protos warm session created (chain seed, model=${AION_MODEL})"
+    else
+        echo -e "  ${YELLOW}⚠${NC} Protos skipped — $ALFRED_LAUNCH_DIR not found"
+        echo "    Create it: ln -sf $PROJECT_DIR/alfred $ALFRED_LAUNCH_DIR"
+    fi
+}
+
 # --- THE WATCHER (2026-08-20 rename) -----------------------------------------
 # 🔴 THE LAUNCHER MUST NEVER START THE WATCHER DAEMON ITSELF.
 # jicm-watcher.sh (formerly jicm-supervisor.sh) runs under launchd as
@@ -1154,7 +1221,7 @@ launch_urist_window() {
 # it. Starting it here as well would put TWO managers on one signal file, which is the
 # original race the W0 cutover was built to end.
 #
-# So W7 "Watcher" is a read-only CONSOLE onto that daemon (jicm-watcher-hud.sh), not the
+# So W9 "Watcher" is a read-only CONSOLE onto that daemon (jicm-watcher-hud.sh), not the
 # daemon. WATCHER_SCRIPT is the CONSOLE, and the old JICM_WATCHER_CYCLE_ENABLED /
 # JICM_WATCHER_MAINT_ENABLED exports were retired with the v7.9 singleton — under the new
 # naming those read as "disable the watcher's cycling", the exact opposite of their intent.
@@ -1307,7 +1374,7 @@ if [[ "$LITE_MODE" == "true" ]]; then
     fi
 fi
 
-# --dev only controls W3 creation; W0 resumes by default regardless
+# --dev only controls W7 creation; W0 resumes by default regardless
 # Use --fresh explicitly if you want a clean W0 slate
 
 # Auto-detect iTerm2
@@ -1891,7 +1958,7 @@ if [[ -n "$RESTART_COMPONENT" ]]; then
             fi
             ;;
         console|hud)
-            echo "Restarting Watcher console (W7)..."
+            echo "Restarting Watcher console (W9)..."
             "$TMUX_BIN" send-keys -t "${SESSION_NAME}:Watcher" C-c 2>/dev/null
             sleep 1
             "$TMUX_BIN" send-keys -t "${SESSION_NAME}:Watcher" "bash '$PROJECT_DIR/.claude/scripts/jicm-watcher-hud.sh'" Enter 2>/dev/null
@@ -2004,11 +2071,11 @@ fi
 if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
     echo -e "${GREEN}Session '$SESSION_NAME' already exists.${NC}"
 
-    # If --dev requested and W3 doesn't exist, add it to the running session
+    # If --dev requested and W7 doesn't exist, add it to the running session
     if [[ "$DEV_MODE" == "true" ]]; then
         EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
         if ! echo "$EXISTING_WINDOWS" | grep -q "^Jarvis-dev$"; then
-            echo "Adding Jarvis-dev window (W3) to existing session..."
+            echo "Adding Jarvis-dev window (W7) to existing session..."
             launch_dev_window
             reorder_windows
         else
@@ -2045,11 +2112,11 @@ if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
         fi
     fi
 
-    # Jacques (W5) — add to a running session if missing. Also the install path.
+    # Jacques (W3) — add to a running session if missing. Also the install path.
     if [[ "${JAQUES:-on}" != "off" ]]; then
         EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
         if ! echo "$EXISTING_WINDOWS" | grep -q "^Jacques$"; then
-            echo "Adding Jacques window (W5) to existing session..."
+            echo "Adding Jacques window (W3) to existing session..."
             launch_jaques_window
             reorder_windows
         else
@@ -2057,11 +2124,11 @@ if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
         fi
     fi
 
-    # Fleming (W6) — add to a running session if missing. Also the install path.
+    # Fleming (W4) — add to a running session if missing. Also the install path.
     if [[ "${FLEMING:-on}" != "off" ]]; then
         EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
         if ! echo "$EXISTING_WINDOWS" | grep -q "^Fleming$"; then
-            echo "Adding Fleming window (W6) to existing session..."
+            echo "Adding Fleming window (W4) to existing session..."
             launch_fleming_window
             reorder_windows
         else
@@ -2069,11 +2136,11 @@ if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
         fi
     fi
 
-    # Fielding (W12) — add to a running session if missing. Also the install path.
+    # Fielding (W6) — add to a running session if missing. Also the install path.
     if [[ "${FIELDING:-on}" != "off" ]]; then
         EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
         if ! echo "$EXISTING_WINDOWS" | grep -q "^Fielding$"; then
-            echo "Adding Fielding window (W12) to existing session..."
+            echo "Adding Fielding window (W6) to existing session..."
             launch_fielding_window
             reorder_windows
         else
@@ -2081,17 +2148,29 @@ if "$TMUX_BIN" has-session -t "$SESSION_NAME" 2>/dev/null; then
         fi
     fi
 
-    # Urist (W2) — add to a running session if missing. Added 2026-10-26: the top-up path
+    # Urist (W5) — add to a running session if missing. Added 2026-10-26: the top-up path
     # covered every conversational lane EXCEPT Urist and W0, so after a crash took those
     # windows down there was no supported way to bring them back short of a full relaunch,
     # which would kill every lane still alive.
     EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
     if ! echo "$EXISTING_WINDOWS" | grep -q "^Urist$"; then
-        echo "Adding Urist window (W2) to existing session..."
+        echo "Adding Urist window (W5) to existing session..."
         launch_urist_window
         reorder_windows
     else
         echo "  Urist window already exists."
+    fi
+
+    # Protos (W8) — the chain seed; add to a running session if missing.
+    if [[ "${PROTOS:-on}" != "off" ]]; then
+        EXISTING_WINDOWS=$("$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null)
+        if ! echo "$EXISTING_WINDOWS" | grep -q "^Protos$"; then
+            echo "Adding Protos window (W8) to existing session..."
+            launch_protos_window
+            reorder_windows
+        else
+            echo "  Protos window already exists."
+        fi
     fi
 
     # W0:Jarvis — cannot be added here: its command is built further down (the cold path
@@ -2374,8 +2453,8 @@ if [[ "$WATCHER_ENABLED" = true ]]; then
     export TMUX_SESSION="$SESSION_NAME"
     export CLAUDE_PROJECT_DIR="$PROJECT_DIR"
 
-    # W7 "Watcher" — the console. reorder_windows() pins it to index 7 BY NAME
-    # (window_target_index: Watcher -> 8), so the index follows the name, not this
+    # W9 "Watcher" — the console. reorder_windows() pins it to its index BY NAME
+    # (window_target_index: Watcher -> 9), so the index follows the name, not this
     # block's position in the file.
     #
     # HISTORY, because this window changed meaning twice and the old comment here
@@ -2532,11 +2611,8 @@ done'
 "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:Ollama" automatic-rename off 2>/dev/null || true
 echo -e "  ${GREEN}✓${NC} Ollama model monitor window created"
 
-# HUD window — RETIRED 2026-08-20, folded into W7 "Watcher".
-# It ran the same jicm-watcher-hud.sh that W7 now runs, so keeping both produced two
-# identical dashboards. The dashboard's subject is the watcher, so it belongs in the
-# watcher's window. To restore a second copy at W2, re-add a new-window -n "HUD" block
-# here; window_target_index still knows HUD -> 2.
+# HUD window — RETIRED 2026-08-20, folded into the Watcher window, which runs the same
+# jicm-watcher-hud.sh. window_target_index() gives HUD no index.
 
 # Styx (Host Executor) — NO LONGER A TMUX WINDOW (2026-12-17).
 # It is the launchd agent com.aion.styx. The bridge only ever talks to tmux as a CLIENT
@@ -2555,67 +2631,15 @@ if [[ -f "$BRIDGE_SCRIPT" ]]; then
     fi
 fi
 
-# Protos (aion:8) — the always-fresh chain SEED. Warm Claude session for the
-# chain-executor fork-and-inject pattern.
-# IT IS NOT A LANE AND HAS NO PERSISTENCE, on purpose: every token it accumulates is
-# inherited by every fork taken from it, and by every child fork after that. No --resume,
-# no --session-id, no breadcrumb. JICM policy is zero-state (kill + relaunch), which is
-# the measured design — see jicm-config.sh's Protos threshold block.
-# The Operations Archon identity that used to share this window moved to W1:Alfred on
-# 2026-12-17; the seed now carries no persona voice at all.
-# The chain-executor calls ensure_seed() on demand, but pre-warming at launch
-# avoids the ~15s cold-start penalty on the first chain dispatch.
-# MUST launch from ALFRED_LAUNCH_DIR (~/Claude/Alfred-Dev symlink) rather than
-# ALFRED_DIR (inside the monorepo git tree). Claude Code walks up to find .git/
-# and would load Jarvis's .claude/ instead of Alfred's if launched from within
-# the monorepo. The Alfred-Dev symlink is outside the git tree, so Claude Code
-# finds alfred/.claude/ directly.
-SEED_WINDOW="Protos"
-ALFRED_LAUNCH_DIR="$HOME/Claude/Alfred-Dev"
-if ! "$TMUX_BIN" list-windows -t "$SESSION_NAME" -F '#{window_name}' 2>/dev/null | grep -q "^${SEED_WINDOW}$"; then
-    if [[ -d "$ALFRED_LAUNCH_DIR" ]] || [[ -L "$ALFRED_LAUNCH_DIR" ]]; then
-        echo "Launching Protos (warm chain session via Alfred-Dev)..."
-        SEED_PROXY_URL="${ANTHROPIC_BASE_URL:-http://localhost:9800}"
-        "$TMUX_BIN" new-window -d -t "$SESSION_NAME" -n "${SEED_WINDOW}" \
-            "cd '$ALFRED_LAUNCH_DIR' && export JARVIS_WINDOW=8 JARVIS_SESSION_ROLE=protos JICM_PROJECT_DIR='$PROJECT_DIR' ANTHROPIC_BASE_URL='$SEED_PROXY_URL' && export ANTHROPIC_CUSTOM_HEADERS='x-aion-session-id: seed-session' && claude --model '${AION_MODEL}' --effort \${AION_EFFORT} --chrome --mcp-config '$PROJECT_DIR/.mcp.json' --dangerously-skip-permissions --permission-mode bypassPermissions; echo 'Protos stopped.'; read"
-        "$TMUX_BIN" set-window-option -t "${SESSION_NAME}:${SEED_WINDOW}" automatic-rename off 2>/dev/null || true
-        # Prime the seed: wait for Claude to be interactive, then inject the seed prompt.
-        # This caches the initial context and confirms the session is ready for forking.
-        # Detection: look for "Claude Code" banner (startup done) + "bypass permissions"
-        # (interactive prompt ready). Can't match ❯ directly — tmux capture mangles Unicode.
-        (
-            sleep 15
-            local_waited=0
-            while [ "$local_waited" -lt 40 ]; do
-                pane=$("$TMUX_BIN" capture-pane -t "${SESSION_NAME}:${SEED_WINDOW}" -p 2>/dev/null)
-                if echo "$pane" | grep -q "Allow external CLAUDE.md"; then
-                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" Down 2>/dev/null
-                    sleep 0.3
-                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" Enter 2>/dev/null
-                    sleep 5
-                    continue
-                fi
-                if echo "$pane" | grep -q "bypass permissions"; then
-                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" 'You are the Alfred seed session. Acknowledge with: "Seed ready."' 2>/dev/null
-                    sleep 0.5
-                    "$TMUX_BIN" send-keys -t "${SESSION_NAME}:${SEED_WINDOW}" Enter 2>/dev/null
-                    break
-                fi
-                sleep 2
-                local_waited=$((local_waited + 2))
-            done
-        ) &
-        echo -e "  ${GREEN}✓${NC} Protos warm session created (Alfred identity, model=${AION_MODEL})"
-    else
-        echo -e "  ${YELLOW}⚠${NC} Protos skipped — $ALFRED_LAUNCH_DIR not found"
-        echo "    Create it: ln -sf $PROJECT_DIR/alfred $ALFRED_LAUNCH_DIR"
-    fi
+# W8: Protos (chain seed). Not flag-gated; PROTOS=off suppresses it for a lean launch.
+if [[ "${PROTOS:-on}" != "off" ]]; then
+    launch_protos_window
 fi
 
 # Set tmux options for better experience
 "$TMUX_BIN" set-option -t "$SESSION_NAME" mouse on 2>/dev/null || true
 "$TMUX_BIN" set-option -t "$SESSION_NAME" history-limit 10000 2>/dev/null || true
-# Ensure chain windows (created later by bridge fork-resume) stack at 12+
+# Ensure chain windows (created later by bridge fork-resume) stack at 14+
 "$TMUX_BIN" set-option -t "$SESSION_NAME" -g renumber-windows off 2>/dev/null || true
 
 # Reorder all windows to their assigned indices
@@ -2632,19 +2656,18 @@ echo ""
 echo -e "${CYAN}Tmux Windows:${NC}"
 _w() { printf '  W%-3s %-13s %s\n' "$(window_target_index "$1")" "$1" "$2"; }
 _w Jarvis      "Master Archon ($([ "$W0_FRESH" == "true" ] && echo "fresh" || echo "resumed"))"
-_w Protos      "Alfred seed (fork cache, model=${AION_MODEL})"
-_w Urist       "Dwarf Fortress Archon (cwd Projects/DwarfCron)"
-_w LiteLLM     "Model proxy (:4000)"
+[[ "${ALFRED:-on}" != "off" ]] && _w Alfred "Operations Archon (cwd ~/Claude/Alfred-Dev)"
+[[ "${GENIE:-on}" != "off" ]] && _w Genie "Research Archon (cwd Projects/WVU)"
+[[ "${JAQUES:-on}" != "off" ]] && _w Jacques "Contract Archon (cwd Projects/SnorkelTasks)"
+[[ "${FLEMING:-on}" != "off" ]] && _w Fleming "Contract Archon (cwd Projects/micro1)"
+[[ "${URIST:-on}" != "off" ]] && _w Urist "Dwarf Fortress Archon (cwd Projects/DwarfCron)"
+[[ "${FIELDING:-on}" != "off" ]] && _w Fielding "Literary & Theological Archon"
+[[ "$DEV_MODE" == "true" ]] && _w Jarvis-dev "Developer test driver"
+[[ "${PROTOS:-on}" != "off" ]] && _w Protos "Chain seed (fork cache, model=${AION_MODEL})"
+_w Watcher     "JICM context monitor + console"
 _w Ollama      "Local model monitor (:11434)"
 _w MLX-Embed   "Qwen3-Embedding-4B server (:8000)"
-_w Ennoia      "Session orchestrator"
-_w Virgil      "Codebase guide"
-_w Watcher     "JICM context monitor + console"
-_w Commands    "Signal file → command injection"
-_w Styx        "Host executor daemon + reaper"
-[[ "$DEV_MODE" == "true" ]] && _w Jarvis-dev "Developer test driver"
-_w Genie       "Research Archon (cwd Projects/WVU)"
-_w Jacques     "Contract Archon (cwd Projects/SnorkelTasks)"
+_w LiteLLM     "Model proxy (:4000)"
 echo "  W14+              Chain windows (Alfred fork-resume tasks)"
 echo "       (the HUD has no window of its own: it runs inside W$(window_target_index Watcher) Watcher)"
 echo ""

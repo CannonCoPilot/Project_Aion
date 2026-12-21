@@ -264,7 +264,7 @@ case "$MODEL" in
     # Opus 5.5 FIRST: *opus-5* would swallow it, and the two need different audit
     # treatment below even though both map to 1M. 5.5's 1M is NATIVE (no beta header,
     # no suffix required); Opus 5's 1M is an opt-in window selected by the [1m] suffix.
-    *opus-5-5*)                        WINDOW=1000000 ;;  # Opus 5.5 = 1M NATIVE
+    *opus-5-5*|*opus-5-6*)             WINDOW=1000000 ;;  # Opus 5.5 / 5.6 = 1M NATIVE
     *opus-5*)                          WINDOW=1000000 ;;  # Opus 5 = 1M only WITH the [1m] suffix
     *opus-4-8*)                        WINDOW=1000000 ;;  # Opus 4.8 1M
     *opus-4-7*|*opus-4-6*|*opus-4-5*)  WINDOW=1000000 ;;  # legacy 1M opus (resumed sessions)
@@ -304,7 +304,9 @@ if [[ -n "${AION_MODEL:-}" && "$WINDOW" -eq 1000000 ]]; then
         # session, and clamping it to 200K here would be the 2026-08-01 failure in reverse:
         # JICM would fire cycles at a fifth of the real window and ALERT the operator to
         # "fix" a launcher that was already correct. Exempt it.
-        *opus-5-5*) : ;;
+        # Opus 5.6 (2026-12-21): the launcher probe measured contextWindow 1000000 for the BARE id.
+        # Until this arm existed, the first 5.6 launch had every lane clamped to 200K.
+        *opus-5-5*|*opus-5-6*) : ;;
         # Fable 5.x is 1M NATIVE too (model-config doc: Fable models "run with the 1M window by
         # default, with no [1m] suffix needed"). Measured 2026-11-16 on CLI 2.1.325: a request for
         # claude-fable-5-2[1m] is served and reported as bare claude-fable-5-2, contextWindow
